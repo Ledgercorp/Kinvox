@@ -118,7 +118,19 @@ PENDING: `scripts/adversarial.py` table (docs/eval/ADVERSARIAL-<date>.md).
 
 PENDING: `scripts/strong_check_clones.py`.
 
-What the browser E2E already showed with a cooperative human-like TTS caller and real Whisper:
+What three browser E2E runs showed with a cooperative TTS caller (Coqui VCTK VITS) and the
+shipped recogniser (Whisper tiny.en): the protocol and UI work end to end (a deliberately wrong
+reversed-words answer fails the session at step 2 every time), but the *genuine* caller passed
+all four steps in none of the three runs. Failures were recognition, not protocol: "36, 38, 68"
+heard as "363868" (now accepted), "tooth winter lemon fourteen" heard as "Toothwind 1114",
+"grandpa answer" heard as "From Ponce. Grand Ponce", "husband sun tower" heard as "Husband
+Center". Part of this is the synthetic caller (VITS runs words together), part is tiny.en on
+short out-of-context word lists. Consequence for R16: the Strong Check as shipped would reject
+too many real callers; before it can be relied on, the recogniser must be measured on real human
+speech (R10/R16 need ≥ 30 real speakers) and `whisper-base.en` (registered, hash pinned) should
+be compared. This is a usability finding, not a security one: nothing here lets a clone through.
+
+What the first browser E2E run also showed:
 the phrase, reversed-words and sum steps are answered correctly; the numbers step failed in
 the first run because Whisper transcribed "36, 38, 68" as "363868". The scorer now accepts the
 exact glued digit run and requires exact-answer steps to appear as one ordered run starting at
