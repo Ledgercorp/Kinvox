@@ -103,7 +103,23 @@ Generator lineage: YourTTS = CALIBRATION generator (VITS-family TTS); FreeVC = D
 generator (WavLM-bottleneck voice conversion); Tortoise = FINAL UNSEEN generator
 (autoregressive + diffusion). Three architectures, none sharing a checkpoint lineage.
 
-PENDING: speakers, clips per category, generation time.
+Composition (`docs/eval/clone_corpus_manifest_p4.json`, `docs/eval/partition_p4.json`):
+
+| Item | Count |
+|---|---|
+| Target speakers (enrolled from 8 s, one genuine trial each) | 32 |
+| Impostor-only speakers (one utterance, no enrolment) | 48 (`scripts/add_phase4_impostors.py`) |
+| Impostor pairs available to R3 (every trial vs every other voiceprint) | (32 + 48) × 32 minus own = 2,528 per condition |
+| YourTTS clones (seen generator): scam lines / challenge phrases | 224 / 64 |
+| FreeVC clones (unseen by calibration, voice conversion): scam lines / challenge phrases | 224 / 64 |
+| Tortoise v2 clones (unseen family, AR + diffusion): scam lines / challenge phrases | 97 / 64 |
+| Strong Check sessions answered by Tortoise (4 clips each) | 20 sessions, 80 clips |
+| Tortoise generation | median 31 s per clip on 4 CPU cores (2 autoregressive samples, 20 diffusion iterations), 2.3 h in total |
+| Tortoise clone similarity to target (Resemblyzer, spot check of 5 speakers) | 0.79–0.90 (genuine trials 0.93–0.95; accept threshold 0.744) |
+
+Channel conditions are applied by the harness at scoring time (clean, telephone, Opus 7 kbps,
+MP3 27 kbps, noise 20 dB, noise 10 dB). No calib fold exists in this tree; the harness marks
+YourTTS as the seen generator from the calibration file's provenance.
 
 ## 5. Frozen final run
 
