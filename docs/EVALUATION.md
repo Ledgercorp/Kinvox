@@ -1,5 +1,10 @@
 # Kinvox evaluation (Phase 3, 2026-09-24): does the security bar hold?
 
+> **Status after Phase 3 (tag `phase3-baseline`, commit `f70c3d2`).** This evaluation is preserved
+> unchanged. Its final set is **development data from Phase 4 on**: the real-time-clone result
+> and the corpus defects below informed Phase 4 design, so it is never again described as
+> untouched. Phase 4 uses a new final set (docs/EVALUATION_PHASE4.md).
+
 **Result: no.** On the frozen final fold, 3 rows of [SECURITY_BAR.md](SECURITY_BAR.md) are NOT MET
 (R3 impostor acceptance, R12 detector independence, R14 real-channel evidence), 8 rows have
 INSUFFICIENT DATA, and the observed clone acceptance rates are far above the bar's limits anyway.
