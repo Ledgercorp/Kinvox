@@ -22,11 +22,11 @@ partition = json.loads(part_path.read_text()) if part_path.exists() else {}
 n = 0
 for s in sel[args.targets:]:
     d = args.dst / "speakers" / s["speaker"] / "bonafide"
+    partition[s["speaker"]] = "final"  # always (re)pinned: the tree builders may rewrite PARTITION.json
     if (d / Path(s["file"]).name).exists():
         continue
     d.mkdir(parents=True, exist_ok=True)
     shutil.copy2(args.src / s["file"], d / Path(s["file"]).name)
-    partition[s["speaker"]] = "final"
     n += 1
 part_path.write_text(json.dumps(partition, indent=1, sort_keys=True))
 print(f"added {n} impostor-only speakers; PARTITION.json now pins {len(partition)} speakers")
