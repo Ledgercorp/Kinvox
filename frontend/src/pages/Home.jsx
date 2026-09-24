@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../App.jsx'
+import { TrustedDevicesCard, VerificationInbox } from '../components/TrustedDevices.jsx'
 
 export default function Home() {
   const { user, refresh } = useAuth()
@@ -21,6 +22,7 @@ export default function Home() {
   const me = family.members.find((m) => m.id === user.id)
   return (
     <div className="stack gap-lg">
+      <VerificationInbox />
       {!me.enrolled && (
         <div className="card callout">
           <h3>Step 1: Record your voiceprint</h3>
@@ -46,6 +48,7 @@ export default function Home() {
                 {m.display_name} {m.id === user.id && <span className="muted">(you)</span>}
                 {m.is_owner && <span className="tag">owner</span>}
               </span>
+              {m.has_passkey && <span className="pill ok" title="Has a trusted device">Device 🔑</span>}
               {m.enrolled ? <span className="pill ok">Voiceprint ✓</span> : <span className="pill warn">Not enrolled</span>}
               {family.is_owner && m.id !== user.id && <RemoveMember member={m} onRemoved={load} />}
             </li>
@@ -63,6 +66,7 @@ export default function Home() {
         <Link to="/verify" className="button primary">Check a call</Link>
       </div>
 
+      <TrustedDevicesCard onChange={load} />
       <PinCard family={family} onChange={load} />
 
       {me.enrolled && (

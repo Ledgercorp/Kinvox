@@ -139,3 +139,14 @@ input[type=file] { max-width: 100%; }
 .pending { border: 1px dashed var(--warn); border-radius: 10px; padding: 12px; margin: 12px 0; }
 .pending-row { padding: 8px 0; border-top: 1px solid var(--border); }
 .pending-row .row { margin-top: 6px; }
+
+/* Phase 4: three verification paths */
+.path { border-left: 4px solid var(--border, #ccc); padding-left: 12px; }
+.path.a { border-color: #2e7d32; }
+.path.b { border-color: #1565c0; }
+.path.c { border-color: #ef6c00; }
+.path-label { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: #666; }
+.confirmed { background: #e8f5e9; border: 2px solid #2e7d32; border-radius: 12px; padding: 16px; }
+.confirmed h2 { color: #1b5e20; margin: 4px 0; }
+.not-confirmed { background: #fff3e0; border: 2px solid #ef6c00; border-radius: 12px; padding: 16px; }
+.row.wrap { flex-wrap: wrap; }

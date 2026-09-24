@@ -58,6 +58,7 @@ class MemberOut(BaseModel):
     invited_by: str | None
     invite_intended_name: str | None
     approved_by: str | None
+    has_passkey: bool = False  # can be asked to confirm on a trusted device (Path A)
 
 
 class FamilyOut(BaseModel):

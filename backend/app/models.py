@@ -60,6 +60,7 @@ class User(Base):
     voiceprint: Mapped["Voiceprint | None"] = relationship(back_populates="user", uselist=False, foreign_keys="Voiceprint.user_id")
     approved_by: Mapped["User | None"] = relationship(remote_side="User.id", foreign_keys=[approved_by_id])
     joined_via_invite: Mapped["Invite | None"] = relationship(foreign_keys=[joined_via_invite_id])
+    webauthn_credentials: Mapped[list["WebAuthnCredential"]] = relationship(back_populates="user", foreign_keys="WebAuthnCredential.user_id")
 
 
 class Voiceprint(Base):
@@ -194,7 +195,7 @@ class WebAuthnCredential(Base):
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    user: Mapped[User] = relationship(foreign_keys=[user_id])
+    user: Mapped[User] = relationship(back_populates="webauthn_credentials", foreign_keys=[user_id])
 
 
 class WebAuthnCeremony(Base):

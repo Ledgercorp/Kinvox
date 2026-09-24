@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../App.jsx'
+import { assertPasskey, describeWebAuthnError, passkeysSupported } from '../webauthn.js'
 
 export default function AuthPage({ mode }) {
   const isSignup = mode === 'signup'
@@ -25,6 +26,23 @@ export default function AuthPage({ mode }) {
       nav(next || (isSignup ? '/enroll' : '/'))
     } catch (err) {
       setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function passkeyLogin() {
+    setError(null)
+    if (!form.email) return setError('Enter your email, then use your passkey.')
+    setBusy(true)
+    try {
+      const { ceremony_id, options } = await api.post('/webauthn/login/options', { email: form.email })
+      const credential = await assertPasskey(options)
+      const auth = await api.post('/webauthn/login/verify', { email: form.email, ceremony_id, credential })
+      signIn(auth)
+      nav(next || '/')
+    } catch (err) {
+      setError(err.status ? err.message : describeWebAuthnError(err))
     } finally {
       setBusy(false)
     }
@@ -60,6 +78,9 @@ export default function AuthPage({ mode }) {
         {error && <p className="error">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? 'One moment…' : isSignup ? 'Create family' : 'Sign in'}</button>
       </form>
+      {!isSignup && passkeysSupported() && (
+        <p className="center"><button type="button" className="link" onClick={passkeyLogin} disabled={busy}>🔑 Sign in with a passkey instead</button></p>
+      )}
       <p className="small muted center">
         {isSignup ? <>Already have an account? <Link to="/login">Sign in</Link></> : <>New here? <Link to="/signup">Create a family</Link></>}
       </p>

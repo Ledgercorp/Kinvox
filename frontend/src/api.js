@@ -38,4 +38,5 @@ export const api = {
   post: (p, b) => request('POST', p, b),
   put: (p, b) => request('PUT', p, b),
   del: (p) => request('DELETE', p),
+  request,
 }

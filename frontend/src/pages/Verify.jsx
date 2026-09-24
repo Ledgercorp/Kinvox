@@ -62,21 +62,27 @@ export default function Verify() {
     <div className="stack gap-lg">
       <div className="card">
         <h2>Check a call</h2>
+        <p className="muted small">
+          Three ways to check, strongest first. Only the first one proves anything; the other two help you decide.
+        </p>
         <label>
           Who does the caller claim to be?
           <select value={claimed} onChange={(e) => { setClaimed(e.target.value); setResult(null) }}>
             <option value="">Choose a family member…</option>
             {others.map((m) => (
-              <option key={m.id} value={m.id} disabled={!m.enrolled}>
-                {m.display_name}{m.enrolled ? '' : ' (no voiceprint, use PIN)'}
+              <option key={m.id} value={m.id} disabled={!m.enrolled && !m.has_passkey}>
+                {m.display_name}{m.enrolled || m.has_passkey ? '' : ' (no voiceprint or device, use PIN)'}
               </option>
             ))}
           </select>
         </label>
         {others.length === 0 && <p className="small muted">No other family members yet. Invite them from the home screen.</p>}
 
-        {target && (
-          <>
+        {target && <DeviceConfirm target={target} />}
+
+        {target && target.enrolled && (
+          <div className="path b stack">
+            <span className="path-label">Path B · voice check (a signal, not proof)</span>
             <div className="tabs">
               <button className={mode === 'record' ? 'active' : ''} onClick={() => { setMode('record'); setClip(null) }}>Record</button>
               <button className={mode === 'upload' ? 'active' : ''} onClick={() => { setMode('upload'); setClip(null) }}>Upload a clip</button>
@@ -96,14 +102,93 @@ export default function Verify() {
             )}
             {error && <p className="error">{error}</p>}
             <button className="primary big" disabled={!clip || busy} onClick={check}>
-              {busy ? 'Comparing voices…' : `Is this really ${target.display_name}?`}
+              {busy ? 'Comparing voices…' : `Does this sound like ${target.display_name}?`}
             </button>
-          </>
+          </div>
         )}
+        {target && !target.enrolled && <p className="small muted">{target.display_name} has no voiceprint, so there is no voice check for them.</p>}
       </div>
 
       {result && <Result result={result} />}
       <PinFallback hasPin={family.has_pin} name={target?.display_name} />
+    </div>
+  )
+}
+
+// Path A: ask the claimed person's registered device to sign a challenge bound to this request.
+// The outcome is either CRYPTOGRAPHICALLY CONFIRMED or nothing; it is never blended with the voice score.
+function DeviceConfirm({ target }) {
+  const [vr, setVr] = useState(null)
+  const [error, setError] = useState(null)
+  const [left, setLeft] = useState(0)
+  useEffect(() => { setVr(null); setError(null) }, [target.id])
+  useEffect(() => {
+    if (!vr || !['REQUESTED', 'DELIVERED'].includes(vr.status)) return
+    const poll = async () => {
+      try { setVr(await api.get(`/verification-requests/${vr.id}`)) } catch (e) { setError(e.message) }
+    }
+    const tick = () => setLeft(Math.max(0, Math.round((new Date(vr.expires_at) - Date.now()) / 1000)))
+    tick()
+    const p = setInterval(poll, 2000)
+    const t = setInterval(tick, 1000)
+    return () => { clearInterval(p); clearInterval(t) }
+  }, [vr])
+
+  async function ask() {
+    setError(null)
+    try {
+      setVr(await api.post('/verification-requests', { claimed_user_id: target.id }))
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+  async function cancel() {
+    try { setVr(await api.post(`/verification-requests/${vr.id}/cancel`)) } catch (e) { setError(e.message) }
+  }
+
+  const name = target.display_name
+  return (
+    <div className="path a stack" data-testid="device-confirm">
+      <span className="path-label">Path A · confirm on their device (proof)</span>
+      {!target.has_passkey && (
+        <p className="small muted">{name} hasn't added a trusted device yet. Once they do, you can ask their phone to confirm it's them. Until then use the checks below.</p>
+      )}
+      {target.has_passkey && !vr && (
+        <>
+          <p className="small">Ask {name}'s phone to confirm. A cloned voice can't answer this; only a passkey on their device can.</p>
+          <button className="primary" onClick={ask}>Ask {name} to confirm on their device</button>
+        </>
+      )}
+      {vr && vr.status === 'VERIFIED' && (
+        <div className="confirmed" data-status="VERIFIED">
+          <span className="path-label">Cryptographically confirmed</span>
+          <h2>✅ {name}'s device confirmed this request</h2>
+          <p className="small">
+            {name}'s registered passkey{vr.result?.credential_nickname ? ` ("${vr.result.credential_nickname}")` : ''} signed a one-time
+            challenge for this request at {new Date(vr.result?.verified_at || Date.now()).toLocaleTimeString()}.
+            This proves their device answered. It does not prove who is holding it, so if the request is unusual, still call back.
+          </p>
+          <button className="link small" onClick={ask}>Ask again</button>
+        </div>
+      )}
+      {vr && ['REQUESTED', 'DELIVERED'].includes(vr.status) && (
+        <div className="row between" data-status={vr.status}>
+          <span className="small">{vr.status === 'REQUESTED' ? `Sending to ${name}'s devices…` : `Waiting for ${name} to confirm on their device`} · {left}s left</span>
+          <button className="link small" onClick={cancel}>Cancel</button>
+        </div>
+      )}
+      {vr && ['RESPONDED', 'EXPIRED', 'CANCELLED'].includes(vr.status) && (
+        <div className="not-confirmed" data-status={vr.status}>
+          <strong>Not confirmed.</strong>{' '}
+          <span className="small">
+            {vr.status === 'EXPIRED' && `${name} didn't confirm in time. That does not mean the caller is fake, but it means you have no proof.`}
+            {vr.status === 'CANCELLED' && 'You cancelled the request.'}
+            {vr.status === 'RESPONDED' && `The response from ${name}'s device could not be verified. Treat this as unconfirmed.`}
+          </span>{' '}
+          <button className="link small" onClick={ask}>Ask again</button>
+        </div>
+      )}
+      {error && <p className="error small">{error}</p>}
     </div>
   )
 }
@@ -125,8 +210,12 @@ function PinFallback({ hasPin, name }) {
   }
 
   return (
-    <div className="card pin-card">
-      <h3>🔢 Backup: ask for the family PIN</h3>
+    <div className="card pin-card path c">
+      <span className="path-label">Path C · human fallback</span>
+      <h3>Hang up and call back, or ask for the family PIN</h3>
+      <p className="muted small">
+        The safest move is always the same: hang up and call {name || 'them'} on the number you already have.
+      </p>
       {hasPin ? (
         <>
           <p className="muted small">

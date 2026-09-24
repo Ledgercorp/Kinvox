@@ -35,6 +35,7 @@ def member_out(m: User, family: Family) -> MemberOut:
         invited_by=invite.created_by.display_name if invite else None,
         invite_intended_name=invite.intended_name if invite else None,
         approved_by=m.approved_by.display_name if m.approved_by else None,
+        has_passkey=any(c.revoked_at is None for c in m.webauthn_credentials),
     )
 
 
