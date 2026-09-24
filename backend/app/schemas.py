@@ -86,6 +86,15 @@ class EnrollOut(BaseModel):
     enrolled_at: datetime
     speech_seconds: float
     model: str
+    channel: str
+
+
+class InviteListItem(BaseModel):
+    token: str
+    url: str
+    created_by: str
+    uses: int
+    expires_at: datetime
 
 
 class ConsentPhraseOut(BaseModel):
@@ -95,10 +104,14 @@ class ConsentPhraseOut(BaseModel):
 
 
 class VerifyOut(BaseModel):
-    verdict: str  # "verified" | "flagged"
-    score: float  # cosine similarity, roughly 0..1 for speech
-    threshold: float
+    check_id: uuid.UUID
+    # likely_authentic | could_not_verify | possible_ai_voice | no_match | poor_audio
+    outcome: str
+    # How strongly the evidence supports "this really is them": moderate | low | none
+    authentication_confidence: str
+    reasons: list[str]
     claimed_user_id: uuid.UUID
     claimed_display_name: str
-    speech_seconds: float
-    model: str
+    # Full engine evidence (scores, thresholds, quality, models). For the
+    # "technical details" view and debugging, not the primary answer.
+    details: dict

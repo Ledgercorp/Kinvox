@@ -1,6 +1,7 @@
 import io
 import os
 import tempfile
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -11,17 +12,27 @@ os.environ["KINVOX_DATABASE_URL"] = os.environ.get(
     "KINVOX_TEST_DATABASE_URL", f"sqlite:///{tempfile.gettempdir()}/kinvox_test.db"
 )
 os.environ.setdefault("KINVOX_EMBEDDER", "fake")
+os.environ.setdefault("KINVOX_ANTISPOOF", "fake")
+os.environ["KINVOX_AUTO_MIGRATE"] = "false"
+os.environ["KINVOX_RATE_LIMIT_ENABLED"] = "false"
+os.environ["KINVOX_CALIBRATION_PATH"] = str(Path(__file__).with_name("calibration_test.json"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.authn.runtime import get_engine, set_engine  # noqa: E402
 from app.db import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.ratelimit import limiter  # noqa: E402
+
+SR = 16000
 
 
 @pytest.fixture(autouse=True)
 def fresh_db():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    limiter.reset()
+    set_engine(None)  # rebuilt from settings (fake models) on first use
     yield
 
 
@@ -31,11 +42,30 @@ def client():
         yield c
 
 
-def tone_wav(freq: float, seconds: float, sr: int = 16000) -> bytes:
-    t = np.arange(int(seconds * sr)) / sr
-    wav = 0.3 * np.sin(2 * np.pi * freq * t) + 0.15 * np.sin(2 * np.pi * 2.5 * freq * t)
+@pytest.fixture
+def spoof():
+    """Set the fake detector's spoof probability for subsequent checks."""
+    det = get_engine().detector
+
+    def setter(p: float):
+        det.fn = lambda wav: p
+
+    return setter
+
+
+def voice_like(f0: float, seconds: float, seed: int = 0) -> np.ndarray:
+    """Harmonic, syllable-modulated signal that webrtcvad treats as speech."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(int(seconds * SR)) / SR
+    x = sum((1 / k) * np.sin(2 * np.pi * f0 * k * t * (1 + 0.02 * np.sin(2 * np.pi * 3 * t))) for k in range(1, 40) if f0 * k < 7500)
+    env = (0.3 + 0.7 * (0.5 + 0.5 * np.sin(2 * np.pi * 4 * t)) ** 2) * (np.sin(2 * np.pi * 0.5 * t) > -0.8)
+    x = 0.3 * x * env / np.max(np.abs(x * env))
+    return (x + 0.003 * rng.standard_normal(len(t))).astype(np.float32)
+
+
+def wav_bytes(wav: np.ndarray, sr: int = SR) -> bytes:
     buf = io.BytesIO()
-    sf.write(buf, wav.astype(np.float32), sr, format="WAV")
+    sf.write(buf, wav, sr, format="WAV")
     return buf.getvalue()
 
 

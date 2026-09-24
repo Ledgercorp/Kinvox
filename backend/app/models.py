@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String, Uuid
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -45,13 +45,22 @@ class User(Base):
 
 
 class Voiceprint(Base):
-    """One active voiceprint per user. Raw audio is never stored, only the embedding."""
+    """One active voiceprint per user. Raw audio is never stored, only embeddings.
+
+    `embedding` is the full-band reference (None if the person enrolled over a
+    narrowband mic). `embedding_narrowband` is the same enrollment passed through a
+    simulated phone channel, used when the clip being checked is phone-quality.
+    Phase-1 voiceprints have no narrowband reference until re-enrolled.
+    """
 
     __tablename__ = "voiceprints"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), unique=True)
-    embedding: Mapped[bytes] = mapped_column(LargeBinary)  # float32, L2-normalised
+    embedding: Mapped[bytes | None] = mapped_column(LargeBinary)  # float32, L2-normalised
+    embedding_narrowband: Mapped[bytes | None] = mapped_column(LargeBinary)
+    enroll_channel: Mapped[str | None] = mapped_column(String(16))
+    enroll_evidence: Mapped[dict | None] = mapped_column(JSON)
     model: Mapped[str] = mapped_column(String(64))
     speech_seconds: Mapped[float] = mapped_column(Float)
     consent_phrase: Mapped[str] = mapped_column(String(500))
@@ -78,16 +87,20 @@ class Invite(Base):
 
 
 class VerificationLog(Base):
-    """Audit trail of verification attempts; also the dataset for tuning the threshold."""
+    """Audit trail of verification attempts. `evidence` holds the full engine output
+    (scores, thresholds, quality, model versions, reasons); raw audio is not kept."""
 
     __tablename__ = "verification_logs"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     requested_by_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
     claimed_user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
-    score: Mapped[float] = mapped_column(Float)
-    threshold: Mapped[float] = mapped_column(Float)
-    verdict: Mapped[str] = mapped_column(String(16))
+    score: Mapped[float | None] = mapped_column(Float)  # speaker similarity
+    threshold: Mapped[float | None] = mapped_column(Float)  # speaker accept threshold used
+    verdict: Mapped[str] = mapped_column(String(32))  # engine outcome code
     model: Mapped[str] = mapped_column(String(64))
     speech_seconds: Mapped[float] = mapped_column(Float)
+    spoof_score: Mapped[float | None] = mapped_column(Float)
+    channel: Mapped[str | None] = mapped_column(String(16))
+    evidence: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

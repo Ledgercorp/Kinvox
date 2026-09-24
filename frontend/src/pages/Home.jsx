@@ -42,12 +42,14 @@ export default function Home() {
                 {m.is_owner && <span className="tag">owner</span>}
               </span>
               {m.enrolled ? <span className="pill ok">Voiceprint ✓</span> : <span className="pill warn">Not enrolled</span>}
+              {family.is_owner && m.id !== user.id && <RemoveMember member={m} onRemoved={load} />}
             </li>
           ))}
         </ul>
         {family.members.length === 1 && (
           <p className="small muted">Invite the people you'd want to check a call from: parents, grandparents, kids.</p>
         )}
+        <ActiveInvites isOwner={family.is_owner} me={user.display_name} />
       </div>
 
       <div className="card">
@@ -92,6 +94,45 @@ function CreateFamily({ onCreated }) {
   )
 }
 
+function RemoveMember({ member, onRemoved }) {
+  async function remove() {
+    if (!confirm(`Remove ${member.display_name} from the family? Their voiceprint will be deleted.`)) return
+    await api.del(`/families/me/members/${member.id}`)
+    onRemoved()
+  }
+  return <button className="link danger small" onClick={remove} title="Remove from family">Remove</button>
+}
+
+// Anyone holding a live link can join and enrol a voice under any name, so links should be revocable.
+function ActiveInvites({ isOwner, me }) {
+  const [invites, setInvites] = useState([])
+  const load = () => api.get('/invites').then(setInvites).catch(() => {})
+  useEffect(() => {
+    load()
+    const onNew = () => load()
+    window.addEventListener('kinvox:invite-created', onNew)
+    return () => window.removeEventListener('kinvox:invite-created', onNew)
+  }, [])
+  if (!invites.length) return null
+  return (
+    <div className="invites">
+      <p className="small muted">Active invite links (anyone with a link can join until it expires or is revoked):</p>
+      <ul>
+        {invites.map((i) => (
+          <li key={i.token} className="small">
+            <span className="grow">
+              by {i.created_by}, used {i.uses}×, expires {new Date(i.expires_at).toLocaleDateString()}
+            </span>
+            {(isOwner || i.created_by === me) && (
+              <button className="link danger small" onClick={() => api.del(`/invites/${i.token}`).then(load)}>Revoke</button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function InviteButton({ familyName }) {
   const [status, setStatus] = useState(null)
   const [link, setLink] = useState(null)
@@ -101,6 +142,7 @@ function InviteButton({ familyName }) {
     try {
       const inv = await api.post('/invites')
       setLink(inv.url)
+      window.dispatchEvent(new Event('kinvox:invite-created'))
       const text = `Join ${familyName} on Kinvox so we can tell real calls from AI voice clones:`
       if (navigator.share) {
         await navigator.share({ title: 'Join our family on Kinvox', text, url: inv.url }).catch(() => {})
@@ -144,8 +186,9 @@ function PinCard({ family, onChange }) {
     <div className="card">
       <h3>Family PIN {family.has_pin ? <span className="pill ok">Set</span> : <span className="pill warn">Not set</span>}</h3>
       <p className="muted small">
-        A shared secret number for when voice checks aren't possible. If a "family member" calls asking for
-        money and can't give the PIN, hang up and call them back on their known number.
+        A shared secret number, separate from the voice check. It still works against a perfect AI clone, so use
+        it whenever a call involves money or secrecy. If a "family member" can't give the PIN, hang up and call them
+        back on their known number.
       </p>
       {family.is_owner ? (
         <form onSubmit={save} className="row">

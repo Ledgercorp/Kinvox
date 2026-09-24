@@ -26,6 +26,8 @@ async function request(method, path, body) {
   if (!res.ok) {
     let msg = data.detail
     if (Array.isArray(msg)) msg = msg.map((d) => d.msg).join('; ')
+    else if (msg && typeof msg === 'object') msg = msg.message
+    if (res.status === 429 && !msg) msg = 'Too many attempts. Please wait and try again.'
     throw new ApiError(res.status, msg || `Request failed (${res.status})`)
   }
   return data

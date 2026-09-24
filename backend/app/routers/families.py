@@ -1,11 +1,13 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import Family, User
+from ..models import Family, Invite, User
+from ..ratelimit import client_ip, enforce
 from ..schemas import FamilyCreateIn, FamilyOut, MemberOut, PinCheckOut, PinIn
 from ..security import check_secret, get_current_user, hash_secret, require_family
 
@@ -63,8 +65,12 @@ def set_pin(body: PinIn, user: User = Depends(require_family), db: Session = Dep
 
 
 @router.post("/me/pin/check", response_model=PinCheckOut)
-def check_pin(body: PinIn, user: User = Depends(require_family), db: Session = Depends(get_db)) -> PinCheckOut:
+def check_pin(
+    body: PinIn, request: Request, user: User = Depends(require_family), db: Session = Depends(get_db)
+) -> PinCheckOut:
+    """The PIN is an independent channel: nothing here depends on voice results."""
     settings = get_settings()
+    enforce("pin_check_ip", client_ip(request))
     family = user.family
     if family.pin_hash is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Your family has not set a PIN yet.")
@@ -90,3 +96,24 @@ def check_pin(body: PinIn, user: User = Depends(require_family), db: Session = D
         remaining = 0
     db.commit()
     return PinCheckOut(match=False, attempts_remaining=remaining)
+
+
+@router.delete("/me/members/{member_id}", status_code=204)
+def remove_member(member_id: uuid.UUID, user: User = Depends(require_family), db: Session = Depends(get_db)) -> None:
+    """Owner removes someone (e.g. an unknown account that joined via a leaked link)."""
+    family = user.family
+    if family.owner_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the family owner can remove members.")
+    if member_id == user.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "The owner can't remove themselves.")
+    member = db.get(User, member_id)
+    if member is None or member.family_id != family.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That person is not in your family.")
+    member.family_id = None
+    # Their voiceprint can no longer be checked by this family; drop it rather than keep biometric data around.
+    if member.voiceprint is not None:
+        db.delete(member.voiceprint)
+    # Invites they created stop working.
+    for inv in db.query(Invite).filter(Invite.created_by_id == member.id, Invite.revoked_at.is_(None)):
+        inv.revoked_at = datetime.now(timezone.utc)
+    db.commit()

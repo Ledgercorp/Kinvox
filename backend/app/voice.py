@@ -52,11 +52,12 @@ class FakeEmbedder:
     name = "fake-spectral-64"
 
     def embed(self, wav: np.ndarray, sr: int) -> Embedding:
-        voiced = wav[np.abs(wav) > 0.01]
+        frames = wav[: len(wav) // 480 * 480].reshape(-1, 480)
+        voiced_frames = int(np.sum(np.sqrt(np.mean(frames**2, axis=1)) > 0.01)) if len(frames) else 0
         spectrum = np.abs(np.fft.rfft(wav, n=4096))
         freqs = np.fft.rfftfreq(4096, 1 / sr)
         bands = np.histogram(freqs, bins=64, range=(0, 4000), weights=spectrum)[0]
-        return Embedding(_normalise(bands), len(voiced) / sr)
+        return Embedding(_normalise(bands), voiced_frames * 480 / sr)
 
 
 def _normalise(vec: np.ndarray) -> np.ndarray:

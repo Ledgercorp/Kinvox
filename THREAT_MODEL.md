@@ -1,0 +1,176 @@
+# Kinvox threat model
+
+**Scope.** Kinvox helps a family member decide whether a caller who claims to be a relative
+really is that relative. Today's flow: the person being called records or uploads part of the
+call, and Kinvox compares it with the claimed relative's enrolled voiceprint. There is also a
+shared family PIN. Live call interception is out of scope.
+
+**Assets.** Family members' money and trust. Voiceprints (biometric templates). The family PIN.
+Account credentials. Membership of the family group.
+
+**Signals Kinvox has.** (1) Speaker similarity (Resemblyzer GE2E). (2) A synthetic-speech score
+(AASIST, ASVspoof 2019 LA). (3) Audio quality and channel measurements. (4) The family PIN, an
+independent channel. (5) A spoken challenge phrase that the *person* checks; the app does not
+verify it.
+
+**Bottom line.** Kinvox can often tell that a caller is *not* the claimed person. It cannot yet
+establish that a caller *is* the claimed person with any measured resistance to AI clones.
+The engine reflects this: until clone resistance is validated on realistic clones, a matching
+voice produces "could not verify", never "likely authentic". Measured numbers are in
+[docs/EVALUATION.md](docs/EVALUATION.md).
+
+Legend: **Detects** = measured on our evaluation data. **May detect** = mechanism in place,
+unmeasured or measured on too little data. **Cannot** = no mechanism or known failure.
+
+---
+
+### 1. Random impostor (stranger pretending to be a relative)
+
+- **Detects.** Speaker mismatch on full-band audio. On held-out clean read speech the
+  false-accept rate at the speaker threshold was 0.8% (target 1%), and 85% of impostor trials
+  ended in "does not match".
+- **May detect.** On phone-quality audio the speaker check is much weaker (EER 9.9%), so
+  "does not match" is disabled there: impostors get "could not verify" instead.
+- **Cannot.** Nothing specific. Error rates on real phone calls and real family voices are
+  unmeasured.
+- **Mitigations.** Speaker threshold at a target FAR. Grey zone returns "could not verify".
+  PIN.
+- **Remaining risk.** Low to moderate. Unmeasured on real calls.
+
+### 2. Family acquaintance (knows the family, similar accent/age, maybe similar voice)
+
+- **Detects.** Only what the speaker model separates. Similar voices score higher than random
+  impostors.
+- **May detect.** Personal knowledge (school names, pets) is not a secret; the PIN is.
+- **Cannot.** A sibling or parent with a similar voice may pass the speaker check. Voices
+  within one family were not in the evaluation data.
+- **Mitigations.** PIN. "Likely authentic" is currently unreachable anyway.
+- **Remaining risk.** Moderate for the voice signal. Low if the PIN is used and kept secret.
+
+### 3. Prerecorded genuine speech (replay)
+
+Examples: a voicemail, a social-media video, or a recording of an earlier call played back.
+
+- **Detects.** Nothing automatically. No replay detector is deployed. The evidence always
+  records `replay: {assessed: false}`.
+- **May detect.** The spoken challenge phrase. A prerecorded clip cannot say freshly chosen
+  words, and the person on the phone judges whether they were said.
+- **Cannot.** A replayed genuine recording will match the voiceprint. The AASIST model was
+  trained on logical-access (synthetic) attacks, not replay.
+- **Mitigations.** Challenge phrase in the check-a-call screen. PIN. The "likely authentic"
+  wording explicitly says a recording can't be ruled out.
+- **Remaining risk.** **High** against the voice signal alone. Replay through a phone line is
+  hard to detect even with dedicated models (ASVspoof physical-access detectors generalise
+  poorly to real devices). Phase 3 option: automatic transcription of the challenge
+  response.
+
+### 4. AI voice clone (general)
+
+- **Detects.** Some older clones. See 5 and 6.
+- **Cannot.** Establish "real person speaking" with measured confidence.
+- **Mitigations.** Synthetic speech overrides a voice match: a clip that matches Bob but scores
+  as synthetic is reported as "possible AI-generated voice", never as Bob.
+- **Remaining risk.** See 5 and 6.
+
+### 5. Low-quality clone (older or cheaper cloning, audible artefacts)
+
+- **Detects.** On clean audio in our tiny clone set (6 clips from ~2019 YouTube clones of one
+  speaker), the detector flagged some clones as synthetic. The speaker model also rated all 6
+  as matching the target, which is exactly why speaker similarity alone is not enough.
+- **May detect.** Similar-era clones on other channels. The sample is far too small to
+  quote a rate.
+- **Cannot.** Guarantee detection. With the thresholds tuned for usability on genuine speech,
+  half of those old clones would have cleared the spoof check.
+- **Mitigations.** Flagging where calibrated. "Likely authentic" disabled until validated.
+- **Remaining risk.** Moderate.
+
+### 6. High-quality clone (modern zero-shot TTS/VC from a few seconds of the person's voice)
+
+- **Detects.** Nothing measured. No modern clones were available for evaluation.
+- **May detect.** Possibly some, if artefacts resemble ASVspoof 2019 attacks. Published work
+  suggests detectors trained on ASVspoof 2019 generalise poorly to real-world deepfakes.
+- **Cannot.** Be relied on. **This is the core open risk**: a good clone will match the
+  voiceprint, and may not be flagged.
+- **Mitigations.** Fail-closed policy ("could not verify", never "authentic"). PIN. Hang up
+  and call back on a known number. Challenge phrase, which forces real-time generation.
+  Real-time voice conversion defeats it, pre-generated clips do not.
+- **Remaining risk.** **High.** Phase 3: SSL-based detector, a realistic clone test set,
+  recalibration.
+
+### 7. Stolen enrollment audio / voiceprint
+
+- **Enrollment audio.** Kinvox does not store the recording, only embeddings. But anyone who
+  heard or recorded the consent phrase can use it as cloning material. It is ~15 s of clean
+  speech, ideal for cloning. Same for public videos of the person.
+- **Voiceprint theft (DB compromise).** Embeddings can't be replayed as audio directly, but a
+  stolen template lets an attacker tune a clone offline against the same public model until
+  it matches.
+- **Enrolling someone else's voice.** Anyone with a live invite link can join, name
+  themselves "Grandson" and enroll their own voice. Kinvox would then "match" that attacker.
+  Mitigations: members list visible to all, the owner can remove members (their voiceprint is
+  deleted and their invite links revoked), invites are revocable and expire in 7 days, and
+  enrollment audio that scores as synthetic is rejected.
+- **Remaining risk.** Moderate. Account-to-person binding relies on family members noticing
+  who joined. There is no verified identity.
+
+### 8. Compromised family PIN
+
+- **Detects.** Nothing. A correct PIN is a correct PIN.
+- **Mitigations.** Stored bcrypt-hashed. Checks rate-limited per user (5 wrong, then 15-min
+  lockout) and per IP. The UI tells owners to share the PIN in person, never in text or email.
+  The owner can change it. It is independent of the voice models: a model failure can't
+  weaken it, and a strong voice match never replaces it.
+- **Cannot.** Stop a PIN leaked through a family group chat, social engineering ("what's the
+  code again?"), or a family member coerced into sharing it.
+- **Remaining risk.** Moderate. Phase 3 ideas: PIN rotation reminders; per-person challenge
+  words.
+
+### 9. Noisy, telephone-band or compressed audio
+
+- **Detects.** Channel and quality are measured on every check. Speech too short, heavy
+  clipping or very low SNR gives "recording quality too poor". Narrowband (phone) clips are
+  compared with a channel-matched narrowband voiceprint and a narrowband threshold profile.
+- **May detect.** Compressed audio is routed by measured bandwidth, and noise floors are set
+  from measured degradation (docs/EVALUATION.md). There is no explicit codec detector.
+- **Measured side effects.** Genuine low-bitrate Opus clips were flagged "possible AI" 4% of
+  the time. "Does not match" is suppressed on degraded (noisy) and phone audio.
+- **Cannot.** Real phone networks (AGC, packet loss, codec chains) were only simulated.
+  Phase 1 voiceprints lack a narrowband reference, so those users must re-enroll before
+  phone-quality checks work.
+- **Remaining risk.** Moderate. Mainly more "could not verify" for genuine callers, which is
+  a usability cost rather than a false sense of security.
+
+### 10. Attacker repeatedly probing the matcher
+
+Attacker goal: tune a clone until Kinvox accepts it. This needs a family account; the
+attacker can also run the same open-source models offline without Kinvox at all.
+
+- **Mitigations.** A signed-in user may run 30 checks per hour, and 15 per hour against any
+  one family member. Every check is logged with full evidence. Scores in the API response are
+  rounded to 4 decimals. The models are public, so rate limits only slow online probing and do
+  nothing against offline tuning.
+- **Remaining risk.** Moderate to high for a determined attacker. Treat the voice signal as
+  evidence, never as a gate on its own.
+
+### 11. Account and API attacks (supporting infrastructure)
+
+- **Password guessing.** Limits of 20 logins per 5 min per IP and 5 per 5 min per email. The
+  login does equal bcrypt work whether or not the email exists.
+- **Signup enumeration.** Signup still reveals that an email is registered (409).
+- **Invite links.** 128-bit random tokens, 7-day expiry, revocable. The public preview is
+  rate-limited.
+- **Rate limiter state.** In-memory and per process. Run a single API worker, or move it to
+  Redis before scaling out.
+- **Sessions.** JWTs are not revocable before expiry (7 days). Tokens live in localStorage, so
+  an XSS bug would expose them.
+
+---
+
+## What would change these conclusions
+
+1. A consented evaluation set of real family members: phone calls, with clones made by current
+   cloning tools, replays through phones and speakers, and within-family impostors.
+2. A stronger synthetic-speech detector (SSL-based), measured on (1).
+3. Only then: set `clone_resistance_validated` from that measurement. Until then Kinvox is a
+   "does not match / possibly AI / could not verify" tool plus a PIN, not an identity
+   verifier.

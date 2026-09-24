@@ -1,21 +1,30 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+DEV_JWT_SECRET = "dev-only-insecure-secret-change-me-in-prod"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="KINVOX_", env_file=".env", extra="ignore")
 
+    env: str = "dev"  # "dev" | "production"
     database_url: str = "postgresql+psycopg://kinvox:kinvox@localhost:5432/kinvox"
-    jwt_secret: str = "dev-only-insecure-secret-change-me-in-prod"
+    auto_migrate: bool = True  # run Alembic migrations on startup
+    jwt_secret: str = DEV_JWT_SECRET
     jwt_ttl_hours: int = 24 * 7
     frontend_url: str = "http://localhost:5173"
     cors_origins: list[str] = ["http://localhost:5173"]
 
-    # Voice matching. Cosine similarity between Resemblyzer d-vectors.
-    # Starting point only; tune with scripts/eval_matching.py on real recordings.
-    match_threshold: float = 0.80
+    # Speaker model. Matching thresholds are NOT configured here; they live in the
+    # calibration file together with how they were measured.
     embedder: str = "resemblyzer"  # "resemblyzer" | "fake" (tests)
+    antispoof: str = "aasist"  # "aasist" | "fake" (tests) | "none" (fails closed)
+    antispoof_weights: str = str(BACKEND_DIR / "models" / "AASIST.pth")
+    torch_threads: int = 4
+    calibration_path: str | None = None  # default: app/authn/calibration.json
 
     # Minimum *voiced* speech (after silence trimming), in seconds.
     enroll_min_speech_s: float = 8.0
@@ -26,7 +35,26 @@ class Settings(BaseSettings):
     pin_max_attempts: int = 5
     pin_lockout_minutes: int = 15
 
+    # "N/seconds" sliding windows. In-memory, so per process: run one API worker
+    # or move this to Redis before scaling out.
+    rate_limit_enabled: bool = True
+    trust_forwarded_for: bool = False
+    rate_limits: dict[str, str] = {
+        "login_ip": "20/300",
+        "login_email": "5/300",
+        "signup_ip": "10/3600",
+        "pin_check_ip": "20/300",
+        "invite_preview_ip": "60/300",
+        "invite_accept_user": "10/300",
+        "enroll_user": "10/3600",
+        "verify_user": "30/3600",
+        "verify_target": "15/3600",
+    }
+
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    s = Settings()
+    if s.env == "production" and s.jwt_secret == DEV_JWT_SECRET:
+        raise RuntimeError("KINVOX_JWT_SECRET must be set in production")
+    return s

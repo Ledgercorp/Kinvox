@@ -4,6 +4,7 @@ import { api } from '../api.js'
 import { fileToWav, wavDuration } from '../audio.js'
 import { useAuth } from '../App.jsx'
 import Recorder from '../components/Recorder.jsx'
+import Result from '../components/Result.jsx'
 
 export default function Verify() {
   const { user } = useAuth()
@@ -79,8 +80,9 @@ export default function Verify() {
             </div>
             {mode === 'record' ? (
               <>
-                <p className="small muted">Put the call on speaker and record at least 3 seconds of them talking.</p>
-                <Recorder minSeconds={3} maxSeconds={60} onRecorded={(wav, seconds) => setClip({ wav, seconds })} />
+                <Challenge />
+                <p className="small muted">Put the call on speaker and record at least 5 seconds of them talking.</p>
+                <Recorder minSeconds={5} maxSeconds={60} onRecorded={(wav, seconds) => setClip({ wav, seconds })} />
               </>
             ) : (
               <>
@@ -99,33 +101,6 @@ export default function Verify() {
 
       {result && <Result result={result} />}
       <PinFallback hasPin={family.has_pin} name={target?.display_name} />
-    </div>
-  )
-}
-
-function Result({ result }) {
-  const ok = result.verdict === 'verified'
-  const pct = Math.round(Math.max(0, result.score) * 100)
-  return (
-    <div className={`card result ${ok ? 'verified' : 'flagged'}`}>
-      <div className="result-head">
-        <span className="big-emoji">{ok ? '✅' : '⚠️'}</span>
-        <div>
-          <h2>{ok ? `Voice matches ${result.claimed_display_name}` : `Voice does NOT match ${result.claimed_display_name}`}</h2>
-          <p>
-            {ok
-              ? 'This sounds like their enrolled voiceprint. If they ask for money or secrecy, still confirm with the family PIN.'
-              : 'Treat this call as a possible scam. Hang up and call them back on the number you know, or ask for the family PIN.'}
-          </p>
-        </div>
-      </div>
-      <div className="meter">
-        <div className="meter-fill" style={{ width: `${pct}%` }} />
-        <div className="meter-mark" style={{ left: `${result.threshold * 100}%` }} title="Match threshold" />
-      </div>
-      <p className="small muted">
-        Match score {pct}/100 (needs {Math.round(result.threshold * 100)}) · {result.speech_seconds}s of speech analysed
-      </p>
     </div>
   )
 }
@@ -170,6 +145,33 @@ function PinFallback({ hasPin, name }) {
       ) : (
         <p className="muted small">Your family hasn't set a PIN yet. The family owner can set one on the home screen.</p>
       )}
+    </div>
+  )
+}
+
+const WORDS = ['orange', 'river', 'pancake', 'violin', 'tiger', 'window', 'garden', 'rocket', 'pepper', 'marble',
+  'yellow', 'bridge', 'cactus', 'lantern', 'meadow', 'pencil', 'silver', 'turtle', 'blanket', 'canyon']
+
+function makeChallenge() {
+  const pick = () => WORDS[Math.floor(Math.random() * WORDS.length)]
+  let a = pick(), b = pick()
+  while (b === a) b = pick()
+  return `${a} ${b} ${10 + Math.floor(Math.random() * 90)}`
+}
+
+// Replay defence we can offer today: a phrase the caller couldn't have pre-recorded.
+// The person checking judges whether it was said; the app does not verify the words.
+function Challenge() {
+  const [phrase, setPhrase] = useState(makeChallenge)
+  return (
+    <div className="challenge">
+      <p className="small">
+        <strong>Ask them to repeat:</strong> <span className="challenge-phrase">"{phrase}"</span>{' '}
+        <button className="link small" onClick={() => setPhrase(makeChallenge())}>new phrase</button>
+      </p>
+      <p className="small muted">
+        A pre-recorded message can't say words you just made up. If they dodge it or pause oddly, be suspicious.
+      </p>
     </div>
   )
 }

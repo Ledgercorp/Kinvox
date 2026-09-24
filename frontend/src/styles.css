@@ -124,3 +124,14 @@ button.link.danger { color: var(--bad); }
 .meter-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
 .pin-card { border-style: dashed; }
 input[type=file] { max-width: 100%; }
+
+.result.unsure { border: 2px solid var(--warn); background: var(--warn-bg); }
+.tech { margin-top: 14px; font-size: 0.85rem; }
+.tech summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.tech table { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; }
+.tech th { text-align: left; font-weight: 600; width: 34%; vertical-align: top; padding: 4px 8px 4px 0; }
+.tech td { padding: 4px 0; overflow-wrap: anywhere; }
+.challenge { background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.challenge-phrase { font-weight: 700; font-size: 1.05rem; }
+.invites ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.invites li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }

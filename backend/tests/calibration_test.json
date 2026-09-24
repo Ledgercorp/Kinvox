@@ -1,0 +1,15 @@
+{
+  "version": "test",
+  "status": "provisional",
+  "quality": {
+    "narrowband_hf_ratio_max": 0.001,
+    "snr_db_degraded": 15.0,
+    "snr_db_poor": 5.0,
+    "clipping_ratio_degraded": 0.01,
+    "clipping_ratio_poor": 0.05
+  },
+  "profiles": {
+    "wideband": {"speaker_accept": 0.9, "speaker_reject": 0.6, "spoof_clear": 0.3, "spoof_flag": 0.7, "spoof_flag_reliable": true, "clone_resistance_validated": true},
+    "narrowband": {"speaker_accept": 0.9, "speaker_reject": 0.6, "spoof_clear": 0.3, "spoof_flag": 0.7, "spoof_flag_reliable": true, "clone_resistance_validated": true}
+  }
+}

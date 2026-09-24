@@ -1,24 +1,29 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import models  # noqa: F401  (register tables)
+from .authn.runtime import get_engine
 from .config import get_settings
-from .db import Base, engine
+from .db import engine
 from .routers import auth, families, invites, voice
-from .voice import get_embedder
+
+logging.basicConfig(level=logging.INFO)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # MVP: create tables directly. Move to Alembic migrations before the schema needs to evolve.
-    Base.metadata.create_all(engine)
-    get_embedder()  # load the model at boot, not on the first request
+    if get_settings().auto_migrate:
+        from .migrate import upgrade
+
+        upgrade(engine)
+    get_engine()  # load models at boot, not on the first request
     yield
 
 
-app = FastAPI(title="Kinvox API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Kinvox API", version="0.2.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
@@ -32,4 +37,11 @@ for r in (auth.router, families.router, invites.router, voice.router):
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "model": get_embedder().name, "threshold": get_settings().match_threshold}
+    e = get_engine()
+    return {
+        "ok": True,
+        "speaker_model": e.speaker.name,
+        "antispoof_model": e.detector.name,
+        "antispoof_available": e.detector.available,
+        "calibration": {"version": e.calibration.version, "status": e.calibration.status},
+    }
