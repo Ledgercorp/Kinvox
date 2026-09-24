@@ -48,6 +48,26 @@ word "embedding" as data.
 - Without the key: ciphertext, bcrypt hashes, names, emails, the audit trail and evidence
   (which reveals check outcomes and timestamps, not voices).
 
+## Phase 4: passkeys and verification requests
+
+- `webauthn_credentials` stores the credential id, the **public** key (COSE), the signature
+  counter, AAGUID, transports, backup flags, a nickname and timestamps. The private key never
+  leaves the member's device. Revoked credentials are kept with `revoked_at` for the audit
+  trail; nothing in them is biometric (platform biometrics stay on the device).
+- `webauthn_ceremonies` holds random challenges for at most 120 s and is single use.
+- `verification_requests` holds who asked whom, timestamps, a nonce and a `result` document
+  (credential id, nickname, flags, counter, RP id, time, the challenge and nonce in base64url).
+  The API strips the challenge and nonce from responses. No audio is involved in Path A.
+- `challenge_sessions` (Strong Check) stores the generated steps, transcripts, match scores,
+  timings and the engine outcome per step. Audio is never stored; transcripts are of the
+  challenge answer only.
+- New audit events: `passkey_registered`, `passkey_revoked`, `passkey_login`,
+  `passkey_register_failed`, `vr_created`, `vr_verified`, `vr_response_rejected`,
+  `vr_cancelled`, with actor, subject, family and client IP as before.
+- Challenger speaker models (CAM++, TitaNet) produce vectors stored through the same
+  AES-256-GCM path; the voiceprint records the model name, and a model change forces
+  re-enrolment rather than comparing across embedding spaces.
+
 ## Review findings (Phase 3)
 
 1. Raw recordings were already not retained; confirmed there is no temp-file path.

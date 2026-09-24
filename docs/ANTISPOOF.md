@@ -77,6 +77,29 @@ Decision: keep AASIST as the baseline, add AASIST-L so the consensus machinery i
 by two real models, and mark the SSL-based detector as the Phase 4 upgrade once its artifacts
 can be fetched and hashed. The interface is ready for it.
 
+## Phase 4: detector lineage, and why two AASISTs are one vote
+
+Every detector now carries a `Lineage(model_family, representation_family,
+training_dataset_family)` (`app/authn/antispoof.py`). Two detectors are *independent* only if
+both the representation family and the training-data family differ. The consensus
+(`engine.spoof_consensus`) counts `independent_families_ran` and records it in the evidence;
+AASIST (`aasist / raw-waveform-sinc / asvspoof2019-la`) and AASIST-L (same) count as one. A
+clip "cleared by two detectors" therefore reads, honestly, as cleared by one family twice.
+
+The family that would add an independent vote is a self-supervised-representation detector
+(wav2vec 2.0 / XLS-R / WavLM / HuBERT front end with an AASIST or linear back end). Those
+weights are only published on Hugging Face Hub and fairseq's file host, both unreachable from
+this environment; the entry is **BLOCKED** in docs/OPEN_SOURCE_INTEGRATIONS.md, with the
+evaluation criteria (licence, provenance, training data, cross-dataset evidence, size, CPU cost,
+memory, preprocessing, reproducibility, unseen-generator generalisation) ready for when a
+hash-pinned artifact can be obtained. RawNet2 was rejected for sharing AASIST's lineage;
+LFCC-LCNN is a possible harness-only third opinion (different representation, same data).
+
+ASVspoof methodology: EER and min t-DCF (2019 cost model) are re-implemented in
+`app/authn/tdcf.py` from the published formulas (the evaluation package has no licence file);
+per-attack false acceptance and bona fide false rejection are what the harness already reports
+per generator and per condition.
+
 ## Alternatives considered in Phase 2
 
 | Option | Why not then |
