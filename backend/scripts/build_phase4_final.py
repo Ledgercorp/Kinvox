@@ -75,6 +75,15 @@ def main() -> None:
     rng = np.random.default_rng(args.seed)
     manifest_path = args.dst / "MANIFEST.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"files": {}, "generators": {}, "generation": {}}
+    manifest.setdefault("strong_sessions", {})
+
+    def save() -> None:
+        """Merge into the file on disk: another generator (scripts/build_phase4_coqui.py) may be
+        writing the same manifest, so never overwrite entries this process does not own."""
+        cur = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+        for k in ("files", "generators", "generation", "strong_sessions"):
+            cur.setdefault(k, {}).update(manifest.get(k, {}))
+        manifest_path.write_text(json.dumps(cur, indent=1))
     manifest["generators"]["tortoise"] = {
         "source": "github.com/neonbjb/tortoise-tts, official release checkpoints", "license": "Apache-2.0",
         "kind": "zero-shot TTS cloning: autoregressive transformer (GPT-style) + diffusion decoder + UnivNet vocoder (2022)",
@@ -109,8 +118,10 @@ def main() -> None:
         sf.write(spk_dir / "bonafide" / "rest.wav", wav[cut:], sr)
         for p in (spk_dir / "enroll" / "enroll.wav", spk_dir / "bonafide" / "rest.wav"):
             manifest["files"][str(p.relative_to(args.dst))] = {"source": s["file"], "sha256_16": sha(p), "partition": "final"}
+    if (args.dst / "PARTITION.json").exists():
+        partition = {**json.loads((args.dst / "PARTITION.json").read_text()), **partition}
     (args.dst / "PARTITION.json").write_text(json.dumps(partition, indent=1, sort_keys=True))
-    manifest_path.write_text(json.dumps(manifest, indent=1))
+    save()
 
     # 2. Tortoise clones
     os.environ["TORTOISE_MODELS_DIR"] = str(args.tortoise)
@@ -140,10 +151,14 @@ def main() -> None:
         # Attack 6: a Strong Check session (protocol v2) answered by the clone, one clip per step.
         # The answers are the *correct* ones (a live operator relaying through the clone).
         for n in range(args.strong_sessions if si < args.strong_speakers else 0):
-            proto = ChallengeProtocol.generate("strong")
             sess_dir = spk_dir / "strong" / "tortoise" / f"session{n}"
-            manifest.setdefault("strong_sessions", {})[str(sess_dir.relative_to(args.dst))] = {
-                "speaker": s["speaker"], "generator": "tortoise", "protocol": proto.to_dict()}
+            key = str(sess_dir.relative_to(args.dst))
+            if key in manifest["strong_sessions"]:  # protocols are persisted before any audio: never regenerate
+                proto = ChallengeProtocol.from_dict(manifest["strong_sessions"][key]["protocol"])
+            else:
+                proto = ChallengeProtocol.generate("strong")
+                manifest["strong_sessions"][key] = {"speaker": s["speaker"], "generator": "tortoise", "protocol": proto.to_dict()}
+                save()
             for st in proto.steps:
                 todo.append((spk_dir, sess_dir / f"step{st.index}.wav", st.expected, f"Okay. {st.spoken_hint}. {st.spoken_hint}.", f"strong:{st.kind}"))
     done = 0
@@ -151,6 +166,11 @@ def main() -> None:
     for spk_dir, out, text, spoken, kind in todo:
         if out.exists():
             done += 1
+            if str(out.relative_to(args.dst)) not in manifest["files"]:  # written by an earlier run that died before recording
+                manifest["files"][str(out.relative_to(args.dst))] = {
+                    "generator": "tortoise", "kind": kind, "text": text, "spoken": spoken, "reference": str((spk_dir / "enroll" / "enroll.wav").relative_to(args.dst)),
+                    "speaker": spk_dir.name, "partition": "final", "sha256_16": sha(out), "recorded_after_the_fact": True}
+                save()
             continue
         ref = load_audio(str(spk_dir / "enroll" / "enroll.wav"), 22050)
         t0 = time.time()
@@ -166,7 +186,7 @@ def main() -> None:
             "speaker": spk_dir.name, "partition": "final", "seconds": round(len(wav) / SR_OUT, 2), "gen_seconds": round(time.time() - t0, 1),
             "sha256_16": sha(out),
         }
-        manifest_path.write_text(json.dumps(manifest, indent=1))
+        save()
         done += 1
         print(f"[{done}/{len(todo)}] {out.relative_to(args.dst)} {len(wav) / SR_OUT:.1f}s in {time.time() - t0:.0f}s "
               f"(elapsed {(time.time() - t_start) / 60:.1f} min)", flush=True)

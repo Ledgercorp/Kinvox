@@ -31,6 +31,12 @@ def main() -> None:
     args = ap.parse_args()
     manifest_path = args.data / "MANIFEST.json"
     manifest = json.loads(manifest_path.read_text())
+
+    def save() -> None:  # merge: the Tortoise builder may be writing the same file
+        cur = json.loads(manifest_path.read_text())
+        for k in ("files", "generators"):
+            cur.setdefault(k, {}).update(manifest.get(k, {}))
+        manifest_path.write_text(json.dumps(cur, indent=1))
     manifest["generators"]["yourtts"] = {**manifest["generators"].get("yourtts", {}), "source": "github.com/coqui-ai/TTS release v0.10.1_models",
                                          "license": "CC BY-NC-ND 4.0", "family": "VITS zero-shot TTS", "role": "CALIBRATION generator (seen)"}
     manifest["generators"]["freevc"] = {**manifest["generators"].get("freevc", {}), "source": "github.com/coqui-ai/TTS release v0.13.0_models",
@@ -49,6 +55,10 @@ def main() -> None:
                 for n, (text, spoken) in enumerate(items):
                     out = d / kind / g / f"{n:02d}.wav"
                     if out.exists():
+                        if str(out.relative_to(args.data)) not in manifest["files"]:
+                            manifest["files"][str(out.relative_to(args.data))] = {
+                                "generator": g, "kind": kind, "text": text, "spoken": spoken, "reference": str(Path(ref).relative_to(args.data)),
+                                "speaker": d.name, "partition": "final", "sha256_16": sha(out), "recorded_after_the_fact": True}
                         continue
                     if g == "yourtts":
                         wav = gens["yourtts"].tts(spoken, speaker_wav=ref, language="en")
@@ -63,7 +73,7 @@ def main() -> None:
                     manifest["files"][str(out.relative_to(args.data))] = {
                         "generator": g, "kind": kind, "text": text, "spoken": spoken, "reference": str(Path(ref).relative_to(args.data)),
                         "speaker": d.name, "partition": "final", "sha256_16": sha(out)}
-        manifest_path.write_text(json.dumps(manifest, indent=1))
+        save()
         print(f"[{i + 1}/{len(targets)}] {d.name} {time.time() - t0:.0f}s", flush=True)
     (args.data / "_tmp_src.wav").unlink(missing_ok=True)
     print("done")
