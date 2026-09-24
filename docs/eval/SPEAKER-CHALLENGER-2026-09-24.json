@@ -1,0 +1,735 @@
+{
+ "speakers": 24,
+ "clips": 405,
+ "conditions": [
+  "clean",
+  "telephone",
+  "opus_7kbps",
+  "noise_10db"
+ ],
+ "embedders": {
+  "resemblyzer": {
+   "model": "resemblyzer-ge2e-256",
+   "hash": "39373b86598fa3da9fcddee6142382efe09777e8d37dc9c0561f41f0070f134e",
+   "load_seconds": 1.59,
+   "embed_ms_median": 0.0,
+   "rss_delta_mb": 698.2,
+   "by_condition": {
+    "clean": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.0035,
+     "threshold_eer": 0.768,
+     "threshold_far_0.5pct": 0.7742,
+     "frr_at_far_0.5pct": 0.0159,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.9167,
+       "ci95_speaker_bootstrap": [
+        0.8194,
+        0.9861
+       ],
+       "accept_at_eer": 0.9375,
+       "median_score": 0.8412,
+       "median_genuine_score": 0.895
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.3056,
+       "ci95_speaker_bootstrap": [
+        0.1806,
+        0.4444
+       ],
+       "accept_at_eer": 0.3889,
+       "median_score": 0.7512,
+       "median_genuine_score": 0.895
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.381,
+       "ci95_speaker_bootstrap": [
+        0.1667,
+        0.5955
+       ],
+       "accept_at_eer": 0.4286,
+       "median_score": 0.7599,
+       "median_genuine_score": 0.895
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.2381,
+       "ci95_speaker_bootstrap": [
+        0.0714,
+        0.4524
+       ],
+       "accept_at_eer": 0.2381,
+       "median_score": 0.7187,
+       "median_genuine_score": 0.895
+      }
+     }
+    },
+    "telephone": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.0673,
+     "threshold_eer": 0.824,
+     "threshold_far_0.5pct": 0.9048,
+     "frr_at_far_0.5pct": 0.3333,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.3819,
+       "ci95_speaker_bootstrap": [
+        0.2498,
+        0.5208
+       ],
+       "accept_at_eer": 0.9375,
+       "median_score": 0.8912,
+       "median_genuine_score": 0.921
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.0139,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0417
+       ],
+       "accept_at_eer": 0.3056,
+       "median_score": 0.8002,
+       "median_genuine_score": 0.921
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.1905,
+       "ci95_speaker_bootstrap": [
+        0.0238,
+        0.3812
+       ],
+       "accept_at_eer": 0.5595,
+       "median_score": 0.8281,
+       "median_genuine_score": 0.921
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0
+       ],
+       "accept_at_eer": 0.2857,
+       "median_score": 0.7841,
+       "median_genuine_score": 0.921
+      }
+     }
+    },
+    "opus_7kbps": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.0317,
+     "threshold_eer": 0.7159,
+     "threshold_far_0.5pct": 0.7648,
+     "frr_at_far_0.5pct": 0.2063,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.6111,
+       "ci95_speaker_bootstrap": [
+        0.4444,
+        0.7847
+       ],
+       "accept_at_eer": 0.8542,
+       "median_score": 0.7788,
+       "median_genuine_score": 0.8004
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.0833,
+       "ci95_speaker_bootstrap": [
+        0.0139,
+        0.1806
+       ],
+       "accept_at_eer": 0.375,
+       "median_score": 0.6966,
+       "median_genuine_score": 0.8004
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.2976,
+       "ci95_speaker_bootstrap": [
+        0.1068,
+        0.5122
+       ],
+       "accept_at_eer": 0.619,
+       "median_score": 0.7295,
+       "median_genuine_score": 0.8004
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.1667,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.3571
+       ],
+       "accept_at_eer": 0.3571,
+       "median_score": 0.6911,
+       "median_genuine_score": 0.8004
+      }
+     }
+    },
+    "noise_10db": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.0635,
+     "threshold_eer": 0.6263,
+     "threshold_far_0.5pct": 0.7011,
+     "frr_at_far_0.5pct": 0.3333,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.5208,
+       "ci95_speaker_bootstrap": [
+        0.3611,
+        0.6944
+       ],
+       "accept_at_eer": 0.8681,
+       "median_score": 0.7045,
+       "median_genuine_score": 0.7183
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.375,
+       "ci95_speaker_bootstrap": [
+        0.2222,
+        0.5139
+       ],
+       "accept_at_eer": 0.75,
+       "median_score": 0.6864,
+       "median_genuine_score": 0.7183
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0595,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.131
+       ],
+       "accept_at_eer": 0.6786,
+       "median_score": 0.6561,
+       "median_genuine_score": 0.7183
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0238,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0714
+       ],
+       "accept_at_eer": 0.4524,
+       "median_score": 0.6235,
+       "median_genuine_score": 0.7183
+      }
+     }
+    }
+   }
+  },
+  "titanet-large": {
+   "model": "titanet-large@d51abcf",
+   "hash": "d51abcf31717ef28162f26acb9d44dd4127c3d44c9b8624f699f3425daca8e77",
+   "load_seconds": 0.62,
+   "embed_ms_median": 289.2,
+   "rss_delta_mb": 355.7,
+   "by_condition": {
+    "clean": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.0,
+     "threshold_eer": 0.6163,
+     "threshold_far_0.5pct": 0.4846,
+     "frr_at_far_0.5pct": 0.0,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.9028,
+       "ci95_speaker_bootstrap": [
+        0.8333,
+        0.9653
+       ],
+       "accept_at_eer": 0.3681,
+       "median_score": 0.5897,
+       "median_genuine_score": 0.8517
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.4861,
+       "ci95_speaker_bootstrap": [
+        0.3611,
+        0.625
+       ],
+       "accept_at_eer": 0.0278,
+       "median_score": 0.4823,
+       "median_genuine_score": 0.8517
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.2024,
+       "ci95_speaker_bootstrap": [
+        0.0357,
+        0.4048
+       ],
+       "accept_at_eer": 0.0,
+       "median_score": 0.366,
+       "median_genuine_score": 0.8517
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0476,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.119
+       ],
+       "accept_at_eer": 0.0,
+       "median_score": 0.3617,
+       "median_genuine_score": 0.8517
+      }
+     }
+    },
+    "telephone": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.0028,
+     "threshold_eer": 0.69,
+     "threshold_far_0.5pct": 0.701,
+     "frr_at_far_0.5pct": 0.0159,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.5208,
+       "ci95_speaker_bootstrap": [
+        0.3681,
+        0.6668
+       ],
+       "accept_at_eer": 0.5833,
+       "median_score": 0.7022,
+       "median_genuine_score": 0.8339
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.0833,
+       "ci95_speaker_bootstrap": [
+        0.0278,
+        0.1528
+       ],
+       "accept_at_eer": 0.0833,
+       "median_score": 0.5761,
+       "median_genuine_score": 0.8339
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.131,
+       "ci95_speaker_bootstrap": [
+        0.0238,
+        0.2738
+       ],
+       "accept_at_eer": 0.1786,
+       "median_score": 0.5813,
+       "median_genuine_score": 0.8339
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0238,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0714
+       ],
+       "accept_at_eer": 0.0476,
+       "median_score": 0.5676,
+       "median_genuine_score": 0.8339
+      }
+     }
+    },
+    "opus_7kbps": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.0024,
+     "threshold_eer": 0.3138,
+     "threshold_far_0.5pct": 0.3135,
+     "frr_at_far_0.5pct": 0.0,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.2569,
+       "ci95_speaker_bootstrap": [
+        0.1387,
+        0.4097
+       ],
+       "accept_at_eer": 0.2569,
+       "median_score": 0.2484,
+       "median_genuine_score": 0.5051
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.0694,
+       "ci95_speaker_bootstrap": [
+        0.0139,
+        0.1528
+       ],
+       "accept_at_eer": 0.0556,
+       "median_score": 0.1926,
+       "median_genuine_score": 0.5051
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0119,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0357
+       ],
+       "accept_at_eer": 0.0119,
+       "median_score": 0.1461,
+       "median_genuine_score": 0.5051
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0714,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.1905
+       ],
+       "accept_at_eer": 0.0714,
+       "median_score": 0.1478,
+       "median_genuine_score": 0.5051
+      }
+     }
+    },
+    "noise_10db": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.0014,
+     "threshold_eer": 0.5425,
+     "threshold_far_0.5pct": 0.4707,
+     "frr_at_far_0.5pct": 0.0,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.8889,
+       "ci95_speaker_bootstrap": [
+        0.7708,
+        0.9722
+       ],
+       "accept_at_eer": 0.7153,
+       "median_score": 0.578,
+       "median_genuine_score": 0.797
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.5833,
+       "ci95_speaker_bootstrap": [
+        0.4028,
+        0.7361
+       ],
+       "accept_at_eer": 0.2778,
+       "median_score": 0.4866,
+       "median_genuine_score": 0.797
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.2262,
+       "ci95_speaker_bootstrap": [
+        0.0595,
+        0.4167
+       ],
+       "accept_at_eer": 0.0476,
+       "median_score": 0.375,
+       "median_genuine_score": 0.797
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.1667,
+       "ci95_speaker_bootstrap": [
+        0.0238,
+        0.3333
+       ],
+       "accept_at_eer": 0.0238,
+       "median_score": 0.3418,
+       "median_genuine_score": 0.797
+      }
+     }
+    }
+   }
+  },
+  "campplus-voxceleb": {
+   "model": "campplus-voxceleb@357a834",
+   "hash": "357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b",
+   "load_seconds": 0.52,
+   "embed_ms_median": 158.6,
+   "rss_delta_mb": 26.0,
+   "by_condition": {
+    "clean": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.2029,
+     "threshold_eer": 0.1492,
+     "threshold_far_0.5pct": 0.4775,
+     "frr_at_far_0.5pct": 0.5238,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.2639,
+       "ci95_speaker_bootstrap": [
+        0.1806,
+        0.3542
+       ],
+       "accept_at_eer": 0.6528,
+       "median_score": 0.2186,
+       "median_genuine_score": 0.4007
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.2222,
+       "ci95_speaker_bootstrap": [
+        0.125,
+        0.3194
+       ],
+       "accept_at_eer": 0.6111,
+       "median_score": 0.2797,
+       "median_genuine_score": 0.4007
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.131,
+       "ci95_speaker_bootstrap": [
+        0.0595,
+        0.2024
+       ],
+       "accept_at_eer": 0.7143,
+       "median_score": 0.2338,
+       "median_genuine_score": 0.4007
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0
+       ],
+       "accept_at_eer": 0.0476,
+       "median_score": 0.0754,
+       "median_genuine_score": 0.4007
+      }
+     }
+    },
+    "telephone": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.2405,
+     "threshold_eer": 0.2202,
+     "threshold_far_0.5pct": 0.55,
+     "frr_at_far_0.5pct": 0.5556,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.1875,
+       "ci95_speaker_bootstrap": [
+        0.125,
+        0.2639
+       ],
+       "accept_at_eer": 0.6389,
+       "median_score": 0.3258,
+       "median_genuine_score": 0.4643
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.0278,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0694
+       ],
+       "accept_at_eer": 0.5139,
+       "median_score": 0.2368,
+       "median_genuine_score": 0.4643
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0714,
+       "ci95_speaker_bootstrap": [
+        0.0238,
+        0.119
+       ],
+       "accept_at_eer": 0.7143,
+       "median_score": 0.2844,
+       "median_genuine_score": 0.4643
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0
+       ],
+       "accept_at_eer": 0.0952,
+       "median_score": 0.1219,
+       "median_genuine_score": 0.4643
+      }
+     }
+    },
+    "opus_7kbps": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.2698,
+     "threshold_eer": 0.107,
+     "threshold_far_0.5pct": 0.3879,
+     "frr_at_far_0.5pct": 0.6032,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.1319,
+       "ci95_speaker_bootstrap": [
+        0.0694,
+        0.2014
+       ],
+       "accept_at_eer": 0.6875,
+       "median_score": 0.1461,
+       "median_genuine_score": 0.2031
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.0833,
+       "ci95_speaker_bootstrap": [
+        0.0139,
+        0.1667
+       ],
+       "accept_at_eer": 0.4306,
+       "median_score": 0.0789,
+       "median_genuine_score": 0.2031
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0833,
+       "ci95_speaker_bootstrap": [
+        0.0357,
+        0.1429
+       ],
+       "accept_at_eer": 0.5833,
+       "median_score": 0.1509,
+       "median_genuine_score": 0.2031
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0
+       ],
+       "accept_at_eer": 0.2143,
+       "median_score": 0.063,
+       "median_genuine_score": 0.2031
+      }
+     }
+    },
+    "noise_10db": {
+     "n_genuine": 63,
+     "n_impostor": 1449,
+     "eer": 0.1939,
+     "threshold_eer": 0.1456,
+     "threshold_far_0.5pct": 0.4834,
+     "frr_at_far_0.5pct": 0.5556,
+     "clones": {
+      "clone/yourtts": {
+       "n": 144,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.1875,
+       "ci95_speaker_bootstrap": [
+        0.1111,
+        0.2639
+       ],
+       "accept_at_eer": 0.7361,
+       "median_score": 0.2332,
+       "median_genuine_score": 0.4376
+      },
+      "clone_challenge/yourtts": {
+       "n": 72,
+       "speakers": 24,
+       "accept_at_far_0.5pct": 0.1111,
+       "ci95_speaker_bootstrap": [
+        0.0417,
+        0.1944
+       ],
+       "accept_at_eer": 0.5694,
+       "median_score": 0.2225,
+       "median_genuine_score": 0.4376
+      },
+      "clone/freevc": {
+       "n": 84,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.119,
+       "ci95_speaker_bootstrap": [
+        0.0476,
+        0.1905
+       ],
+       "accept_at_eer": 0.8214,
+       "median_score": 0.2426,
+       "median_genuine_score": 0.4376
+      },
+      "clone_challenge/freevc": {
+       "n": 42,
+       "speakers": 14,
+       "accept_at_far_0.5pct": 0.0,
+       "ci95_speaker_bootstrap": [
+        0.0,
+        0.0
+       ],
+       "accept_at_eer": 0.1429,
+       "median_score": 0.1093,
+       "median_genuine_score": 0.4376
+      }
+     }
+    }
+   }
+  }
+ }
+}

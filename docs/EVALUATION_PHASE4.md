@@ -18,14 +18,66 @@ virtual authenticator.** Sections marked PENDING are filled in as the runs compl
 
 ## 2. Speaker-verifier challenger (development data only)
 
-PENDING: `scripts/eval_speaker.py` on the train + calib partitions (never the final fold):
-EER per condition, clone acceptance at each embedder's own FAR = 0.5 % operating point,
-channel degradation, latency and memory, for Resemblyzer (incumbent), CAM++ (3D-Speaker, ONNX)
-and TitaNet-large (NeMo, ONNX). SpeechBrain ECAPA: BLOCKED (Hugging Face).
+`scripts/eval_speaker.py` on the train + calib partitions only (24 enrolled speakers, 405
+clips: 63 genuine trials, 1,449 impostor pairs, 144 YourTTS and 84 FreeVC clones, 72 + 42
+clone challenge clips; the final fold was not touched). Each embedder is judged at its **own**
+operating point: the threshold at which impostor acceptance is 0.5 % on this data. Raw JSON:
+`docs/eval/SPEAKER-CHALLENGER-2026-09-24.json`. SpeechBrain ECAPA: BLOCKED (Hugging Face).
 
 Decision rule stated before the numbers: the shipped embedder for the Phase 4 final run stays
 Resemblyzer, because it is the only one with a calibration derived on the calib fold. A
 challenger that wins here earns a re-calibration in a later phase, not a swap now.
+
+### Genuine vs impostor
+
+| Embedder | Clean EER | Clean FRR @ FAR 0.5 % | Telephone EER | Telephone FRR @ 0.5 % | Opus 7 kbps EER / FRR | Noise 10 dB EER / FRR |
+|---|---|---|---|---|---|---|
+| Resemblyzer GE2E (shipped) | 0.35 % | 1.6 % | 6.73 % | 33.3 % | 3.17 % / 20.6 % | 6.35 % / 33.3 % |
+| **TitaNet-large** (NeMo, ONNX) | **0.00 %** | **0.0 %** | **0.28 %** | **1.6 %** | 0.24 % / 0.0 % | 0.14 % / 0.0 % |
+| CAM++ VoxCeleb (3D-Speaker, ONNX) | 20.3 % | 52.4 % | 24.1 % | 55.6 % | 27.0 % / 60.3 % | 19.4 % / 55.6 % |
+
+TitaNet separates speakers far better than Resemblyzer, above all on degraded channels: the
+telephone-band false rejection at a fixed 0.5 % impostor rate drops from a third of genuine
+clips to under 2 %. CAM++ (this ONNX export, fed raw 16 kHz audio) is not usable; with
+VAD-trimmed input it was worse still (impostor scores up to 0.87). It stays in the registry
+as rejected, with the numbers.
+
+### Clone acceptance at each embedder's own FAR = 0.5 % threshold (speaker-cluster bootstrap 95 % CI)
+
+| Clone set (dev) | Resemblyzer | TitaNet-large |
+|---|---|---|
+| YourTTS scam lines, clean (144 clips, 24 speakers) | 91.7 % [81.9, 98.6] | 90.3 % [83.3, 96.5] |
+| YourTTS challenge phrases, clean (72, 24) | 30.6 % [18.1, 44.4] | 48.6 % [36.1, 62.5] |
+| FreeVC scam lines, clean (84, 14) | 38.1 % [16.7, 59.6] | 20.2 % [3.6, 40.5] |
+| FreeVC challenge phrases, clean (42, 14) | 23.8 % [7.1, 45.2] | 4.8 % [0.0, 11.9] |
+| YourTTS scam lines, telephone | 38.2 % [25.0, 52.1] | 52.1 % [36.8, 66.7] |
+| YourTTS scam lines, Opus 7 kbps | 61.1 % [44.4, 78.5] | 25.7 % [13.9, 41.0] |
+| YourTTS scam lines, noise 10 dB | 52.1 % [36.1, 69.4] | 88.9 % [77.1, 97.2] |
+
+Reading: a stronger speaker model does **not** solve clones. TitaNet accepts YourTTS clones of
+the enrolled person about as often as Resemblyzer does (both around 90 % on clean audio),
+because the clones genuinely carry the target's voice. Where Resemblyzer's telephone and codec
+rejections of clones came partly from its poor channel robustness (it rejects genuine speakers
+there too), TitaNet keeps genuine speakers and, on Opus, rejects more clones; on 10 dB noise it
+accepts more. Clone resistance has to come from anti-spoofing, challenge and Path A, not from
+the speaker model. The gain TitaNet offers is usability (R1/R2: far fewer genuine rejections on
+phone-quality audio) and a cleaner impostor rate (R3).
+
+### Cost (measured while other jobs ran; idle numbers in §10)
+
+| Embedder | Weights | Load | Embed (median, 8 s clip) | RSS delta |
+|---|---|---|---|---|
+| Resemblyzer | 17 MB | 1.6 s | (cached in this run; ~0.3 s in `scripts/benchmark.py`) | +698 MB (torch) |
+| TitaNet-large | 97 MB | 0.6 s | 289 ms | +356 MB |
+| CAM++ | 28 MB | 0.5 s | 159 ms | +26 MB |
+
+### What this means for the product
+
+- TitaNet is the recommended embedder for a **future** re-calibration (CC-BY-4.0: attribution
+  text must ship with it). It was not swapped in for the Phase 4 final run, so nothing here
+  changes the frozen policy.
+- The `Embedder` abstraction, per-model voiceprints and `KINVOX_EMBEDDER=titanet-large` make
+  the swap a configuration and re-enrolment exercise, not a code change.
 
 ## 3. Detector families
 
