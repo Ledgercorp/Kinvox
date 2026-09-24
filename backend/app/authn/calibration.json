@@ -1,21 +1,34 @@
 {
-  "version": "20260924-f64d9e0",
+  "version": "20260924-bc75783",
   "status": "provisional",
   "quality": {
-    "narrowband_hf_ratio_max": 3.14e-05,
-    "snr_db_degraded": 13.13,
-    "snr_db_poor": 7.65,
+    "narrowband_hf_ratio_max": 3.326e-05,
+    "snr_db_degraded": 13.77,
+    "snr_db_poor": 8.67,
     "clipping_ratio_degraded": 0.01,
     "clipping_ratio_poor": 0.05
   },
   "profiles": {
     "wideband": {
-      "speaker_accept": 0.7368,
-      "speaker_reject": 0.6635,
-      "spoof_clear": 0.9831,
-      "spoof_flag": 0.9995,
+      "speaker_accept": 0.7439,
+      "speaker_reject": 0.6838,
       "speaker_reject_enabled": true,
-      "spoof_flag_reliable": true,
+      "spoof": {
+        "aasist-asvspoof2019la@a04c986": {
+          "clear": 0.9879,
+          "flag": 0.9998,
+          "flag_reliable": true
+        },
+        "aasist-l-asvspoof2019la@a04c986": {
+          "clear": 0.9954,
+          "flag": 0.9999,
+          "flag_reliable": true
+        }
+      },
+      "spoof_required": [
+        "aasist-asvspoof2019la@a04c986",
+        "aasist-l-asvspoof2019la@a04c986"
+      ],
       "clone_resistance_validated": false,
       "measured": {
         "conditions": [
@@ -23,42 +36,55 @@
           "mp3_27kbps",
           "noise_10db",
           "noise_20db",
-          "noise_5db",
           "opus_7kbps"
         ],
-        "n_genuine_trials": 184,
-        "n_impostor_trials": 4172,
-        "n_bonafide_clips": 726,
-        "n_clone_clips": 28,
-        "clones_cleared": 9,
-        "clone_clear_rate_upper95": 0.5066
+        "n_genuine_trials": 102,
+        "n_impostor_trials": 4928,
+        "n_bonafide_clips": {
+          "aasist-asvspoof2019la@a04c986": 503,
+          "aasist-l-asvspoof2019la@a04c986": 503
+        }
       }
     },
     "narrowband": {
-      "speaker_accept": 0.8655,
-      "speaker_reject": 0.825,
-      "spoof_clear": 0.9673,
-      "spoof_flag": 0.9995,
+      "speaker_accept": 0.8866,
+      "speaker_reject": 0.828,
       "speaker_reject_enabled": false,
-      "spoof_flag_reliable": true,
+      "spoof": {
+        "aasist-asvspoof2019la@a04c986": {
+          "clear": 0.9867,
+          "flag": 0.9997,
+          "flag_reliable": true
+        },
+        "aasist-l-asvspoof2019la@a04c986": {
+          "clear": 0.9972,
+          "flag": 0.9997,
+          "flag_reliable": true
+        }
+      },
+      "spoof_required": [
+        "aasist-asvspoof2019la@a04c986",
+        "aasist-l-asvspoof2019la@a04c986"
+      ],
       "clone_resistance_validated": false,
       "measured": {
         "conditions": [
           "telephone"
         ],
-        "n_genuine_trials": 42,
-        "n_impostor_trials": 900,
-        "n_bonafide_clips": 157,
-        "n_clone_clips": 6,
-        "clones_cleared": 0,
-        "clone_clear_rate_upper95": 0.3903
+        "n_genuine_trials": 24,
+        "n_impostor_trials": 1096,
+        "n_bonafide_clips": {
+          "aasist-asvspoof2019la@a04c986": 112,
+          "aasist-l-asvspoof2019la@a04c986": 112
+        }
       }
     }
   },
   "provenance": {
     "generated_by": "scripts/eval_matching.py",
-    "generated_at": "2026-09-24T14:53:29+00:00",
-    "git_commit": "f64d9e0",
+    "generated_at": "2026-09-24T17:18:19+00:00",
+    "git_commit": "bc757833a13bd808095bd5d57c82d70061c3e54e",
+    "fold": "calib (scripts/partition.py)",
     "data": [
       {
         "speaker": "ls-1688",
@@ -126,12 +152,9 @@
         "license": "generated"
       }
     ],
-    "fold": "calibration fold (hash of speaker id); attack speakers held out",
-    "speakers_per_fold": {
-      "eval": 140,
-      "calib": 122
-    },
-    "max_trial_s": 8.0,
+    "generators_in_calib": [
+      "yourtts"
+    ],
     "targets": {
       "speaker_far": 0.01,
       "speaker_frr_for_reject": 0.01,
@@ -139,17 +162,19 @@
       "spoof_bpcer_flag": 0.01,
       "speaker_reject_min_genuine": 100,
       "spoof_flag_min_bonafide": 100,
-      "clone_validation_min_clips": 50,
-      "clone_validation_max_accept_upper": 0.05,
       "quality_degraded_eer_increase": 0.02,
       "quality_poor_rate": 0.1,
-      "min_speech_s": 2.0,
-      "enroll_min_speech_s": 8.0
+      "min_speech_s": 2.0
     },
+    "max_trial_s": 8.0,
     "models": {
       "speaker": "resemblyzer-ge2e-256",
-      "antispoof": "aasist-asvspoof2019la@a04c986"
+      "spoof": [
+        "aasist-asvspoof2019la@a04c986",
+        "aasist-l-asvspoof2019la@a04c986"
+      ],
+      "asr": "whisper-tiny.en"
     },
-    "status_reason": "Derived from clean read audiobook speech (LibriSpeech) with simulated channels, not from real family phone calls. Treat as provisional until recalibrated on representative, consented recordings."
+    "status_reason": "Thresholds from read audiobook speech with simulated channels and open-source clones; see docs/SECURITY_BAR.md for what would make this validated."
   }
 }
