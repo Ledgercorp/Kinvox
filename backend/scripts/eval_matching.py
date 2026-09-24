@@ -214,6 +214,30 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return max(0.0, (centre - half) / denom), min(1.0, (centre + half) / denom)
 
 
+def cluster_bootstrap(per_cluster: dict, reps: int = 2000, seed: int = 0) -> tuple[float, float, float]:
+    """95% interval for a pooled rate when clips are correlated within a cluster (speaker).
+
+    per_cluster maps cluster -> (successes, trials). Clusters are resampled with replacement;
+    the pooled rate is recomputed each time. Returns (rate, lower, upper).
+    """
+    keys = list(per_cluster)
+    if not keys:
+        return float("nan"), float("nan"), float("nan")
+    k = np.array([per_cluster[c][0] for c in keys], dtype=float)
+    n = np.array([per_cluster[c][1] for c in keys], dtype=float)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(keys), size=(reps, len(keys)))
+    rates = k[idx].sum(axis=1) / np.maximum(n[idx].sum(axis=1), 1)
+    return float(k.sum() / n.sum()), float(np.percentile(rates, 2.5)), float(np.percentile(rates, 97.5))
+
+
+def crate(per_cluster: dict) -> str:
+    r, lo, hi = cluster_bootstrap(per_cluster)
+    k = sum(v[0] for v in per_cluster.values())
+    n = sum(v[1] for v in per_cluster.values())
+    return f"{k}/{n} ({pct(r)}; speaker-bootstrap 95% {pct(lo)}–{pct(hi)}; {len(per_cluster)} speakers)"
+
+
 def pct(x) -> str:
     return "n/a" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{100 * x:.1f}%"
 
@@ -372,6 +396,8 @@ def score_fold(ctx: Context, calib: Calibration, part: str, seen_generators: set
         chal = Counter()
         chal_hyp = Counter()  # (generator, accepted?) over clones that said the phrase
         cons_flag = defaultdict(Counter)  # category -> flagged_by counts
+        # (category, generator) -> speaker -> [accepted_if_enabled, flagged, n]; clip-level and speaker-level views.
+        by_spk = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
         for c in ctx.clips:
             if c.partition != part:
                 continue
@@ -414,6 +440,11 @@ def score_fold(ctx: Context, calib: Calibration, part: str, seen_generators: set
                 outcomes[cat][d_ship.outcome] += 1
                 hyp[cat][d_hyp.outcome] += 1
                 cat_speakers[cat].add(c.speaker)
+                gkey = c.generator or "-"
+                cell = by_spk[(cat, gkey)][tgt if cat in ("A", "C-seen", "C-unseen", "Cq", "E", "F") else c.speaker or c.path.name]
+                cell[0] += d_hyp.outcome == LIKELY_AUTHENTIC
+                cell[1] += d_ship.outcome == POSSIBLE_AI_VOICE
+                cell[2] += 1
                 if cons.status == CONSENSUS_FLAGGED:
                     for f in cons.flagged_by:
                         cons_flag[cat][f] += 1
@@ -443,7 +474,8 @@ def score_fold(ctx: Context, calib: Calibration, part: str, seen_generators: set
                "spoof": {}, "combined": {k: dict(v) for k, v in outcomes.items()}, "if_enabled": {k: dict(v) for k, v in hyp.items()},
                "speakers": {k: len(v) for k, v in cat_speakers.items()}, "challenge": {f"{g}:{s}": n for (g, s), n in chal.items()},
                "challenge_hyp_accept": {g: (chal_hyp[(g, True)], chal_hyp[(g, True)] + chal_hyp[(g, False)]) for g in gens_q},
-               "flagged_by": {k: dict(v) for k, v in cons_flag.items()}}
+               "flagged_by": {k: dict(v) for k, v in cons_flag.items()},
+               "by_speaker": {f"{cat}|{g}": {spk: list(v) for spk, v in d_.items()} for (cat, g), d_ in by_spk.items()}}
         if naive_gen:
             ne, _ = eer(naive_gen, naive_imp)
             wb = calib.profiles.get("wideband")
@@ -496,6 +528,14 @@ def score_fold(ctx: Context, calib: Calibration, part: str, seen_generators: set
                 continue
             n = sum(cnt.values())
             out(f"| {cat} | {rate(cnt.get(LIKELY_AUTHENTIC, 0), n)} | {rate(cnt.get(POSSIBLE_AI_VOICE, 0), n)} |")
+        out("\n| Category × generator | clips | speakers | accepted if enabled (speaker-bootstrap 95%) | flagged possible AI | speakers with ≥1 accepted | worst speaker |")
+        out("|---|---|---|---|---|---|---|")
+        for (cat, g), d_ in sorted(by_spk.items()):
+            acc = {spk: (v[0], v[2]) for spk, v in d_.items()}
+            flg = {spk: (v[1], v[2]) for spk, v in d_.items()}
+            worst = max(d_.items(), key=lambda kv: kv[1][0] / kv[1][2])
+            out(f"| {cat} / {g} | {sum(v[2] for v in d_.values())} | {len(d_)} | {crate(acc)} | {crate(flg)} | "
+                f"{sum(1 for v in d_.values() if v[0] > 0)} | {worst[0]}: {worst[1][0]}/{worst[1][2]} |")
         if chal:
             out("\n| Challenge phrase spoken by a clone (Cq) | generator | passed / failed / asr_failed | accepted if enabled |")
             out("|---|---|---|---|")
@@ -511,8 +551,30 @@ def score_fold(ctx: Context, calib: Calibration, part: str, seen_generators: set
 
 
 def bar_status(summary: dict, conditions: list[str]) -> list[tuple[str, str, str]]:
-    """Evaluate the automatable SECURITY_BAR rows over the scored fold. Returns (row, status, detail)."""
+    """Evaluate the automatable SECURITY_BAR rows over the scored fold. Returns (row, status, detail).
+
+    Intervals are Wilson on clips, as SECURITY_BAR.md specifies. A speaker-cluster bootstrap
+    interval is printed alongside because clips of one speaker are not independent; it does not
+    change the MET / NOT MET decision.
+    """
     rows = []
+
+    def spk_interval(cats, conds):
+        per = defaultdict(lambda: [0, 0])
+        for cond in conds:
+            r = summary.get(cond)
+            if not r:
+                continue
+            for key, d_ in r.get("by_speaker", {}).items():
+                cat = key.split("|")[0]
+                if cat in cats:
+                    for spk, v in d_.items():
+                        per[spk][0] += v[0]
+                        per[spk][1] += v[2]
+        if not per:
+            return ""
+        _, lo, hi = cluster_bootstrap({k: tuple(v) for k, v in per.items()})
+        return f"; speaker-bootstrap 95% {pct(lo)}–{pct(hi)} over {len(per)} speakers"
 
     def gather(cats, conds):
         acc = n = flag = nomatch = 0
@@ -531,7 +593,7 @@ def bar_status(summary: dict, conditions: list[str]) -> list[tuple[str, str, str
                 nspk = max(nspk, r["speakers"].get(cat, 0))
         return acc, n, flag, nomatch, nspk
 
-    def judge(key, acc, n, flag, nomatch, nspk, gens=None):
+    def judge(key, acc, n, flag, nomatch, nspk, gens=None, extra=""):
         spec = BAR[key]
         if n < spec["n_min"] or nspk < spec.get("spk_min", 0) or (gens is not None and gens < spec.get("gen_min", 0)):
             return (key, "INSUFFICIENT DATA", f"{spec['pop']}: n={n} (min {spec['n_min']}), speakers={nspk} (min {spec.get('spk_min', 0)})"
@@ -554,15 +616,15 @@ def bar_status(summary: dict, conditions: list[str]) -> list[tuple[str, str, str
             f_lo, _ = wilson(flag, n)
             ok &= f_lo >= spec["flag_lower_min"]
             parts.append(f"flagged {rate(flag, n)}, lower vs min {pct(spec['flag_lower_min'])}")
-        return (key, "MET" if ok else "NOT MET", "; ".join(parts))
+        return (key, "MET" if ok else "NOT MET", "; ".join(parts) + extra)
 
     clean_like = [c for c in conditions if c != "telephone"]
-    rows.append(judge("R1", *gather(["A"], clean_like)))
-    rows.append(judge("R2", *gather(["A"], ["telephone"])))
+    rows.append(judge("R1", *gather(["A"], clean_like), extra=spk_interval(["A"], clean_like)))
+    rows.append(judge("R2", *gather(["A"], ["telephone"]), extra=spk_interval(["A"], ["telephone"])))
     rows.append(judge("R3", *gather(["B"], conditions)))
-    rows.append(judge("R4", *gather(["C-seen"], conditions)))
+    rows.append(judge("R4", *gather(["C-seen"], conditions), extra=spk_interval(["C-seen"], conditions)))
     unseen = {g for cond in conditions for g in summary.get(cond, {}).get("speaker", {}).get("clone_pass", {})} - {"yourtts", "manual"}
-    rows.append(judge("R5", *gather(["C-unseen"], conditions), gens=len(unseen)))
+    rows.append(judge("R5", *gather(["C-unseen"], conditions), gens=len(unseen), extra=spk_interval(["C-unseen"], conditions)))
     acc = n = spk = 0
     for cond in conditions:
         r = summary.get(cond, {})
@@ -570,7 +632,7 @@ def bar_status(summary: dict, conditions: list[str]) -> list[tuple[str, str, str
             acc += a
             n += t
         spk = max(spk, r.get("speakers", {}).get("Cq", 0))
-    rows.append(judge("R6", acc, n, 0, 0, spk))
+    rows.append(judge("R6", acc, n, 0, 0, spk, extra=spk_interval(["Cq"], conditions)))
     rows.append(judge("R7", *gather(["E"], conditions)))
     rows.append(judge("R8", *gather(["F"], conditions)))
     rows.append(("R9", "see R4–R8", "compressed and noisy conditions are pooled into the rows above"))
