@@ -9,15 +9,16 @@ from ..audio import AudioError, decode_audio
 from datetime import datetime, timedelta, timezone
 
 from ..authn.challenge import check_response, new_phrase
+from ..authn.protocol import (PROTO_OPEN, PROTO_EXPIRED, STEP_EXPIRED, ChallengeProtocol, Observation, Verifier)
 from ..authn.engine import ChallengeInput, VoiceprintRef
 from ..authn.evidence import CHALLENGE_EXPIRED, CHALLENGE_NOT_REQUESTED, CHALLENGE_USED
 from ..authn.runtime import get_engine, get_recognizer
 from ..config import get_settings
 from ..db import get_db
 from ..audit import audit
-from ..models import MEMBER_ACTIVE, Challenge, User, VerificationLog, Voiceprint, utcnow
+from ..models import MEMBER_ACTIVE, Challenge, ChallengeSession, User, VerificationLog, Voiceprint, utcnow
 from ..ratelimit import enforce
-from ..schemas import ChallengeOut, ConsentPhraseOut, EnrollOut, VerifyOut
+from ..schemas import ChallengeOut, ChallengeSessionOut, ConsentPhraseOut, EnrollOut, SessionCreateIn, SessionStepOut, VerifyOut
 from ..security import check_secret, get_current_user, require_family
 from ..voiceprints import load as load_embeddings, store as store_embeddings
 
@@ -154,6 +155,154 @@ def create_challenge(
     return ChallengeOut(challenge_id=c.id, phrase=c.phrase, expires_at=c.expires_at, ttl_seconds=ttl)
 
 
+# --- challenge protocol v2: Quick / Strong Check sessions ---------------------------------------
+
+
+def _issue_step(db: Session, sess: ChallengeSession, index: int) -> Challenge:
+    proto = ChallengeProtocol.from_dict(sess.protocol)
+    step = proto.steps[index]
+    c = Challenge(issued_to_id=sess.issued_to_id, claimed_user_id=sess.claimed_user_id, phrase=step.expected,
+                  expires_at=sess.expires_at, session_id=sess.id, step_index=index, kind=step.kind)
+    db.add(c)
+    db.flush()
+    obs = [Observation.from_dict(o) for o in sess.observations]
+    obs = [o for o in obs if o.step_index != index]
+    obs.append(Observation(step_index=index, status="pending", issued_at=datetime.now(timezone.utc), challenge_id=str(c.id)))
+    sess.observations = [o.to_dict() for o in sorted(obs, key=lambda o: o.step_index)]
+    sess.current_step = index
+    return c
+
+
+def _refresh_session(sess: ChallengeSession) -> None:
+    """Recompute status/result from observations; expire if due."""
+    proto = ChallengeProtocol.from_dict(sess.protocol)
+    obs = [Observation.from_dict(o) for o in sess.observations]
+    expired = sess.status in (PROTO_OPEN,) and _aware(sess.expires_at) < datetime.now(timezone.utc)
+    if expired:
+        for o in obs:
+            if o.status == "pending":
+                o.status = STEP_EXPIRED
+        sess.observations = [o.to_dict() for o in obs]
+    answered = [o for o in obs if o.status != "pending"]
+    res = Verifier.evaluate(proto, answered, expired=expired)
+    sess.result = res.to_dict()
+    if res.status != PROTO_OPEN and sess.completed_at is None:
+        sess.completed_at = datetime.now(timezone.utc)
+    sess.status = res.status
+
+
+def _session_out(sess: ChallengeSession) -> ChallengeSessionOut:
+    proto = ChallengeProtocol.from_dict(sess.protocol)
+    obs = {o["step_index"]: o for o in sess.observations}
+    steps = []
+    for st in proto.steps:
+        o = obs.get(st.index)
+        current = o is not None and o["status"] == "pending" and sess.status == PROTO_OPEN
+        steps.append(SessionStepOut(
+            index=st.index, kind=st.kind, status=o["status"] if o else "not_issued",
+            prompt=st.prompt if o else None,  # a step's prompt is only revealed once issued
+            challenge_id=o["challenge_id"] if current else None,
+            transcript=o.get("transcript") if o else None, match_score=o.get("match_score") if o else None,
+            latency_seconds=o.get("latency_seconds") if o else None, audio_seconds=o.get("audio_seconds") if o else None,
+            engine_outcome=o.get("engine_outcome") if o else None, verification_log_id=o.get("verification_log_id") if o else None,
+        ))
+    return ChallengeSessionOut(session_id=sess.id, mode=sess.mode, protocol_version=sess.protocol_version, status=sess.status,
+                               claimed_user_id=sess.claimed_user_id, current_step=sess.current_step, steps=steps,
+                               expires_at=sess.expires_at, result=sess.result)
+
+
+def _get_session(db: Session, sess_id: uuid.UUID, user: User) -> ChallengeSession:
+    sess = db.get(ChallengeSession, sess_id)
+    if sess is None or sess.issued_to_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown check.")
+    _refresh_session(sess)
+    return sess
+
+
+@router.post("/challenge-sessions", response_model=ChallengeSessionOut, status_code=201)
+def create_session(body: SessionCreateIn, user: User = Depends(require_family), db: Session = Depends(get_db)) -> ChallengeSessionOut:
+    """Start a Quick Check (one phrase) or a Strong Check (four typed steps). Each step is a
+    one-time challenge; the caller's answer for a step is sent to /verify with that step's
+    challenge_id, and the session collects the per-step results and timings."""
+    enforce("challenge_user", str(user.id))
+    claimed = db.get(User, body.claimed_user_id)
+    if claimed is None or claimed.family_id != user.family_id or claimed.member_status != MEMBER_ACTIVE:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That person is not in your family.")
+    try:
+        proto = ChallengeProtocol.generate(body.mode)
+    except ValueError:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "mode must be quick or strong")
+    ttl = get_settings().challenge_ttl_seconds * len(proto.steps)
+    sess = ChallengeSession(issued_to_id=user.id, claimed_user_id=claimed.id, mode=proto.mode, protocol_version=proto.version,
+                            protocol=proto.to_dict(), observations=[], status=PROTO_OPEN, current_step=0,
+                            expires_at=datetime.now(timezone.utc) + timedelta(seconds=ttl))
+    db.add(sess)
+    db.flush()
+    _issue_step(db, sess, 0)
+    _refresh_session(sess)
+    db.commit()
+    return _session_out(sess)
+
+
+@router.get("/challenge-sessions/{sess_id}", response_model=ChallengeSessionOut)
+def get_session(sess_id: uuid.UUID, user: User = Depends(require_family), db: Session = Depends(get_db)) -> ChallengeSessionOut:
+    sess = _get_session(db, sess_id, user)
+    db.commit()
+    return _session_out(sess)
+
+
+@router.post("/challenge-sessions/{sess_id}/next", response_model=ChallengeSessionOut)
+def next_step(sess_id: uuid.UUID, user: User = Depends(require_family), db: Session = Depends(get_db)) -> ChallengeSessionOut:
+    """Issue the next step. Only after the current one was answered (its challenge consumed);
+    a step can be re-issued only if it could not be judged (recognition failed)."""
+    sess = _get_session(db, sess_id, user)
+    if sess.status != PROTO_OPEN:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This check is {sess.status}.")
+    obs = {o["step_index"]: o for o in sess.observations}
+    cur = obs.get(sess.current_step)
+    if cur is not None and cur["status"] == "pending":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Answer the current step first.")
+    nxt = sess.result.get("next_step") if sess.result else None  # a step we could not judge is re-issued
+    if nxt is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Every step has been answered.")
+    _issue_step(db, sess, nxt)
+    _refresh_session(sess)
+    db.commit()
+    return _session_out(sess)
+
+
+def _record_step(db: Session, challenge: ChallengeInput, evidence: dict, log_id: uuid.UUID, audio_seconds: float) -> dict | None:
+    """After /verify consumed a session step: store the observation and re-evaluate the protocol."""
+    if not challenge.challenge_id or challenge.status == CHALLENGE_USED:
+        return None
+    c = db.get(Challenge, uuid.UUID(challenge.challenge_id))
+    if c is None or c.session_id is None:
+        return None
+    sess = db.get(ChallengeSession, c.session_id)
+    proto = ChallengeProtocol.from_dict(sess.protocol)
+    step = proto.steps[c.step_index]
+    obs = [Observation.from_dict(o) for o in sess.observations]
+    for o in obs:
+        if o.step_index == c.step_index and o.challenge_id == str(c.id):
+            # An upload for the wrong member burns the challenge but is not the caller's answer.
+            asr_status = "unavailable" if challenge.status == "wrong_target" else challenge.status
+            o.status = Verifier.step_status(step, challenge.match_score, asr_status)
+            o.received_at = datetime.now(timezone.utc)
+            o.audio_seconds = round(audio_seconds, 2)
+            o.speech_seconds = evidence.get("speech_duration")
+            o.transcript = challenge.recognized_text
+            o.match_score = challenge.match_score
+            o.verification_log_id = str(log_id)
+            o.engine_outcome = evidence.get("decision")
+            o.blocking_reasons = list(evidence.get("blocking_reasons") or [])
+    sess.observations = [o.to_dict() for o in obs]
+    c.status, c.passed = next((o.status for o in obs if o.challenge_id == str(c.id)), c.status), None
+    c.passed = c.status == "passed"
+    _refresh_session(sess)
+    return {"session_id": str(sess.id), "mode": sess.mode, "status": sess.status, "step": c.step_index, "step_kind": c.kind,
+            "step_status": c.status, **{k: v for k, v in (sess.result or {}).items() if k in ("steps_total", "steps_passed", "steps_failed", "next_step")}}
+
+
 def _consume_challenge(db: Session, challenge_id: uuid.UUID | None, user: User, wav16k, claimed: User) -> ChallengeInput:
     """Look up, validate and mark used. Returns the engine's ChallengeInput; never raises for a bad challenge."""
     if challenge_id is None:
@@ -231,6 +380,10 @@ async def verify(
         c = db.get(Challenge, uuid.UUID(challenge.challenge_id))
         if c is not None:
             c.verification_log_id = log.id
+        step = _record_step(db, challenge, evidence, log.id, len(wav) / sr)
+        if step:
+            evidence["challenge_session"] = step
+            log.evidence = evidence
     db.commit()
     return VerifyOut(
         check_id=log.id,

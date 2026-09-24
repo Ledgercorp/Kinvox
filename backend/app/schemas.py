@@ -162,3 +162,34 @@ class ChallengeOut(BaseModel):
     phrase: str
     expires_at: datetime
     ttl_seconds: int
+
+
+class SessionCreateIn(BaseModel):
+    claimed_user_id: uuid.UUID
+    mode: str = "quick"  # quick | strong
+
+
+class SessionStepOut(BaseModel):
+    index: int
+    kind: str
+    status: str  # not_issued | pending | passed | failed | asr_failed | unavailable | expired
+    prompt: str | None
+    challenge_id: str | None  # only for the step currently awaiting an answer
+    transcript: str | None
+    match_score: float | None
+    latency_seconds: float | None
+    audio_seconds: float | None
+    engine_outcome: str | None
+    verification_log_id: str | None
+
+
+class ChallengeSessionOut(BaseModel):
+    session_id: uuid.UUID
+    mode: str
+    protocol_version: str
+    status: str  # open | passed | failed | inconclusive | expired
+    claimed_user_id: uuid.UUID
+    current_step: int
+    steps: list[SessionStepOut]
+    expires_at: datetime
+    result: dict | None

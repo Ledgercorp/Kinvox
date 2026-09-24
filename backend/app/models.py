@@ -156,6 +156,32 @@ class Challenge(Base):
     asr_model: Mapped[str | None] = mapped_column(String(64))
     asr_hash: Mapped[str | None] = mapped_column(String(64))
     verification_log_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("verification_logs.id"))
+    # Phase 4: a step of a multi-step protocol session (None for a stand-alone quick phrase).
+    session_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("challenge_sessions.id", name="fk_challenge_session"), index=True)
+    step_index: Mapped[int | None] = mapped_column(Integer)
+    kind: Mapped[str | None] = mapped_column(String(16))
+
+
+class ChallengeSession(Base):
+    """Challenge protocol v2 (app/authn/protocol.py): a Quick or Strong Check made of typed steps.
+    `protocol` holds the generated steps, `observations` what came back for each, `result` the
+    Verifier's evaluation. Audio is never stored; transcripts and timings are."""
+
+    __tablename__ = "challenge_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    issued_to_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True)
+    claimed_user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
+    mode: Mapped[str] = mapped_column(String(16))
+    protocol_version: Mapped[str] = mapped_column(String(8))
+    protocol: Mapped[dict] = mapped_column(JSON)
+    observations: Mapped[list] = mapped_column(JSON, default=list)
+    result: Mapped[dict | None] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(16), default="open")
+    current_step: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AuditEvent(Base):

@@ -17,6 +17,8 @@ export default function Verify() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [challenge, setChallenge] = useState(null)
+  const [session, setSession] = useState(null)
+  const [checkMode, setCheckMode] = useState('quick')
 
   useEffect(() => {
     api.get('/families/me').then(setFamily).catch((e) => setError(e.message))
@@ -49,6 +51,7 @@ export default function Verify() {
     try {
       setResult(await api.post('/verify', fd))
       setChallenge(null)
+      if (session) setSession(await api.get(`/challenge-sessions/${session.session_id}`))
     } catch (e) {
       setError(e.message)
     } finally {
@@ -83,13 +86,19 @@ export default function Verify() {
         {target && target.enrolled && (
           <div className="path b stack">
             <span className="path-label">Path B · voice check (a signal, not proof)</span>
+            <div className="tabs small" data-testid="check-mode">
+              <button className={checkMode === 'quick' ? 'active' : ''} onClick={() => { setCheckMode('quick'); setSession(null); setChallenge(null) }}>Quick check</button>
+              <button className={checkMode === 'strong' ? 'active' : ''} onClick={() => { setCheckMode('strong'); setSession(null); setChallenge(null) }}>Strong check (4 steps)</button>
+            </div>
+            {checkMode === 'quick'
+              ? <Challenge claimed={claimed} challenge={challenge} onChallenge={setChallenge} />
+              : <StrongCheck claimed={claimed} session={session} onSession={(s) => { setSession(s); setChallenge(s ? currentStep(s) : null) }} />}
             <div className="tabs">
               <button className={mode === 'record' ? 'active' : ''} onClick={() => { setMode('record'); setClip(null) }}>Record</button>
               <button className={mode === 'upload' ? 'active' : ''} onClick={() => { setMode('upload'); setClip(null) }}>Upload a clip</button>
             </div>
             {mode === 'record' ? (
               <>
-                <Challenge claimed={claimed} challenge={challenge} onChallenge={setChallenge} />
                 <p className="small muted">Put the call on speaker and record at least 5 seconds of them talking.</p>
                 <Recorder minSeconds={5} maxSeconds={60} onRecorded={(wav, seconds) => setClip({ wav, seconds })} />
               </>
@@ -188,6 +197,58 @@ function DeviceConfirm({ target }) {
           <button className="link small" onClick={ask}>Ask again</button>
         </div>
       )}
+      {error && <p className="error small">{error}</p>}
+    </div>
+  )
+}
+
+const currentStep = (s) => {
+  const st = s.steps.find((x) => x.challenge_id)
+  return st ? { challenge_id: st.challenge_id, expires_at: s.expires_at, phrase: st.prompt } : null
+}
+
+const STEP_ICON = { passed: '✅', failed: '❌', asr_failed: '❔', unavailable: '❔', expired: '⌛', pending: '🎙️', not_issued: '·' }
+
+// Strong Check: four steps of different kinds (phrase, reversed words, numbers, a sum). One recording per
+// step; every step must pass. Response times are recorded for study, they do not affect the result.
+function StrongCheck({ claimed, session, onSession }) {
+  const [error, setError] = useState(null)
+  async function start() {
+    setError(null)
+    try { onSession(await api.post('/challenge-sessions', { claimed_user_id: claimed, mode: 'strong' })) } catch (e) { setError(e.message) }
+  }
+  async function next() {
+    setError(null)
+    try { onSession(await api.post(`/challenge-sessions/${session.session_id}/next`)) } catch (e) { setError(e.message) }
+  }
+  if (!session) {
+    return (
+      <div className="challenge">
+        <p className="small">Four short things for the caller to do, one recording each. A scripted relay stumbles; a live person doesn't.</p>
+        <button onClick={start}>Start strong check</button>
+        {error && <p className="error small">{error}</p>}
+      </div>
+    )
+  }
+  const cur = session.steps.find((x) => x.challenge_id)
+  const nextIdx = session.status === 'open' && !cur ? session.result?.next_step : null
+  const reissue = nextIdx != null && ['asr_failed', 'unavailable'].includes(session.steps[nextIdx]?.status)
+  return (
+    <div className="challenge" data-testid="strong-check" data-status={session.status}>
+      <ol className="steps small">
+        {session.steps.map((st) => (
+          <li key={st.index} data-step-status={st.status}>
+            {STEP_ICON[st.status] || '·'} {st.prompt || `Step ${st.index + 1}`}
+            {st.transcript != null && <span className="muted"> — heard: "{st.transcript}"</span>}
+            {st.latency_seconds != null && <span className="muted"> · {st.latency_seconds}s</span>}
+          </li>
+        ))}
+      </ol>
+      {cur && <p className="small"><strong>Step {cur.index + 1} of {session.steps.length}:</strong> {cur.prompt}. Record their answer, then check.</p>}
+      {nextIdx != null && <button onClick={next}>{reissue ? "Couldn't judge that one, ask again" : 'Next step'}</button>}
+      {session.status === 'passed' && <p className="ok-text small"><strong>Strong check passed:</strong> {session.result.steps_passed}/{session.result.steps_total} steps. This is a liveness signal, not proof; a live-operated voice clone can pass it.</p>}
+      {session.status === 'failed' && <p className="error small"><strong>Strong check failed:</strong> {session.result.reasons.join('; ')}. Treat the call as unverified.</p>}
+      {session.status === 'expired' && <p className="small"><strong>Strong check {session.status}.</strong> {session.result?.reasons?.join('; ')} <button className="link small" onClick={start}>Start again</button></p>}
       {error && <p className="error small">{error}</p>}
     </div>
   )
