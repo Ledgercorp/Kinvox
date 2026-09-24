@@ -93,8 +93,49 @@ def main() -> None:
         if asr:
             check_response(asr, "apple river table 47", wav)
 
-    rows.append(("TOTAL one verify pass (speaker + quality + 2 spoof + asr)", timed(full_verify, args.repeat), rss_mb()))
+    rows.append(("TOTAL one verify pass = Quick Check step (speaker + quality + 2 spoof + asr)", timed(full_verify, args.repeat), rss_mb()))
+    rows.append(("TOTAL Strong Check (4 verify passes, sequential)", timed(lambda: [full_verify() for _ in range(4)], 1), rss_mb()))
     rows.append(("replay analysis", 0.0, rss_mb()))  # no detector deployed
+
+    # Phase 4: challenger speaker models (ONNX via sherpa-onnx)
+    from app.voice import SherpaSpeakerEmbedder
+
+    for v in ("titanet-large", "campplus-voxceleb"):
+        try:
+            t = time.perf_counter()
+            e2 = SherpaSpeakerEmbedder(v, threads=args.threads)
+            rows.append((f"{v} load", time.perf_counter() - t, rss_mb()))
+            rows.append((f"{v} embed (raw 16 kHz)", timed(lambda e2=e2: e2.embed(wav, SR), args.repeat), rss_mb()))
+        except Exception as exc:
+            rows.append((f"{v}", float("nan"), rss_mb()))
+            print(f"  {v}: not available ({exc})")
+
+    # Phase 4: WebAuthn (py_webauthn) registration and assertion verification, software authenticator
+    try:
+        import json as _json
+        import os as _os
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+        from softauthn import SoftAuthenticator
+        from webauthn import (generate_authentication_options, generate_registration_options, options_to_json,
+                              verify_authentication_response, verify_registration_response)
+        from webauthn.helpers.structs import PublicKeyCredentialDescriptor
+
+        auth = SoftAuthenticator()
+        ro = generate_registration_options(rp_id="localhost", rp_name="bench", user_id=_os.urandom(16), user_name="b")
+        reg = auth.create(_json.loads(options_to_json(ro)))
+        v = verify_registration_response(credential=reg, expected_challenge=ro.challenge, expected_rp_id="localhost",
+                                         expected_origin=["http://localhost:5173"], require_user_verification=False)
+        rows.append(("webauthn registration verify (ES256, attestation none)", timed(lambda: verify_registration_response(
+            credential=reg, expected_challenge=ro.challenge, expected_rp_id="localhost", expected_origin=["http://localhost:5173"],
+            require_user_verification=False), args.repeat), rss_mb()))
+        ao = generate_authentication_options(rp_id="localhost", allow_credentials=[PublicKeyCredentialDescriptor(id=v.credential_id)])
+        asr_ = auth.get(_json.loads(options_to_json(ao)))
+        rows.append(("webauthn assertion verify (one verification request)", timed(lambda: verify_authentication_response(
+            credential=asr_, expected_challenge=ao.challenge, expected_rp_id="localhost", expected_origin=["http://localhost:5173"],
+            credential_public_key=v.credential_public_key, credential_current_sign_count=0, require_user_verification=False), args.repeat), rss_mb()))
+    except Exception as exc:
+        print(f"  webauthn: not benchmarked ({exc})")
 
     print(f"{'component':60s} {'median s':>9s} {'peak RSS MB':>12s}")
     for name, sec, mem in rows:
