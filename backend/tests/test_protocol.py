@@ -64,6 +64,13 @@ def test_step_status_uses_the_step_fraction():
     assert Verifier.score_step(nums, f"{n3}{n2}{n1}")[0] < 1.0 or n1 == n3
     assert Verifier.score_step(nums, f"{n1}, {n2}, {n3}.")[0] == 1.0
     assert Verifier.score_step(nums, f"{n1} {n3} {n2}")[0] < 1.0
+    # partial and unexpected answers: a partial phrase can pass (3 of 4 tokens), a partial exact step cannot,
+    # and an unrelated answer fails every kind
+    w = phrase.expected.split()
+    assert Verifier.step_status(phrase, *[Verifier.score_step(phrase, " ".join(w[:3]))[0], "passed"]) == "passed"
+    assert Verifier.step_status(nums, Verifier.score_step(nums, nums.expected.split()[0])[0], "failed") == "failed"
+    for st in (phrase, rev, nums, tot):
+        assert Verifier.score_step(st, "sorry what do you want me to say again")[0] < st.min_fraction
     # sum: exact single token
     assert Verifier.score_step(tot, f"it is {tot.expected}")[0] == 1.0 and Verifier.score_step(tot, "seventeen hundred")[0] < 1.0 or tot.expected == "17"
 
