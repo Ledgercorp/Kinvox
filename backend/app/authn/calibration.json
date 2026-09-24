@@ -176,5 +176,16 @@
       "asr": "whisper-tiny.en"
     },
     "status_reason": "Thresholds from read audiobook speech with simulated channels and open-source clones; see docs/SECURITY_BAR.md for what would make this validated."
+  },
+  "frozen": {
+    "policy_commit": "614456359ae2d2a556191fcfdb13883e7dc15993",
+    "policy_sha256": "43defb225bd1ac7cb7436bbc98cca659314a41834c98f0b27693ea327a27c57e",
+    "calibration_version": "20260924-bc75783",
+    "calibration_sha256": "fe7bf7ec97ce7aeb97ad551602dcb2f174f57603eeb0bf8aac24c140dfc8bc90",
+    "manifest_sha256": "372164852f677fdc553b4b4079a2532f94435f3c47e95c704d1d8f918442ff03",
+    "scored_at": "2026-09-24T17:19:07+00:00",
+    "fold": "final",
+    "report": "docs/eval/FINAL-2026-09-24.md",
+    "security_bar": "NOT MET (see report)"
   }
 }
