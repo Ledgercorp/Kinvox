@@ -132,6 +132,29 @@ panel is on the same screen and does not depend on any model.
 Membership: a link only lets someone apply. The owner approves each applicant by typing their
 name; only active members can enrol (for themselves), check, invite or use the PIN.
 
+## Phase 4: identity verification, not just voice classification
+
+Kinvox now has three separate verification paths (docs/TRUST_MODEL.md); they are shown side by
+side and never merged into one score:
+
+| Path | What it is | Outcome |
+|---|---|---|
+| **A. Trusted device** | The claimed member registered a passkey (WebAuthn, via `py_webauthn`). The checker sends a short-lived verification request; the member's device signs a challenge bound to that request | **Cryptographically confirmed** or nothing (docs/CRYPTOGRAPHIC_IDENTITY.md) |
+| **B. Voice** | The pipeline above, plus a **Quick check** (one phrase) or a **Strong check** (four typed steps: phrase, reversed words, numbers, a sum; one recording each, timings recorded) | the engine outcomes; "likely authentic" stays disabled |
+| **C. Human** | Hang up and call back; the family PIN or passphrase | the family's decision |
+
+Endpoints: `/api/webauthn/*` (register / list / revoke passkeys, passkey sign-in),
+`/api/verification-requests/*` (create, inbox, respond, cancel; states REQUESTED → DELIVERED →
+VERIFIED | RESPONDED | EXPIRED | CANCELLED), `/api/challenge-sessions/*` (Quick / Strong Check
+sessions whose steps are answered through `/api/verify`). Passkeys need `KINVOX_WEBAUTHN_RP_ID`
+and `KINVOX_WEBAUTHN_ORIGINS` set to the real domain outside development.
+
+Speaker model: `KINVOX_EMBEDDER=resemblyzer` (default, calibrated) or a registry name such as
+`campplus-voxceleb` (CAM++ via sherpa-onnx; a challenger measured on development data only,
+`scripts/eval_speaker.py`). Anti-spoof detectors carry lineage metadata; AASIST and AASIST-L
+count as one family in the consensus. Everything obtained, rejected or BLOCKED is listed in
+docs/OPEN_SOURCE_INTEGRATIONS.md. CI has never reached a runner: docs/CI_STATUS.md.
+
 ## Evaluation and calibration
 
 ```bash
@@ -148,10 +171,15 @@ calib fold; `--final` refuses a dirty tree and stamps the report with a policy f
 `check_calibration.py` verifies in CI. The harness reports speaker verification, each spoof
 detector, the consensus, challenge pass rates on clones, and the combined decision per category
 and channel condition, then prints each SECURITY_BAR row as MET / NOT MET / INSUFFICIENT DATA
-with 95% intervals. Results: [docs/EVALUATION.md](docs/EVALUATION.md).
+with 95% intervals. Phase 3 results: [docs/EVALUATION.md](docs/EVALUATION.md) (that final set is
+development data now). Phase 4: a new final tree (`scripts/build_phase4_final.py`, Tortoise v2
+as the unseen generator, `PARTITION.json`), the attack table (`scripts/adversarial.py`) and
+Strong Check clone sessions (`scripts/strong_check_clones.py`):
+[docs/EVALUATION_PHASE4.md](docs/EVALUATION_PHASE4.md).
 
 ## Not built yet
 
-Live call interception, billing, native apps, B2B. Also: an acoustic replay detector, a
-spoof detector independent of ASVspoof 2019 (the wav2vec2-based candidate could not be
-fetched), email verification, password reset, revocable sessions, distributed rate limiting.
+Live call interception, billing, native apps, B2B, push delivery of verification requests
+(the inbox is polled). Also: an acoustic replay detector, a spoof detector independent of
+ASVspoof 2019 (the wav2vec2/WavLM-based candidates are BLOCKED: Hugging Face is unreachable),
+email verification, password reset, revocable sessions, distributed rate limiting.

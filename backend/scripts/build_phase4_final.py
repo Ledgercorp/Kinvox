@@ -63,7 +63,8 @@ def main() -> None:
     ap.add_argument("--lines", type=int, default=3)
     ap.add_argument("--challenges", type=int, default=2)
     ap.add_argument("--strong-sessions", type=int, default=1, help="Strong Check sessions per speaker answered by the clone (attack 6)")
-    ap.add_argument("--preset", default="ultra_fast")
+    ap.add_argument("--ar-samples", type=int, default=1, help="num_autoregressive_samples (16 in the ultra_fast preset; 1 keeps CPU time practical)")
+    ap.add_argument("--diffusion-iters", type=int, default=10, help="diffusion_iterations (30 in ultra_fast)")
     ap.add_argument("--seed", type=int, default=20260924)
     ap.add_argument("--threads", type=int, default=4)
     args = ap.parse_args()
@@ -78,7 +79,8 @@ def main() -> None:
         "kind": "zero-shot TTS cloning: autoregressive transformer (GPT-style) + diffusion decoder + UnivNet vocoder (2022)",
         "family": "autoregressive+diffusion", "role": "FINAL UNSEEN generator (never in train/calib)",
         "checkpoints_sha256": {l.split()[1]: l.split()[0] for l in (args.tortoise / "SHA256SUMS").read_text().splitlines() if l.strip()},
-        "preset": args.preset,
+        "sampling": {"num_autoregressive_samples": args.ar_samples, "diffusion_iterations": args.diffusion_iters, "cond_free": False,
+                     "note": "reduced from the ultra_fast preset (16 samples, 30 iterations) for CPU time; lower fidelity than the generator can reach"},
     }
     manifest["generators"].setdefault("yourtts", {"family": "VITS zero-shot TTS", "role": "CALIBRATION generator"})
     manifest["generators"].setdefault("freevc", {"family": "WavLM-bottleneck voice conversion", "role": "DEVELOPMENT generator (Phase 3 final set, now development data)"})
@@ -153,7 +155,8 @@ from tortoise.api import TextToSpeech
         ref = load_audio(str(spk_dir / "enroll" / "enroll.wav"), 22050)
         t0 = time.time()
         with torch.no_grad():
-            gen = tts.tts_with_preset(spoken, voice_samples=[ref], conditioning_latents=None, preset=args.preset)
+            gen = tts.tts(spoken, voice_samples=[ref], conditioning_latents=None, num_autoregressive_samples=args.ar_samples,
+                          diffusion_iterations=args.diffusion_iters, cond_free=False, verbose=False)
         wav = gen.squeeze(0).cpu().numpy().reshape(-1)
         wav = wav / (np.max(np.abs(wav)) or 1) * 0.8
         out.parent.mkdir(parents=True, exist_ok=True)

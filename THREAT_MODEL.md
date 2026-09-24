@@ -201,11 +201,47 @@ attacker can also run the same open-source models offline without Kinvox at all.
 
 ---
 
+### 12. Stolen or unlocked trusted device (Phase 4, Path A)
+
+A passkey proves that a registered device answered, not who held it. An attacker with the
+member's unlocked phone can confirm a verification request as that member, and a synced passkey
+restored onto an attacker-controlled device (through a compromised platform account) can too.
+Mitigations: user verification is requested (`preferred`) so a locked device demands biometrics
+or PIN; adding a passkey requires the account password; revocation is immediate and audited;
+the confirmation text tells the checker what was and was not proven. Not mitigated: an attacker
+holding an unlocked device at the moment of the request. See docs/CRYPTOGRAPHIC_IDENTITY.md.
+
+### 13. Social engineering of a device confirmation (Phase 4, Path A)
+
+The scammer, on a separate call with the real member, talks them into tapping "Yes, it's me"
+while the victim's request is pending ("your mum will get a pop-up, just accept it"). The
+inbox says to confirm only if you are actually talking with the requester right now; requests
+expire after five minutes and show who is asking. This remains a human-factors risk; Path C
+(call back) is shown alongside for that reason.
+
+### 14. Replay or substitution of a verification request (Phase 4, Path A)
+
+Covered by protocol: every WebAuthn ceremony is single use and expires; a `respond` ceremony's
+challenge is derived from the request id and nonce, so an assertion for request A is rejected
+for request B (and burns the ceremony); a login assertion cannot answer a request; an expired
+request rejects an answer prepared before expiry; the requester cannot answer their own request
+and a member of another family cannot see it. Tests: `backend/tests/test_webauthn.py`.
+
+### 6c. Real-time clone against the Strong Check (Phase 4)
+
+The Strong Check adds steps that need understanding (reverse two words, add two numbers) and
+exact ordered answers. A live operator relaying through a voice-conversion pipeline can still
+answer them; what changes is that a scripted pipeline cannot, and every step is a fresh clip
+for the detectors, with response times recorded. It is a liveness signal with more bits, not a
+clone detector. Measured in docs/EVALUATION_PHASE4.md (attack 6).
+
 ## What would change these conclusions
 
 1. A consented evaluation set of real family members: phone calls, with clones made by current
    cloning tools, replays through phones and speakers, and within-family impostors.
 2. A stronger synthetic-speech detector (SSL-based), measured on (1).
-3. Only then: set `clone_resistance_validated` from that measurement. Until then Kinvox is a
-   "does not match / possibly AI / could not verify" tool plus a PIN, not an identity
-   verifier.
+3. Only then: set `clone_resistance_validated` from that measurement. Until then the voice
+   path is a "does not match / possibly AI / could not verify" tool plus a PIN.
+4. Phase 4 changes what Kinvox *is*: with passkeys registered, a family gets a cryptographic
+   "their device confirmed this" answer that no voice clone can produce (docs/TRUST_MODEL.md).
+   The voice path stays a signal beside it.
