@@ -113,6 +113,7 @@ function TechnicalDetails({ result }) {
           <tr><th>AI-voice consensus</th><td>{cons.status}{cons.flagged_by?.length ? ` (flagged by ${cons.flagged_by.map((n) => n.split('@')[0]).join(', ')})` : ''}{cons.clone_resistance_validated === false ? '; clone resistance not validated' : ''}</td></tr>
           <tr><th>Replay</th><td>{d.replay_status}{d.replay_score != null ? ` (${fmt(d.replay_score, 3)})` : ''}</td></tr>
           <tr><th>Challenge</th><td>{d.challenge_status}{d.challenge_match != null ? ` (match ${fmt(d.challenge_match, 2)})` : ''}{d.challenge?.detail?.recognized_text ? `; heard: "${d.challenge.detail.recognized_text}"` : ''}</td></tr>
+          {d.challenge_session && <tr><th>Strong check</th><td>step {d.challenge_session.step + 1} ({d.challenge_session.step_kind}): {d.challenge_session.step_status}; session {d.challenge_session.status}, {d.challenge_session.steps_passed}/{d.challenge_session.steps_total} passed</td></tr>}
           <tr><th>Channel</th><td>{d.channel_classification}{d.channel_profile && d.channel_profile !== d.channel_classification ? ` (profile ${d.channel_profile})` : ''}</td></tr>
           <tr><th>Audio</th><td>{fmt(q.speech_s, 1)}s speech, SNR ≈ {fmt(q.snr_db, 0)} dB, quality {q.level}{q.issues.length ? ` (${q.issues.join(', ')})` : ''}</td></tr>
           <tr><th>Models</th><td>{d.model_versions?.speaker}; {(d.model_versions?.spoof || []).join(', ')}; replay {d.model_versions?.replay}; asr {d.model_versions?.asr || '–'}; {d.engine}</td></tr>

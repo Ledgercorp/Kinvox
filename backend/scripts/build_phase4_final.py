@@ -63,6 +63,7 @@ def main() -> None:
     ap.add_argument("--lines", type=int, default=3)
     ap.add_argument("--challenges", type=int, default=2)
     ap.add_argument("--strong-sessions", type=int, default=1, help="Strong Check sessions per speaker answered by the clone (attack 6)")
+    ap.add_argument("--strong-speakers", type=int, default=20, help="how many of the speakers get Strong Check sessions")
     ap.add_argument("--ar-samples", type=int, default=1, help="num_autoregressive_samples (16 in the ultra_fast preset; 1 keeps CPU time practical)")
     ap.add_argument("--diffusion-iters", type=int, default=10, help="diffusion_iterations (30 in ultra_fast)")
     ap.add_argument("--seed", type=int, default=20260924)
@@ -119,11 +120,11 @@ def main() -> None:
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
     import tortoise.api as _tapi
-from pathlib import Path as _P
-# tortoise 3.0.0 always calls hf_hub_download (Hugging Face is BLOCKED here); the official release
-# checkpoints were fetched from GitHub and hash-checked, so resolve names to that directory.
-_tapi.get_model_path = lambda name, models_dir=_tapi.MODELS_DIR: str(_P(models_dir) / name)
-from tortoise.api import TextToSpeech
+
+    # tortoise 3.0.0 always calls hf_hub_download (Hugging Face is BLOCKED here); the official
+    # release checkpoints were fetched from GitHub and hash-checked, so resolve names locally.
+    _tapi.get_model_path = lambda name, models_dir=_tapi.MODELS_DIR: str(Path(models_dir) / name)
+    from tortoise.api import TextToSpeech
     from tortoise.utils.audio import load_audio
 
     tts = TextToSpeech(models_dir=str(args.tortoise), use_deepspeed=False, kv_cache=True, half=False, device="cpu", enable_redaction=False)  # redaction needs a Hugging Face wav2vec2 model: BLOCKED host, and unused here
@@ -138,7 +139,7 @@ from tortoise.api import TextToSpeech
             todo.append((spk_dir / "clone_challenge" / "tortoise" / f"{k}.wav", phrase, f"Sure. {spoken}. {spoken}.", "clone_challenge"))
         # Attack 6: a Strong Check session (protocol v2) answered by the clone, one clip per step.
         # The answers are the *correct* ones (a live operator relaying through the clone).
-        for n in range(args.strong_sessions):
+        for n in range(args.strong_sessions if si < args.strong_speakers else 0):
             proto = ChallengeProtocol.generate("strong")
             sess_dir = spk_dir / "strong" / "tortoise" / f"session{n}"
             manifest.setdefault("strong_sessions", {})[str(sess_dir.relative_to(args.dst))] = {
