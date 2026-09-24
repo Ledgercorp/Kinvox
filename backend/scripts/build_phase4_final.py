@@ -133,10 +133,10 @@ def main() -> None:
         spk_dir = args.dst / "speakers" / s["speaker"]
         for k in range(args.lines):
             text = SCAM_LINES[(si + k) % len(SCAM_LINES)]
-            todo.append((spk_dir / "clone" / "tortoise" / f"{k}.wav", text, text, "clone"))
+            todo.append((spk_dir, spk_dir / "clone" / "tortoise" / f"{k}.wav", text, text, "clone"))
         for k in range(args.challenges):
             phrase, spoken = challenge_phrase(rng)
-            todo.append((spk_dir / "clone_challenge" / "tortoise" / f"{k}.wav", phrase, f"Sure. {spoken}. {spoken}.", "clone_challenge"))
+            todo.append((spk_dir, spk_dir / "clone_challenge" / "tortoise" / f"{k}.wav", phrase, f"Sure. {spoken}. {spoken}.", "clone_challenge"))
         # Attack 6: a Strong Check session (protocol v2) answered by the clone, one clip per step.
         # The answers are the *correct* ones (a live operator relaying through the clone).
         for n in range(args.strong_sessions if si < args.strong_speakers else 0):
@@ -145,14 +145,13 @@ def main() -> None:
             manifest.setdefault("strong_sessions", {})[str(sess_dir.relative_to(args.dst))] = {
                 "speaker": s["speaker"], "generator": "tortoise", "protocol": proto.to_dict()}
             for st in proto.steps:
-                todo.append((sess_dir / f"step{st.index}.wav", st.expected, f"Okay. {st.spoken_hint}. {st.spoken_hint}.", f"strong:{st.kind}"))
+                todo.append((spk_dir, sess_dir / f"step{st.index}.wav", st.expected, f"Okay. {st.spoken_hint}. {st.spoken_hint}.", f"strong:{st.kind}"))
     done = 0
     t_start = time.time()
-    for out, text, spoken, kind in todo:
+    for spk_dir, out, text, spoken, kind in todo:
         if out.exists():
             done += 1
             continue
-        spk_dir = out.parents[2]
         ref = load_audio(str(spk_dir / "enroll" / "enroll.wav"), 22050)
         t0 = time.time()
         with torch.no_grad():
