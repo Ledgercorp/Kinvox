@@ -82,3 +82,36 @@ See `docs/EVALUATION.md` for the current row-by-row status. As of Phase 3 the ba
 R7, R8, R11 and R14 have no data at all (replay and real-channel recordings could not be
 obtained); R12 fails (the two available detectors share training data); R10 has no real human
 challenge speech. "Likely authentic" therefore remains disabled.
+
+## Phase 4 addendum (adds requirements; changes none)
+
+Rows R1–R14 and their minimums are unchanged. Phase 4 adds a second, separate identity state
+and two requirements. Written and committed **before** the Phase 4 final evaluation was run.
+
+### Two states, two bars
+
+| State | Produced by | Requirement |
+|---|---|---|
+| **CRYPTOGRAPHICALLY CONFIRMED** | Path A only: a WebAuthn assertion from a passkey registered to the claimed member, signed over a challenge derived from this request's id and nonce, at the configured RP id and origin, inside the ceremony and request lifetimes, with a non-regressing counter, on a single-use ceremony; requester and claimed member are different active members of one family (docs/CRYPTOGRAPHIC_IDENTITY.md) | Correctness is established by the protocol tests (`tests/test_webauthn.py`) and the library (py_webauthn), not by a rate on a corpus. It has no statistical bar because it makes no statistical claim. It never depends on any audio signal |
+| **LIKELY AUTHENTIC** | Path B only: the voice engine | R1–R16 below on a frozen final set. Disabled until then |
+
+No combination of Path B evidence can produce CRYPTOGRAPHICALLY CONFIRMED, and no Path A
+result changes a Path B outcome. The two are displayed side by side, never merged.
+
+### New rows
+
+| # | What | Threshold (95% interval) | Minimum data |
+|---|---|---|---|
+| R15 | Generator lineage for R4–R6 | the "≥ 2 generator families never used in calibration" in R5 means families with different *synthesis architectures* (e.g. VITS-style TTS, voice conversion, autoregressive+diffusion TTS), recorded in the corpus manifest; two checkpoints of one architecture count once | as R5 |
+| R16 | Strong Check (challenge protocol v2), genuine callers | when a Strong Check is used, all-steps pass rate ≥ 80% (lower bound) on clean real human speech, ≥ 60% on telephone; a clone of the enrolled person that answers every step correctly still gets no more than `could_not_verify` unless R4–R6 hold | 100 sessions, ≥ 30 speakers |
+
+### Partition rules restated for Phase 4
+
+- The Phase 3 final set (speakers, clips, generators) is development data from commit
+  `d77253f` on. Nothing scored on it may be called held-out again.
+- The Phase 4 final set uses target speakers never enrolled before, a generator family
+  (Tortoise v2) never present in train or calibration, and its own `PARTITION.json`
+  pinning every speaker to `final`. Its speaker list is committed
+  (`backend/scripts/phase4_final_speakers.json`) before generation.
+- Response latency in the Strong Check is recorded and reported; it is not a criterion,
+  because no threshold for it has been calibrated on real callers.

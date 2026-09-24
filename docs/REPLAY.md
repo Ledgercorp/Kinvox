@@ -42,3 +42,23 @@ eval_data/speakers/<spk>/replay_clone/*   a clone of <spk> re-recorded the same 
 At least 100 clips through 3 device/room combinations per category (SECURITY_BAR R7, R8,
 R11). Until they exist the harness prints `INSUFFICIENT DATA` for those rows, and
 `REPLAY_UNKNOWN` stays a blocker for "likely authentic".
+
+## Phase 4 status
+
+Nothing changed in the decision: `REPLAY_UNKNOWN` still blocks the accept path and never
+becomes `REPLAY_CLEAR`. What exists now is the ingestion path, so that recordings can be
+added without code changes as soon as they are collected:
+
+- `speakers/<spk>/replay/*` (E, replay of genuine speech) and `speakers/<spk>/replay_clone/*`
+  (F) are discovered by `scripts/eval_matching.py`; rows R7, R8 and R11 read from them and
+  print `INSUFFICIENT DATA` until ≥ 100 clips through ≥ 3 device/room combinations exist.
+- `scripts/eval_matching.py --data <root>` accepts any tree with `PARTITION.json`, so a
+  replay collection can be its own root pinned to `final`.
+- The corpus manifest records device, room and playback chain per file when provided
+  (`MANIFEST.json` `files[*].replay`), which the report uses for the "≥ 3 combinations" count.
+
+Collection protocol (owner action, not something this environment can do): play enrolled
+members' genuine clips and their clones through at least three distinct loudspeaker + room +
+microphone chains (a phone on speaker across a table, a laptop speaker into a phone, a car
+Bluetooth system), record with the app's own recorder, label each file with the chain. Until
+then attacks 9 and 10 in `docs/EVALUATION_PHASE4.md` are reported as NOT MEASURABLE.

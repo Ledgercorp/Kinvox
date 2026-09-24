@@ -114,11 +114,20 @@ class Clip:
 
     @property
     def partition(self) -> str:
+        if self.speaker in PARTITION_OVERRIDE:
+            return PARTITION_OVERRIDE[self.speaker]
         return partition_of(self.speaker) if self.speaker else "final"
+
+
+# A data root may pin its speakers to a fold (PARTITION.json: {speaker: fold}); the Phase 4 final
+# tree pins every speaker to "final". Loaded by discover().
+PARTITION_OVERRIDE: dict[str, str] = {}
 
 
 def discover(root: Path) -> tuple[dict[str, list[Path]], list[Clip]]:
     manifest = json.loads((root / "MANIFEST.json").read_text())["files"] if (root / "MANIFEST.json").exists() else {}
+    if (root / "PARTITION.json").exists():
+        PARTITION_OVERRIDE.update(json.loads((root / "PARTITION.json").read_text()))
     enroll, clips = {}, []
 
     def files(d: Path):
@@ -341,7 +350,7 @@ def derive_calibration(ctx) -> tuple[dict, list[str]]:
 class Context:
     def __init__(self, clips, enroll_files, feats, vps, conditions, det_names):
         self.clips, self.enroll_files, self.feats, self.vps, self.conditions, self.det_names = clips, enroll_files, feats, vps, conditions, det_names
-        self.spk_part = {s: partition_of(s) for s in enroll_files}
+        self.spk_part = {s: PARTITION_OVERRIDE.get(s, partition_of(s)) for s in enroll_files}
 
     def bonafide_feats(self, cond, part):
         return [self.feats[(cond, c.path)] for c in self.clips if c.kind == "bonafide" and c.partition == part]
