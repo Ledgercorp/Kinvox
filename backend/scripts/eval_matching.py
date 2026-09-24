@@ -710,6 +710,9 @@ def main() -> None:
     lines: list[str] = []
     out = lines.append
     seen_generators = {c.generator for c in clips if c.kind in ("clone", "clone_challenge") and c.partition == "calib" and c.generator}
+    # A separate final tree (Phase 4) has no calib clips; the generators that informed the shipped
+    # calibration are recorded in its provenance and stay "seen" wherever the tree lives.
+    seen_generators |= set(Calibration.load(args.calibration).provenance.get("generators_in_calib", []))
     counts = Counter((c.kind, c.generator or "-", c.partition) for c in clips)
 
     if args.final:
