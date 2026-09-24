@@ -74,13 +74,18 @@ class SherpaSpeakerEmbedder:
         self._lock = threading.Lock()
 
     def embed(self, wav: np.ndarray, sr: int) -> Embedding:
-        processed = self._preprocess(wav, source_sr=sr)
-        speech_seconds = len(processed) / 16000
+        # These models take the raw 16 kHz waveform. Resemblyzer's VAD trimming, which the GE2E
+        # model was trained with, wrecked CAM++ (impostor scores up to 0.87) and did nothing for
+        # TitaNet in the Phase 4 comparison, so it is only used here to *measure* speech seconds.
+        from .authn.channel import resample
+
+        wav16 = resample(np.asarray(wav, dtype=np.float32), sr, 16000)
+        speech_seconds = len(self._preprocess(wav16, source_sr=16000)) / 16000
         if speech_seconds < 0.5:
             return Embedding(np.zeros(self.dim, dtype=np.float32), speech_seconds)
         with self._lock:
             s = self._ex.create_stream()
-            s.accept_waveform(16000, processed.astype(np.float32))
+            s.accept_waveform(16000, wav16)
             s.input_finished()
             vec = np.array(self._ex.compute(s), dtype=np.float32)
         return Embedding(_normalise(vec), speech_seconds)
