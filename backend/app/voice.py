@@ -1,0 +1,95 @@
+"""Speaker embedding + matching.
+
+The embedder is behind a small interface so the model can be swapped
+(e.g. SpeechBrain ECAPA-TDNN) without touching the API layer.
+"""
+
+import threading
+from dataclasses import dataclass
+from typing import Protocol
+
+import numpy as np
+
+from .config import get_settings
+
+
+@dataclass
+class Embedding:
+    vector: np.ndarray  # float32, L2-normalised
+    speech_seconds: float  # voiced audio remaining after silence trimming
+
+
+class Embedder(Protocol):
+    name: str
+
+    def embed(self, wav: np.ndarray, sr: int) -> Embedding: ...
+
+
+class ResemblyzerEmbedder:
+    name = "resemblyzer-ge2e-256"
+
+    def __init__(self) -> None:
+        from resemblyzer import VoiceEncoder, preprocess_wav
+
+        self._preprocess = preprocess_wav
+        self._encoder = VoiceEncoder("cpu", verbose=False)
+        self._lock = threading.Lock()
+
+    def embed(self, wav: np.ndarray, sr: int) -> Embedding:
+        # Resamples to 16 kHz, normalises volume and strips silence with webrtcvad.
+        processed = self._preprocess(wav, source_sr=sr)
+        speech_seconds = len(processed) / 16000
+        if speech_seconds < 0.5:
+            return Embedding(np.zeros(256, dtype=np.float32), speech_seconds)
+        with self._lock:
+            vec = self._encoder.embed_utterance(processed)
+        return Embedding(_normalise(vec), speech_seconds)
+
+
+class FakeEmbedder:
+    """Deterministic spectral fingerprint. For tests only, it is not a speaker model."""
+
+    name = "fake-spectral-64"
+
+    def embed(self, wav: np.ndarray, sr: int) -> Embedding:
+        voiced = wav[np.abs(wav) > 0.01]
+        spectrum = np.abs(np.fft.rfft(wav, n=4096))
+        freqs = np.fft.rfftfreq(4096, 1 / sr)
+        bands = np.histogram(freqs, bins=64, range=(0, 4000), weights=spectrum)[0]
+        return Embedding(_normalise(bands), len(voiced) / sr)
+
+
+def _normalise(vec: np.ndarray) -> np.ndarray:
+    vec = np.asarray(vec, dtype=np.float32)
+    norm = np.linalg.norm(vec)
+    return vec / norm if norm > 0 else vec
+
+
+def cosine(a: np.ndarray, b: np.ndarray) -> float:
+    return float(np.dot(_normalise(a), _normalise(b)))
+
+
+def to_bytes(vec: np.ndarray) -> bytes:
+    return np.asarray(vec, dtype=np.float32).tobytes()
+
+
+def from_bytes(data: bytes) -> np.ndarray:
+    return np.frombuffer(data, dtype=np.float32)
+
+
+def verdict_for(score: float, threshold: float) -> str:
+    return "verified" if score >= threshold else "flagged"
+
+
+_embedder: Embedder | None = None
+_embedder_lock = threading.Lock()
+
+
+def get_embedder() -> Embedder:
+    global _embedder
+    if _embedder is None:
+        with _embedder_lock:
+            if _embedder is None:
+                kind = get_settings().embedder
+                _embedder = FakeEmbedder() if kind == "fake" else ResemblyzerEmbedder()
+    return _embedder
