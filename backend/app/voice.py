@@ -21,6 +21,7 @@ class Embedding:
 
 class Embedder(Protocol):
     name: str
+    hash: str
 
     def embed(self, wav: np.ndarray, sr: int) -> Embedding: ...
 
@@ -31,6 +32,10 @@ class ResemblyzerEmbedder:
     def __init__(self) -> None:
         from resemblyzer import VoiceEncoder, preprocess_wav
 
+        from .authn.registry import artifact
+
+        self.artifact = artifact("resemblyzer")
+        self.hash = self.artifact.verify()  # refuse to run on unexpected weights
         self._preprocess = preprocess_wav
         self._encoder = VoiceEncoder("cpu", verbose=False)
         self._lock = threading.Lock()
@@ -50,6 +55,7 @@ class FakeEmbedder:
     """Deterministic spectral fingerprint. For tests only, it is not a speaker model."""
 
     name = "fake-spectral-64"
+    hash = "fake"
 
     def embed(self, wav: np.ndarray, sr: int) -> Embedding:
         frames = wav[: len(wav) // 480 * 480].reshape(-1, 480)

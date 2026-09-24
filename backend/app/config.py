@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     # calibration file together with how they were measured.
     embedder: str = "resemblyzer"  # "resemblyzer" | "fake" (tests)
     antispoof: str = "aasist"  # "aasist" | "fake" (tests) | "none" (fails closed)
-    antispoof_weights: str = str(BACKEND_DIR / "models" / "AASIST.pth")
+    antispoof_weights: str | None = None  # default: registry path backend/models/AASIST.pth
     torch_threads: int = 4
     calibration_path: str | None = None  # default: app/authn/calibration.json
 

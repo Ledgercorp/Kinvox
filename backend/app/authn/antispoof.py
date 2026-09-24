@@ -5,7 +5,6 @@ clovaai checkpoint trained on ASVspoof 2019 Logical Access. See
 docs/ANTISPOOF.md for why this model, its input format and its limits.
 """
 
-import hashlib
 import json
 import threading
 from dataclasses import asdict, dataclass
@@ -33,6 +32,7 @@ class SpoofResult:
 
 class AntiSpoofDetector(Protocol):
     name: str
+    hash: str | None
     available: bool
 
     def score(self, wav16k: np.ndarray) -> SpoofResult: ...
@@ -42,6 +42,7 @@ class UnavailableDetector:
     """Used when no detector could be loaded. The engine fails closed on this."""
 
     name = "unavailable"
+    hash = None
     available = False
 
     def __init__(self, reason: str) -> None:
@@ -55,6 +56,7 @@ class FakeDetector:
     """Deterministic stand-in for tests. `fn` maps a clip to a spoof probability."""
 
     name = "fake-antispoof"
+    hash = "fake"
     available = True
 
     def __init__(self, fn: Callable[[np.ndarray], float] = lambda wav: 0.02) -> None:
@@ -65,7 +67,6 @@ class FakeDetector:
         return SpoofResult(available=True, probability=p, max_window=p, windows=1)
 
 
-AASIST_SHA256 = "51d2d9cf0738172f61e2a384ec50a54a55363240f67c971ed55a92435bc1a1c0"
 AASIST_CONFIG = {
     "architecture": "AASIST",
     "nb_samp": 64600,
@@ -91,15 +92,15 @@ class AasistDetector:
     HOP = 32000
     MAX_WINDOWS = 8
 
-    def __init__(self, weights_path: str | Path, threads: int = 4) -> None:
+    def __init__(self, weights_path: str | Path | None = None, threads: int = 4) -> None:
         import torch
 
         from .aasist.model import Model
+        from .registry import artifact
 
-        path = Path(weights_path)
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != AASIST_SHA256:
-            raise ValueError(f"AASIST weights checksum mismatch ({digest}); run scripts/fetch_models.py")
+        self.artifact = artifact("aasist")
+        path = Path(weights_path) if weights_path else self.artifact.path
+        self.hash = self.artifact.verify(path)  # missing or tampered weights raise here
         torch.set_num_threads(threads)
         self._torch = torch
         self._model = Model(json.loads(json.dumps(AASIST_CONFIG)))
@@ -128,12 +129,12 @@ class AasistDetector:
         return SpoofResult(available=True, probability=float(np.mean(probs)), max_window=max(probs), windows=len(probs))
 
 
-def load_detector(kind: str, weights_path: str, threads: int) -> AntiSpoofDetector:
+def load_detector(kind: str, weights_path: str | None, threads: int) -> AntiSpoofDetector:
     if kind == "fake":
         return FakeDetector()
     if kind == "none":
         return UnavailableDetector("anti-spoof detector disabled by configuration")
     try:
-        return AasistDetector(weights_path, threads)
-    except Exception as exc:  # missing file, bad checksum, torch error
+        return AasistDetector(weights_path or None, threads)
+    except Exception as exc:  # missing file, bad checksum, torch error: fail closed
         return UnavailableDetector(f"AASIST failed to load: {exc}")
