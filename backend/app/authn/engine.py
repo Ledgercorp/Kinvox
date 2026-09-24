@@ -95,6 +95,10 @@ def spoof_consensus(results: list[SignalEvidence], profile: Profile | None) -> S
     ran_names = [r.model_name for r in results if r.status == OK]
     for r in results:
         t = profile.thresholds_for(r.model_name)
+        if r.status == OK and (r.score is None or not np.isfinite(r.score)):
+            # Corrupted or non-numeric evidence is never "cleared".
+            r.status = ERROR
+            r.failure_reason = r.failure_reason or "non-finite score"
         if r.status != OK or r.score is None:
             if r.model_name in _required(profile, results) or not ran_names:
                 missing.append(r.model_name)

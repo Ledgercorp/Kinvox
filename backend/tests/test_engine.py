@@ -362,3 +362,46 @@ def test_aasist_real_inference_if_weights_present():
     assert r.available and 0.0 <= r.probability <= 1.0 and r.windows == 1
     long = det.score(np.random.default_rng(1).standard_normal(16000 * 60).astype(np.float32) * 0.01)
     assert long.windows == det.MAX_WINDOWS
+
+
+# --- corrupted evidence and calibration mismatch --------------------------------------
+
+
+def test_corrupted_detector_score_is_never_cleared():
+    for bad in (float("nan"), float("inf")):
+        c = spoof_consensus([ev("a", bad), ev("b", 0.1)], PROFILE)
+        assert c.status == CONSENSUS_UNAVAILABLE and "a" in c.missing
+    c = spoof_consensus([ev("a", float("nan")), ev("b", 0.95)], PROFILE)
+    assert c.status == CONSENSUS_FLAGGED  # the other detector can still flag
+
+
+def test_calibration_detector_mismatch_fails_closed():
+    """Calibration requires 'a' and 'b' but only a detector named 'zzz' is configured."""
+    c = spoof_consensus([ev("zzz", 0.01)], PROFILE)
+    assert c.status == CONSENSUS_UNAVAILABLE and sorted(c.missing) == ["a", "b"]
+    r = d(cons=c)
+    assert r.outcome == COULD_NOT_VERIFY and "spoof_check_unavailable" in r.blocking
+
+
+def test_corrupted_calibration_file_is_rejected(tmp_path):
+    import json
+
+    from app.authn.calibration import Calibration
+
+    raw = json.loads(open(CAL_PATH).read())
+    del raw["profiles"]["wideband"]["speaker_accept"]
+    p = tmp_path / "bad.json"
+    p.write_text(json.dumps(raw))
+    with pytest.raises(TypeError):
+        Calibration.load(p)
+    p.write_text("{not json")
+    with pytest.raises(ValueError):
+        Calibration.load(p)
+
+
+def test_evidence_round_trips_through_json():
+    import json
+
+    e = SignalEvidence("spoof", "a", "v", "h", OK, score=0.123456789, threshold={"clear": 0.3, "flag": 0.7}, detail={"windows": 3})
+    d_ = json.loads(json.dumps(e.to_dict()))
+    assert d_["score"] == 0.1235 and d_["threshold"]["flag"] == 0.7 and d_["detail"]["windows"] == 3
