@@ -8,7 +8,7 @@ from . import models  # noqa: F401  (register tables)
 from .authn.runtime import get_engine
 from .config import get_settings
 from .db import engine
-from .routers import auth, families, invites, voice
+from .routers import auth, families, invites, voice, webauthn
 
 logging.basicConfig(level=logging.INFO)
 
@@ -31,7 +31,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-for r in (auth.router, families.router, invites.router, voice.router):
+for r in (auth.router, families.router, invites.router, voice.router, webauthn.router):
     app.include_router(r)
 
 

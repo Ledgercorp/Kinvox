@@ -37,12 +37,25 @@ class SpoofResult:
         return d
 
 
+@dataclass(frozen=True)
+class Lineage:
+    """Where a detector comes from. Two detectors with the same training_dataset_family
+    or representation_family are correlated and never count as independent evidence."""
+
+    model_family: str  # e.g. "aasist"
+    representation_family: str  # e.g. "raw-waveform-sinc", "ssl-wav2vec2", "lfcc"
+    training_dataset_family: str  # e.g. "asvspoof2019-la"
+
+    def independent_of(self, other: "Lineage") -> bool:
+        return self.representation_family != other.representation_family and self.training_dataset_family != other.training_dataset_family
+
+
 class SpoofDetector(Protocol):
-    name: str
+    name: str  # detector_id
     version: str | None
     hash: str | None
     available: bool
-    independent_of: frozenset[str]  # names of other detectors this one shares no training data with
+    lineage: Lineage
 
     def score(self, wav16k: np.ndarray) -> SpoofResult: ...
 
@@ -56,7 +69,7 @@ class UnavailableDetector:
     version = None
     hash = None
     available = False
-    independent_of: frozenset[str] = frozenset()
+    lineage = Lineage("unavailable", "unavailable", "unavailable")
 
     def __init__(self, reason: str, name: str = "unavailable") -> None:
         self.reason = reason
@@ -72,11 +85,12 @@ class FakeDetector:
     version = "test"
     hash = "fake"
     available = True
-    independent_of: frozenset[str] = frozenset()
 
-    def __init__(self, fn: Callable[[np.ndarray], float] = lambda wav: 0.02, name: str = "fake-antispoof") -> None:
+    def __init__(self, fn: Callable[[np.ndarray], float] = lambda wav: 0.02, name: str = "fake-antispoof",
+                 lineage: Lineage | None = None) -> None:
         self.fn = fn
         self.name = name
+        self.lineage = lineage or Lineage("fake", "fake", "fake")
 
     def score(self, wav16k: np.ndarray) -> SpoofResult:
         p = float(self.fn(wav16k))
@@ -130,8 +144,8 @@ class AasistDetector:
         self.artifact = artifact(variant)
         self.name = f"{variant}-asvspoof2019la@{self.artifact.version[:7]}"
         self.version = self.artifact.version
-        # Both variants were trained on the same ASVspoof 2019 LA data.
-        self.independent_of = frozenset()
+        # Both variants: same architecture family, raw-waveform front-end, same training data.
+        self.lineage = Lineage("aasist", "raw-waveform-sinc", "asvspoof2019-la")
         path = Path(weights_path) if weights_path else self.artifact.path
         self.hash = self.artifact.verify(path)  # missing or tampered weights raise here
         torch.set_num_threads(threads)

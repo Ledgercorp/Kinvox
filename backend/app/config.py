@@ -21,7 +21,9 @@ class Settings(BaseSettings):
 
     # Speaker model. Matching thresholds are NOT configured here; they live in the
     # calibration file together with how they were measured.
-    embedder: str = "resemblyzer"  # "resemblyzer" | "fake" (tests)
+    # Speaker verifier: "resemblyzer" (Phase 1-3 baseline) | "campplus-voxceleb" (Phase 4 challenger,
+    # ECAPA-class) | "titanet-large" | "fake" (tests). Voiceprints are bound to the model name.
+    embedder: str = "resemblyzer"
     # Comma-separated spoof detectors: aasist | aasist-l | fake | none. Which ones must clear a
     # clip is decided by calibration.json (spoof_required), not here.
     antispoof: str = "aasist,aasist-l"
@@ -38,6 +40,13 @@ class Settings(BaseSettings):
     enroll_min_speech_s: float = 8.0
     verify_min_speech_s: float = 2.0
     max_upload_mb: int = 10
+
+    # WebAuthn relying party. Origins must list every scheme://host[:port] the web app is served from.
+    webauthn_rp_id: str = "localhost"
+    webauthn_rp_name: str = "Kinvox"
+    webauthn_origins: list[str] = ["http://localhost:5173"]
+    webauthn_ceremony_ttl_seconds: int = 120
+    verification_request_ttl_seconds: int = 300
 
     invite_ttl_days: int = 7
     pin_max_attempts: int = 5
@@ -59,6 +68,8 @@ class Settings(BaseSettings):
         "verify_user": "30/3600",
         "verify_target": "15/3600",
         "challenge_user": "60/3600",
+        "webauthn_ip": "60/300",
+        "vr_create_user": "20/3600",
     }
 
 

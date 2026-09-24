@@ -116,10 +116,11 @@ def spoof_consensus(results: list[SignalEvidence], profile: Profile | None) -> S
         if name not in ran_names and name not in missing:
             missing.append(name)
     if flagged:
-        # More than one *independent* detector agreeing is stronger evidence; recorded for audit.
+        # Two detectors from different representation AND training-data families agreeing is
+        # stronger evidence; two AASIST variants agreeing is one vote. Recorded for audit.
         det_by_name = {r.model_name: r for r in results}
         independent = any(
-            other in det_by_name and other != f and det_by_name[f].detail.get("independent_of") and other in det_by_name[f].detail["independent_of"]
+            f != other and _lineage_independent(det_by_name[f].detail.get("lineage"), det_by_name[other].detail.get("lineage"))
             for f in flagged
             for other in flagged
         )
@@ -129,6 +130,26 @@ def spoof_consensus(results: list[SignalEvidence], profile: Profile | None) -> S
     if grey or any(n not in cleared for n in required):
         return SpoofConsensus(CONSENSUS_INCONCLUSIVE, flagged, cleared, missing)
     return SpoofConsensus(CONSENSUS_CLEARED, flagged, cleared, missing)
+
+
+def _lineage_independent(a: dict | None, b: dict | None) -> bool:
+    if not a or not b:
+        return False
+    return a.get("representation_family") != b.get("representation_family") and a.get("training_dataset_family") != b.get("training_dataset_family")
+
+
+def independent_families(results: list[SignalEvidence]) -> int:
+    """Number of mutually independent detector lineages among detectors that ran."""
+    seen: list[dict] = []
+    for r in results:
+        if r.status != OK:
+            continue
+        lin = r.detail.get("lineage")
+        if lin and all(_lineage_independent(lin, s) for s in seen):
+            seen.append(lin)
+        elif lin and not seen:
+            seen.append(lin)
+    return len(seen)
 
 
 def _required(profile: Profile, results: list[SignalEvidence]) -> list[str]:
@@ -301,9 +322,12 @@ class AuthenticationEngine:
         for d in self.detectors:
             t = profile.thresholds_for(d.name) if profile else None
             thr = {"clear": t.clear if t else None, "flag": t.flag if t else None}
+            lin = getattr(d, "lineage", None)
             base = dict(signal="spoof", model_name=d.name, model_version=d.version, model_hash=d.hash,
                         threshold=thr, calibration_profile=profile_name if t else None, channel=channel,
-                        detail={"independent_of": sorted(d.independent_of), "flag_reliable": t.flag_reliable if t else None})
+                        detail={"lineage": {"model_family": lin.model_family, "representation_family": lin.representation_family,
+                                            "training_dataset_family": lin.training_dataset_family} if lin else None,
+                                "flag_reliable": t.flag_reliable if t else None})
             if not d.available:
                 out.append(SignalEvidence(status=UNAVAILABLE, failure_reason=getattr(d, "reason", "unavailable"), **base))
                 continue
@@ -436,6 +460,7 @@ class AuthenticationEngine:
             "spoof_consensus": {
                 "status": consensus.status, "flagged_by": consensus.flagged_by, "cleared_by": consensus.cleared_by,
                 "missing": consensus.missing, "independent_flag": consensus.independent_flag,
+                "independent_families_ran": independent_families(spoof_ev),
                 "required": profile.spoof_required if profile else None,
                 "clone_resistance_validated": profile.clone_resistance_validated if profile else None,
             },

@@ -91,6 +91,39 @@ REGISTRY: dict[str, ModelArtifact] = {
         source="https://github.com/k2-fsa/sherpa-onnx",
         notes="Larger ASR option; ~2x slower than tiny.en on CPU.",
     ),
+    "campplus-voxceleb": ModelArtifact(
+        name="campplus-voxceleb",
+        version="speaker-recongition-models",  # sherpa-onnx release tag (mutable upstream); the sha256 is the pin
+        filename="speaker/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+        sha256="357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b",
+        size_bytes=29596978,
+        url="https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+        license="Apache-2.0 (3D-Speaker, Alibaba; ONNX export by k2-fsa)",
+        source="https://github.com/modelscope/3D-Speaker (CAM++ trained on VoxCeleb2), exported at https://github.com/k2-fsa/sherpa-onnx",
+        notes="ECAPA-class speaker verifier (CAM++: D-TDNN with context-aware masking). Challenger to Resemblyzer.",
+    ),
+    "titanet-large": ModelArtifact(
+        name="titanet-large",
+        version="speaker-recongition-models",
+        filename="speaker/nemo_en_titanet_large.onnx",
+        sha256="d51abcf31717ef28162f26acb9d44dd4127c3d44c9b8624f699f3425daca8e77",
+        size_bytes=101405493,
+        url="https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/nemo_en_titanet_large.onnx",
+        license="CC-BY-4.0 (NVIDIA NeMo model card); ONNX export by k2-fsa",
+        source="NVIDIA NeMo titanet_large (VoxCeleb1/2, Fisher, Switchboard, LibriSpeech...), exported at https://github.com/k2-fsa/sherpa-onnx",
+        notes="Second ECAPA-class verifier, evaluated for comparison only.",
+    ),
+    "silero-vad": ModelArtifact(
+        name="silero-vad",
+        version="asr-models",
+        filename="speaker/silero_vad.onnx",
+        sha256="9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+        size_bytes=643854,
+        url="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+        license="MIT (Silero VAD v4/v5)",
+        source="https://github.com/snakers4/silero-vad via k2-fsa/sherpa-onnx",
+        notes="Evaluated as a replacement for webrtcvad in quality analysis; not yet wired in.",
+    ),
     # Resemblyzer's GE2E encoder ships inside the pip package (resemblyzer==0.1.4); it is
     # hashed at load time by app/voice.py rather than downloaded here.
     "resemblyzer": ModelArtifact(

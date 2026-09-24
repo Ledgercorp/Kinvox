@@ -12,3 +12,5 @@ soundfile>=0.12
 resemblyzer==0.1.4
 alembic>=1.13
 cryptography>=43
+webauthn==3.0.0
+sherpa-onnx>=1.12

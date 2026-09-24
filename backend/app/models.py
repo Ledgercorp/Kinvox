@@ -170,3 +170,79 @@ class AuditEvent(Base):
     detail: Mapped[dict | None] = mapped_column(JSON)
     ip: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+# ----------------------------------------------------------------------------- WebAuthn
+
+
+class WebAuthnCredential(Base):
+    """A passkey / security key registered by a user. Only the public key is stored."""
+
+    __tablename__ = "webauthn_credentials"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True)
+    credential_id: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    public_key: Mapped[bytes] = mapped_column(LargeBinary)  # COSE
+    sign_count: Mapped[int] = mapped_column(Integer, default=0)
+    aaguid: Mapped[str | None] = mapped_column(String(36))
+    transports: Mapped[str | None] = mapped_column(String(120))
+    backup_eligible: Mapped[bool] = mapped_column(Boolean, default=False)
+    backup_state: Mapped[bool] = mapped_column(Boolean, default=False)
+    nickname: Mapped[str] = mapped_column(String(80), default="Passkey")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+
+
+class WebAuthnCeremony(Base):
+    """A pending registration / login / verification-response ceremony: one random challenge,
+    short-lived, single use."""
+
+    __tablename__ = "webauthn_ceremonies"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    kind: Mapped[str] = mapped_column(String(16))  # register | login | respond
+    user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    challenge: Mapped[bytes] = mapped_column(LargeBinary)
+    verification_request_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("verification_requests.id", name="fk_ceremony_request")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# Verification request states (docs/CRYPTOGRAPHIC_IDENTITY.md).
+VR_REQUESTED = "REQUESTED"
+VR_DELIVERED = "DELIVERED"
+VR_RESPONDED = "RESPONDED"  # a response arrived but did not verify
+VR_VERIFIED = "VERIFIED"
+VR_EXPIRED = "EXPIRED"
+VR_CANCELLED = "CANCELLED"
+
+
+class VerificationRequest(Base):
+    """Alice asks Kinvox to have Bob's trusted device prove it is Bob (Path A)."""
+
+    __tablename__ = "verification_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    family_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("families.id"), index=True)
+    requester_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
+    claimed_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True)
+    status: Mapped[str] = mapped_column(String(16), default=VR_REQUESTED)
+    nonce: Mapped[bytes] = mapped_column(LargeBinary)  # bound into the WebAuthn challenge
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    responding_credential_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("webauthn_credentials.id", name="fk_request_credential")
+    )
+    result: Mapped[dict | None] = mapped_column(JSON)
+    requester: Mapped[User] = relationship(foreign_keys=[requester_id])
+    claimed: Mapped[User] = relationship(foreign_keys=[claimed_id])
+    responding_credential: Mapped["WebAuthnCredential | None"] = relationship(foreign_keys=[responding_credential_id])

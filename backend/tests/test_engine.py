@@ -61,8 +61,11 @@ def q(level="good", issues=(), channel="wideband"):
     return AudioQuality(5, 4, 30, 0, 0.04, channel=channel, level=level, issues=list(issues))
 
 
-def ev(name, score, status=OK, independent=()):
-    return SignalEvidence("spoof", name, "v", "h", status, score=score, detail={"independent_of": list(independent)})
+def ev(name, score, status=OK, independent=(), lineage=None):
+    lin = lineage or {"model_family": "aasist", "representation_family": "raw-waveform-sinc", "training_dataset_family": "asvspoof2019-la"}
+    if independent:  # a detector from a different family
+        lin = {"model_family": "ssl", "representation_family": "ssl-wav2vec2", "training_dataset_family": "asvspoof2021-df"}
+    return SignalEvidence("spoof", name, "v", "h", status, score=score, detail={"lineage": lin})
 
 
 CLEARED = SpoofConsensus(CONSENSUS_CLEARED, cleared_by=["a", "b"])
@@ -94,8 +97,17 @@ def test_consensus_any_flag_wins_even_if_other_cleared():
 
 
 def test_consensus_independent_flag_recorded():
-    c = spoof_consensus([ev("a", 0.95, independent=["b"]), ev("b", 0.95, independent=["a"])], PROFILE)
+    c = spoof_consensus([ev("a", 0.95), ev("b", 0.95, independent=True)], PROFILE)
     assert c.status == CONSENSUS_FLAGGED and c.independent_flag is True
+
+
+def test_two_aasist_variants_are_one_vote():
+    from app.authn.engine import independent_families
+
+    same = [ev("a", 0.95), ev("b", 0.95)]  # both aasist lineage
+    assert spoof_consensus(same, PROFILE).independent_flag is False
+    assert independent_families(same) == 1
+    assert independent_families([ev("a", 0.1), ev("b", 0.1, independent=True)]) == 2
 
 
 def test_consensus_grey_zone_is_inconclusive():

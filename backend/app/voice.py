@@ -51,6 +51,41 @@ class ResemblyzerEmbedder:
         return Embedding(_normalise(vec), speech_seconds)
 
 
+class SherpaSpeakerEmbedder:
+    """ECAPA-class x-vector models via sherpa-onnx (ONNX Runtime, CPU).
+
+    Default: 3D-Speaker CAM++ trained on VoxCeleb2. Speech is silence-trimmed with the
+    same webrtcvad preprocessing as Resemblyzer so the two verifiers see identical audio.
+    """
+
+    def __init__(self, artifact_name: str = "campplus-voxceleb", threads: int = 2) -> None:
+        import sherpa_onnx
+        from resemblyzer import preprocess_wav
+
+        from .authn.registry import artifact
+
+        self.artifact = artifact(artifact_name)
+        self.hash = self.artifact.verify()
+        self.name = f"{artifact_name}@{self.hash[:7]}"
+        self._preprocess = preprocess_wav
+        cfg = sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=str(self.artifact.path), num_threads=threads)
+        self._ex = sherpa_onnx.SpeakerEmbeddingExtractor(cfg)
+        self.dim = self._ex.dim
+        self._lock = threading.Lock()
+
+    def embed(self, wav: np.ndarray, sr: int) -> Embedding:
+        processed = self._preprocess(wav, source_sr=sr)
+        speech_seconds = len(processed) / 16000
+        if speech_seconds < 0.5:
+            return Embedding(np.zeros(self.dim, dtype=np.float32), speech_seconds)
+        with self._lock:
+            s = self._ex.create_stream()
+            s.accept_waveform(16000, processed.astype(np.float32))
+            s.input_finished()
+            vec = np.array(self._ex.compute(s), dtype=np.float32)
+        return Embedding(_normalise(vec), speech_seconds)
+
+
 class FakeEmbedder:
     """Deterministic spectral fingerprint. For tests only, it is not a speaker model."""
 
@@ -98,5 +133,10 @@ def get_embedder() -> Embedder:
         with _embedder_lock:
             if _embedder is None:
                 kind = get_settings().embedder
-                _embedder = FakeEmbedder() if kind == "fake" else ResemblyzerEmbedder()
+                if kind == "fake":
+                    _embedder = FakeEmbedder()
+                elif kind == "resemblyzer":
+                    _embedder = ResemblyzerEmbedder()
+                else:  # a registry name, e.g. "campplus-voxceleb"
+                    _embedder = SherpaSpeakerEmbedder(kind, get_settings().torch_threads)
     return _embedder
