@@ -130,6 +130,12 @@ too many real callers; before it can be relied on, the recogniser must be measur
 speech (R10/R16 need ≥ 30 real speakers) and `whisper-base.en` (registered, hash pinned) should
 be compared. This is a usability finding, not a security one: nothing here lets a clone through.
 
+A fourth run with `KINVOX_ASR=whisper-base.en` (registered, hash-pinned, 74 MB int8) passed all
+four steps for the cooperative caller ("ticket corner yellow 48", "dragon saddle", "53.99.96",
+"11") and failed the sabotaged run at step 2, as it should. base.en is therefore the
+recommended recogniser for the Strong Check; the default stays tiny.en until R10/R16 are
+measured on real speakers, because a one-run pass is not a rate.
+
 What the first browser E2E run also showed:
 the phrase, reversed-words and sum steps are answered correctly; the numbers step failed in
 the first run because Whisper transcribed "36, 38, 68" as "363868". The scorer now accepts the
@@ -176,7 +182,15 @@ PENDING: `scripts/benchmark.py` per subsystem after all generation and evaluatio
 
 ## 11. Tests
 
-PENDING: final counts for SQLite and Postgres, frontend build, E2E scripts.
+| Suite | Result |
+|---|---|
+| `backend/tests` on SQLite, fake models | 105 passed |
+| `backend/tests` on Postgres 16, fake models | 105 passed |
+| of which Phase 4: `test_webauthn.py` 16, `test_protocol.py` 8, `test_engine.py` lineage cases | pass |
+| `alembic upgrade head` from empty + `alembic check` (in `test_migrations.py`), 0001 → 0007 | pass |
+| `npm run build` | pass |
+| `frontend/e2e/passkey.cjs` (virtual authenticator) | all assertions pass (§8) |
+| `frontend/e2e/strong_check.cjs` | protocol and UI pass; genuine-caller pass only with base.en (§7) |
 
 ## 12. CI
 
