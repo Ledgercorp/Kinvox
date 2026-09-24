@@ -130,12 +130,12 @@ function PinFallback({ hasPin, name }) {
       {hasPin ? (
         <>
           <p className="muted small">
-            Ask {name || 'the caller'} for the family PIN. A real family member knows it; a scammer with a cloned voice
-            won't. Type what they say to check it.
+            Ask {name || 'the caller'} for the family PIN or passphrase. A real family member knows it; a scammer with a
+            cloned voice won't. Type what they say to check it.
           </p>
           <form onSubmit={check} className="row">
-            <input inputMode="numeric" placeholder="PIN they said" value={pin} maxLength={8}
-              onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setRes(null) }} required pattern="\d{4,8}" />
+            <input placeholder="PIN they said" value={pin} maxLength={48}
+              onChange={(e) => { setPin(e.target.value); setRes(null) }} required />
             <button>Check PIN</button>
           </form>
           {res && (
