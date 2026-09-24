@@ -23,7 +23,7 @@ import secrets
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
-from .challenge import WORDS, match_score, number_to_words
+from .challenge import WORDS, _word_similarity, match_score, normalise, number_to_words
 
 PROTOCOL_VERSION = "v2"
 MODE_QUICK, MODE_STRONG = "quick", "strong"
@@ -182,12 +182,44 @@ class ProtocolResult:
 _ENGINE_RANK = ["poor_audio", "could_not_verify", "likely_authentic", "possible_ai_voice", "no_match"]
 
 
+def ordered_match(expected: str, recognized: str) -> tuple[float, dict]:
+    exp, rec = normalise(expected), normalise(recognized)
+    detail: dict = {"expected_tokens": exp, "recognized_tokens": rec, "matched": [], "mode": "ordered"}
+    if not exp:
+        return 0.0, detail
+    if all(t.isdigit() for t in exp) and "".join(exp) in rec:
+        detail["matched"] = [(t, "".join(exp), 1.0) for t in exp]
+        return 1.0, detail
+    # The run must start at the FIRST place the caller says any of the expected tokens: saying
+    # the pair in both orders ("b a, a b") must not pass, and neither must a wrong answer that
+    # is corrected later. A Strong Check step is answered once.
+    start = next((i for i, r in enumerate(rec) if any(_word_similarity(t, r) >= 0.75 for t in exp)), None)
+    if start is None:
+        return 0.0, detail
+    run, j = [], start
+    for tok in exp:
+        if j < len(rec) and _word_similarity(tok, rec[j]) >= 0.75:
+            run.append((tok, rec[j], round(_word_similarity(tok, rec[j]), 2)))
+            j += 1
+        else:
+            break
+    detail["matched"] = run
+    return len(run) / len(exp), detail
+
+
 class Verifier:
     """Scores one step against its transcript, and the whole protocol against its observations."""
 
     @staticmethod
     def score_step(step: Step, transcript: str) -> tuple[float, dict]:
-        return match_score(step.expected, transcript)
+        """Phrase steps use the tolerant in-order matcher. Steps that must be answered exactly
+        (reverse, numbers, sum) require the expected tokens as one contiguous, ordered run:
+        the loose matcher would accept "teacher bicycle ... teacher bicycle" as the reversed
+        pair because it may skip words between matches. A run of digits that Whisper glued
+        together ("363868" for "36 38 68") counts as the numbers said in order."""
+        if step.min_fraction < 1.0:
+            return match_score(step.expected, transcript)
+        return ordered_match(step.expected, transcript)
 
     @staticmethod
     def step_status(step: Step, fraction: float | None, asr_status: str) -> str:

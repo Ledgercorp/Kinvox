@@ -322,6 +322,11 @@ def _consume_challenge(db: Session, challenge_id: uuid.UUID | None, user: User, 
         return ChallengeInput("wrong_target", str(c.id), detail="challenge was issued for a different family member")
     rec = get_recognizer()
     res = check_response(rec, c.phrase, wav16k)
+    if c.session_id is not None and res.status in ("passed", "failed"):
+        # A protocol step is scored by its own rule (ordered/contiguous for exact-answer steps).
+        step = ChallengeProtocol.from_dict(db.get(ChallengeSession, c.session_id).protocol).steps[c.step_index]
+        frac, detail = Verifier.score_step(step, res.recognized_text or "")
+        res.status, res.match_score, res.detail = Verifier.step_status(step, frac, res.status), round(frac, 3), detail
     c.status, c.match_score, c.recognized_text, c.passed = res.status, res.match_score, res.recognized_text, res.status == "passed"
     c.asr_model, c.asr_hash = rec.name, rec.hash
     return ChallengeInput(res.status, str(c.id), res.match_score, res.recognized_text, rec.name, rec.version, rec.hash,

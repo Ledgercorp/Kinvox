@@ -51,9 +51,21 @@ def test_step_status_uses_the_step_fraction():
     assert Verifier.step_status(nums, 1.0, "passed") == "passed"
     assert Verifier.step_status(tot, None, "asr_failed") == "asr_failed"
     assert Verifier.step_status(tot, 0.0, "unavailable") == "unavailable"
-    # reverse: right words in the wrong order score 0.5 -> failed
+    # reverse: right words in the wrong order -> failed
     a, b = rev.expected.split()
-    assert Verifier.score_step(rev, f"{b} {a}")[0] == 0.5
+    assert Verifier.score_step(rev, f"{b} {a}")[0] < 1.0
+    # ...even when the wrong order is said twice (the loose matcher would find a-then-b across repeats)
+    assert Verifier.score_step(rev, f"okay, {b} {a}. {b} {a}. done")[0] < 1.0
+    assert Verifier.score_step(rev, f"{b}, no wait, {a} {b}")[0] < 1.0  # answered once: a correction does not count
+    assert Verifier.score_step(rev, f"sure: {a} {b}, {a} {b}")[0] == 1.0
+    # numbers: Whisper often glues spoken numbers together; the exact concatenation counts, a wrong order does not
+    n1, n2, n3 = nums.expected.split()
+    assert Verifier.score_step(nums, f"okay {n1}{n2}{n3} is that all")[0] == 1.0
+    assert Verifier.score_step(nums, f"{n3}{n2}{n1}")[0] < 1.0 or n1 == n3
+    assert Verifier.score_step(nums, f"{n1}, {n2}, {n3}.")[0] == 1.0
+    assert Verifier.score_step(nums, f"{n1} {n3} {n2}")[0] < 1.0
+    # sum: exact single token
+    assert Verifier.score_step(tot, f"it is {tot.expected}")[0] == 1.0 and Verifier.score_step(tot, "seventeen hundred")[0] < 1.0 or tot.expected == "17"
 
 
 def _obs(i, status, latency=3.0, outcome="could_not_verify"):
@@ -155,7 +167,7 @@ def test_strong_check_fails_on_one_wrong_step_and_is_closed(client):
     b, a = proto["steps"][1]["expected"].split()
     set_recognizer(FakeRecognizer(f"{a} {b}"))
     v = verify(client, mom_h, kid["id"], voice_like(140, 4), challenge_id=_step(sess)["challenge_id"]).json()
-    assert v["details"]["challenge_status"] == "failed" and v["details"]["challenge_match"] == 0.5
+    assert v["details"]["challenge_status"] == "failed" and v["details"]["challenge_match"] < 1.0
     sess = client.get(f"/api/challenge-sessions/{sess['session_id']}", headers=mom_h).json()
     assert sess["status"] == "failed" and sess["steps"][1]["status"] == "failed" and sess["steps"][1]["transcript"] == f"{a} {b}"
     assert sess["result"]["steps_failed"] == 1 and sess["result"]["next_step"] == 2
