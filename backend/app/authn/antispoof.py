@@ -1,8 +1,15 @@
-"""Synthetic-speech (spoof) detection behind a replaceable interface.
+"""Synthetic-speech (spoof) detectors behind one interface, so several can run
+side by side and the engine can combine them.
 
-Current implementation: AASIST (Jung et al., ICASSP 2022), the official
-clovaai checkpoint trained on ASVspoof 2019 Logical Access. See
-docs/ANTISPOOF.md for why this model, its input format and its limits.
+Implementations:
+  AasistDetector("aasist")    official clovaai checkpoint, ASVspoof 2019 LA (baseline)
+  AasistDetector("aasist-l")  lightweight variant, same training data (NOT independent)
+  FakeDetector                deterministic stand-in for tests
+  UnavailableDetector         placeholder that fails closed
+
+The wav2vec2-XLSR + AASIST detector (Tak et al. 2022) is the intended stronger
+detector; its artifacts could not be obtained in the build environment. See
+docs/ANTISPOOF.md.
 """
 
 import json
@@ -30,23 +37,30 @@ class SpoofResult:
         return d
 
 
-class AntiSpoofDetector(Protocol):
+class SpoofDetector(Protocol):
     name: str
+    version: str | None
     hash: str | None
     available: bool
+    independent_of: frozenset[str]  # names of other detectors this one shares no training data with
 
     def score(self, wav16k: np.ndarray) -> SpoofResult: ...
 
 
-class UnavailableDetector:
-    """Used when no detector could be loaded. The engine fails closed on this."""
+AntiSpoofDetector = SpoofDetector  # Phase 2 name
 
-    name = "unavailable"
+
+class UnavailableDetector:
+    """Used when a detector could not be loaded. The engine fails closed on this."""
+
+    version = None
     hash = None
     available = False
+    independent_of: frozenset[str] = frozenset()
 
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: str, name: str = "unavailable") -> None:
         self.reason = reason
+        self.name = name
 
     def score(self, wav16k: np.ndarray) -> SpoofResult:
         return SpoofResult(available=False, detail=self.reason)
@@ -55,26 +69,39 @@ class UnavailableDetector:
 class FakeDetector:
     """Deterministic stand-in for tests. `fn` maps a clip to a spoof probability."""
 
-    name = "fake-antispoof"
+    version = "test"
     hash = "fake"
     available = True
+    independent_of: frozenset[str] = frozenset()
 
-    def __init__(self, fn: Callable[[np.ndarray], float] = lambda wav: 0.02) -> None:
+    def __init__(self, fn: Callable[[np.ndarray], float] = lambda wav: 0.02, name: str = "fake-antispoof") -> None:
         self.fn = fn
+        self.name = name
 
     def score(self, wav16k: np.ndarray) -> SpoofResult:
         p = float(self.fn(wav16k))
         return SpoofResult(available=True, probability=p, max_window=p, windows=1)
 
 
-AASIST_CONFIG = {
-    "architecture": "AASIST",
-    "nb_samp": 64600,
-    "first_conv": 128,
-    "filts": [70, [1, 32], [32, 32], [32, 64], [64, 64]],
-    "gat_dims": [64, 32],
-    "pool_ratios": [0.5, 0.7, 0.5, 0.5],
-    "temperatures": [2.0, 2.0, 100.0, 100.0],
+AASIST_CONFIGS = {
+    "aasist": {
+        "architecture": "AASIST",
+        "nb_samp": 64600,
+        "first_conv": 128,
+        "filts": [70, [1, 32], [32, 32], [32, 64], [64, 64]],
+        "gat_dims": [64, 32],
+        "pool_ratios": [0.5, 0.7, 0.5, 0.5],
+        "temperatures": [2.0, 2.0, 100.0, 100.0],
+    },
+    "aasist-l": {
+        "architecture": "AASIST",
+        "nb_samp": 64600,
+        "first_conv": 128,
+        "filts": [70, [1, 32], [32, 32], [32, 24], [24, 24]],
+        "gat_dims": [24, 32],
+        "pool_ratios": [0.4, 0.5, 0.7, 0.5],
+        "temperatures": [2.0, 2.0, 100.0, 100.0],
+    },
 }
 
 
@@ -86,24 +113,30 @@ class AasistDetector:
     one at a time; batching many windows exhausted 14 GB of RAM in testing.
     """
 
-    name = "aasist-asvspoof2019la@a04c986"
     available = True
     WINDOW = 64600
     HOP = 32000
     MAX_WINDOWS = 8
 
-    def __init__(self, weights_path: str | Path | None = None, threads: int = 4) -> None:
+    def __init__(self, variant: str = "aasist", weights_path: str | Path | None = None, threads: int = 4) -> None:
         import torch
 
         from .aasist.model import Model
         from .registry import artifact
 
-        self.artifact = artifact("aasist")
+        if variant not in AASIST_CONFIGS:
+            raise ValueError(f"unknown AASIST variant {variant!r}")
+        self.variant = variant
+        self.artifact = artifact(variant)
+        self.name = f"{variant}-asvspoof2019la@{self.artifact.version[:7]}"
+        self.version = self.artifact.version
+        # Both variants were trained on the same ASVspoof 2019 LA data.
+        self.independent_of = frozenset()
         path = Path(weights_path) if weights_path else self.artifact.path
         self.hash = self.artifact.verify(path)  # missing or tampered weights raise here
         torch.set_num_threads(threads)
         self._torch = torch
-        self._model = Model(json.loads(json.dumps(AASIST_CONFIG)))
+        self._model = Model(json.loads(json.dumps(AASIST_CONFIGS[variant])))
         self._model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
         self._model.eval()
         self._lock = threading.Lock()
@@ -129,12 +162,19 @@ class AasistDetector:
         return SpoofResult(available=True, probability=float(np.mean(probs)), max_window=max(probs), windows=len(probs))
 
 
-def load_detector(kind: str, weights_path: str | None, threads: int) -> AntiSpoofDetector:
-    if kind == "fake":
-        return FakeDetector()
+def load_detector(kind: str, weights_path: str | None = None, threads: int = 4) -> SpoofDetector:
+    """Load one detector by kind. Any failure returns an UnavailableDetector (fail closed)."""
+    if kind == "fake" or kind.startswith("fake:"):  # "fake:aasist" names the fake so calibration keys match
+        return FakeDetector(name=kind.split(":", 1)[1] if ":" in kind else "fake-antispoof")
     if kind == "none":
-        return UnavailableDetector("anti-spoof detector disabled by configuration")
-    try:
-        return AasistDetector(weights_path or None, threads)
-    except Exception as exc:  # missing file, bad checksum, torch error: fail closed
-        return UnavailableDetector(f"AASIST failed to load: {exc}")
+        return UnavailableDetector("anti-spoof detector disabled by configuration", name="none")
+    if kind in AASIST_CONFIGS:
+        try:
+            return AasistDetector(kind, weights_path, threads)
+        except Exception as exc:  # missing file, bad checksum, torch error
+            return UnavailableDetector(f"{kind} failed to load: {exc}", name=kind)
+    return UnavailableDetector(f"unknown detector kind {kind!r}", name=kind)
+
+
+def load_detectors(kinds: list[str], threads: int = 4) -> list[SpoofDetector]:
+    return [load_detector(k.strip(), None, threads) for k in kinds if k.strip()]

@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -21,8 +22,15 @@ class Settings(BaseSettings):
     # Speaker model. Matching thresholds are NOT configured here; they live in the
     # calibration file together with how they were measured.
     embedder: str = "resemblyzer"  # "resemblyzer" | "fake" (tests)
-    antispoof: str = "aasist"  # "aasist" | "fake" (tests) | "none" (fails closed)
-    antispoof_weights: str | None = None  # default: registry path backend/models/AASIST.pth
+    # Comma-separated spoof detectors: aasist | aasist-l | fake | none. Which ones must clear a
+    # clip is decided by calibration.json (spoof_required), not here.
+    antispoof: str = "aasist,aasist-l"
+    antispoof_weights: str | None = None  # Phase 2 compatibility; registry paths are used
+    replay_detector: str = "none"  # "none" | "fake" (tests)
+    # Challenge-response ASR: whisper-tiny.en | whisper-base.en | fake | none
+    asr: str = "whisper-tiny.en"
+    asr_threads: int = 2
+    challenge_ttl_seconds: int = 180
     torch_threads: int = 4
     calibration_path: str | None = None  # default: app/authn/calibration.json
 
@@ -44,11 +52,13 @@ class Settings(BaseSettings):
         "login_email": "5/300",
         "signup_ip": "10/3600",
         "pin_check_ip": "20/300",
+        "pin_check_user": "10/300",
         "invite_preview_ip": "60/300",
         "invite_accept_user": "10/300",
         "enroll_user": "10/3600",
         "verify_user": "30/3600",
         "verify_target": "15/3600",
+        "challenge_user": "60/3600",
     }
 
 
@@ -57,4 +67,6 @@ def get_settings() -> Settings:
     s = Settings()
     if s.env == "production" and s.jwt_secret == DEV_JWT_SECRET:
         raise RuntimeError("KINVOX_JWT_SECRET must be set in production")
+    if s.env == "production" and not os.environ.get("KINVOX_EMBEDDING_KEYS"):
+        raise RuntimeError("KINVOX_EMBEDDING_KEYS must be set in production (voice embeddings are biometric data)")
     return s

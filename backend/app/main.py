@@ -41,7 +41,7 @@ def health() -> dict:
     return {
         "ok": True,
         "speaker_model": e.speaker.name,
-        "antispoof_model": e.detector.name,
-        "antispoof_available": e.detector.available,
+        "spoof_detectors": [{"name": d.name, "available": d.available} for d in e.detectors],
+        "replay_detector": e.replay_detector.name,
         "calibration": {"version": e.calibration.version, "status": e.calibration.status},
     }

@@ -43,11 +43,45 @@ it can and cannot be trusted with.
   0.75. That pushes the "cleared" threshold up, and clones fall under it (see
   [EVALUATION.md](EVALUATION.md)).
 
-## Alternatives considered
+## Phase 3: detectors that run side by side
 
-| Option | Why not now |
+`backend/app/authn/antispoof.py` now loads a list of `SpoofDetector`s; each returns a
+`SignalEvidence` record (model name, pinned version, SHA-256, score, thresholds, calibration
+profile, channel, status, failure reason). `spoof_consensus()` in `engine.py` combines them:
+any calibrated detector can flag a clip ("possible AI voice"); a clip only counts as *cleared*
+when every detector listed in the profile's `spoof_required` ran and cleared it. A missing or
+crashing required detector makes the consensus `unavailable`, which blocks "likely authentic"
+but still lets the other detector flag.
+
+Deployed: `aasist` (baseline) and `aasist-l`. **They share training data (ASVspoof 2019 LA),
+so they are not independent** and SECURITY_BAR R12 is not met by them. `independent_of` on
+each detector records this; the consensus reports `independent_flag` only when two detectors
+with disjoint training data agree.
+
+### Candidates researched for a stronger detector
+
+Values marked *reported* come from the papers or repositories and were **not reproduced
+here**. "CPU time" is per 4 s window on this container's 4 cores where measured, otherwise an
+estimate from parameter count.
+
+| Candidate | Architecture | Size | Training data | Reported evaluation | Cross-dataset evidence | Modern-clone evidence | CPU / GPU time | Licence | Source & hash | Weaknesses | Obtainable here? |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **AASIST** (deployed) | RawNet2 sinc front-end + spectro-temporal graph attention | 298K params, 1.3 MB | ASVspoof 2019 LA train | *reported* 0.83% EER on 2019 LA eval | *reported* by others: EER rises to 10–35% on 2021 DF / In-the-Wild | **Measured here**: 2022 YourTTS clone scored 0.67 (clear threshold 0.98); see EVALUATION.md | 0.33 s measured / GPU n/a | MIT | clovaai/aasist@a04c986, sha256 51d2d9cf… | Silence-sensitive; trained on 2019 attacks; degrades on Opus and noise | yes |
+| **AASIST-L** (deployed as second detector) | same, narrower | 85K params, 0.4 MB | same | *reported* 0.99% EER 2019 LA | as above | measured alongside AASIST | 0.30 s / n/a | MIT | same repo, sha256 814331d0… | Not independent of AASIST | yes |
+| wav2vec 2.0 XLS-R (300M) + AASIST back-end (Tak et al., Odyssey 2022) | SSL front-end fine-tuned with RawBoost augmentation | ~317M params, ~1.2 GB | ASVspoof 2019 LA train (front-end pre-trained on 436k h multilingual speech) | *reported* 0.82% EER 2021 LA, 2.85% EER 2021 DF | *reported* best-in-class generalisation to unseen 2021 DF codecs/attacks; ~7–10% EER on In-the-Wild in follow-up papers | not measured here | est. 3–6 s per window on 4 CPU cores; ~50 ms on a GPU | code MIT; XLS-R weights MIT (fairseq) | fine-tuned checkpoint on Google Drive (blocked); XLS-R on dl.fbaipublicfiles.com (blocked). Hash unknown: **must be recorded on first verified download** | Needs fairseq or a conversion; heavy on CPU; still 2019 training attacks | **no** |
+| WavLM-based / XLS-R + SLS or MoE heads (2023–2024 papers) | SSL front-end + newer pooling | 300M+ | ASVspoof 2019 LA (+ augmentation) | *reported* 1–3% EER on 2021 DF, some report ≤ 8% on In-the-Wild | *reported* only | not measured | as above | mixed; weights usually on Hugging Face | blocked | Same training-data limitation | **no** |
+| RawNet2 (ASVspoof 2021 DF baseline) | sinc conv + GRU | 25M params | 2019 LA train | *reported* ~22% EER on 2021 DF | poor | not measured | ~0.2 s | MIT | asvspoof.org (blocked) | weak | **no** |
+| Fine-tune AASIST on locally generated clones (train fold) | as AASIST | 298K | ASVspoof 2019 LA + YourTTS/FreeVC clones of train-fold speakers | none | would be measured on the unseen-generator final fold | direct | 0.33 s | MIT | local | Risks over-fitting to two generators; would make the held-out question "does it generalise to a third generator", which needs a third generator we do not have | possible, not done (model development is out of Phase 3 scope; the `train` partition is reserved for it) |
+
+Decision: keep AASIST as the baseline, add AASIST-L so the consensus machinery is exercised
+by two real models, and mark the SSL-based detector as the Phase 4 upgrade once its artifacts
+can be fetched and hashed. The interface is ready for it.
+
+## Alternatives considered in Phase 2
+
+| Option | Why not then |
 |---|---|
-| AASIST-L (same repo, 85K params) | Same training data. Measured latency was about the same (0.30 s vs 0.33 s per window), so the smaller model buys nothing. |
+| AASIST-L (same repo, 85K params) | Same training data. Measured latency was about the same (0.30 s vs 0.33 s per window), so the smaller model buys nothing on its own. (Phase 3 deploys it anyway as a second consensus input, explicitly non-independent.) |
 | RawNet2 / RawGAT-ST baselines | Same training data and weaker reported results than AASIST. |
 | wav2vec 2.0 XLS-R front-end + AASIST back-end (Tak et al., Odyssey 2022) and later SSL-based detectors | Reported to generalise much better to unseen attacks and ASVspoof 2021 DF. Costs: ~300M parameters (~1.2 GB), fairseq-era checkpoints hosted on Google Drive / Hugging Face (both blocked by this environment's network policy), and several seconds of CPU per clip. **The recommended Phase 3 upgrade**: the `AntiSpoofDetector` interface is already in place for it. |
 | Community "deepfake detector" fine-tunes on Hugging Face | Training data, licensing and evaluation are usually undocumented. Unreachable here anyway. |

@@ -135,3 +135,7 @@ input[type=file] { max-width: 100%; }
 .challenge-phrase { font-weight: 700; font-size: 1.05rem; }
 .invites ul { list-style: none; padding: 0; margin: 4px 0 0; }
 .invites li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
+
+.pending { border: 1px dashed var(--warn); border-radius: 10px; padding: 12px; margin: 12px 0; }
+.pending-row { padding: 8px 0; border-top: 1px solid var(--border); }
+.pending-row .row { margin-top: 6px; }

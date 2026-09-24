@@ -12,6 +12,7 @@ export default function Enroll() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [done, setDone] = useState(null)
+  const [password, setPassword] = useState('')
 
   useEffect(() => {
     api.get('/voiceprints/consent-phrase').then(setPhrase)
@@ -23,6 +24,7 @@ export default function Enroll() {
     const fd = new FormData()
     fd.append('audio', clip, 'enroll.wav')
     fd.append('consent', 'true')
+    if (user.enrolled) fd.append('password', password)
     try {
       setDone(await api.post('/voiceprints/enroll', fd))
       await refresh()
@@ -35,6 +37,8 @@ export default function Enroll() {
 
   if (!user.family_id)
     return <div className="card narrow"><p>Create or join a family first. <Link to="/">Go home</Link></p></div>
+  if (user.member_status !== 'active')
+    return <div className="card narrow"><p>Your family owner needs to approve you before you can record a voiceprint. <Link to="/">Go home</Link></p></div>
 
   if (done)
     return (
@@ -73,8 +77,14 @@ export default function Enroll() {
         onRecorded={(wav) => setClip(wav)}
       />
 
+      {user.enrolled && (
+        <label>
+          Your password (required to replace your voiceprint)
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+        </label>
+      )}
       {error && <p className="error">{error}</p>}
-      <button className="primary big" disabled={!clip || !consent || busy} onClick={submit}>
+      <button className="primary big" disabled={!clip || !consent || busy || (user.enrolled && !password)} onClick={submit}>
         {busy ? 'Creating voiceprint…' : 'Save voiceprint'}
       </button>
       {user.enrolled && <DeleteVoiceprint onDeleted={refresh} />}

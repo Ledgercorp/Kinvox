@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Uuid
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -19,11 +19,21 @@ class Family(Base):
     owner_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id", use_alter=True, name="fk_families_owner_id"))
     pin_hash: Mapped[str | None] = mapped_column(String(128))
     pin_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pin_version: Mapped[int] = mapped_column(Integer, default=0)  # bumps on change; resets lockout state
+    pin_failed_attempts: Mapped[int] = mapped_column(Integer, default=0)  # family-wide counter (any checker)
+    pin_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     members: Mapped[list["User"]] = relationship(
         back_populates="family", foreign_keys="User.family_id", order_by="User.created_at"
     )
+
+
+# Family membership states. Only "active" members are trusted identities: they can be
+# checked, can check others, and can enrol a voiceprint.
+MEMBER_PENDING = "pending"  # joined via a link; not yet approved by the owner
+MEMBER_ACTIVE = "active"
+MEMBER_REJECTED = "rejected"
 
 
 class User(Base):
@@ -34,6 +44,12 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(80))
     password_hash: Mapped[str] = mapped_column(String(128))
     family_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("families.id"), index=True)
+    member_status: Mapped[str] = mapped_column(String(16), default=MEMBER_ACTIVE)
+    approved_by_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name="fk_users_approved_by"))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    joined_via_invite_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("invites.id", use_alter=True, name="fk_users_joined_via_invite")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     # Simple PIN brute-force guard, per user doing the checking.
@@ -41,7 +57,9 @@ class User(Base):
     pin_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     family: Mapped[Family | None] = relationship(back_populates="members", foreign_keys=[family_id])
-    voiceprint: Mapped["Voiceprint | None"] = relationship(back_populates="user", uselist=False)
+    voiceprint: Mapped["Voiceprint | None"] = relationship(back_populates="user", uselist=False, foreign_keys="Voiceprint.user_id")
+    approved_by: Mapped["User | None"] = relationship(remote_side="User.id", foreign_keys=[approved_by_id])
+    joined_via_invite: Mapped["Invite | None"] = relationship(foreign_keys=[joined_via_invite_id])
 
 
 class Voiceprint(Base):
@@ -57,33 +75,43 @@ class Voiceprint(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), unique=True)
-    embedding: Mapped[bytes | None] = mapped_column(LargeBinary)  # float32, L2-normalised
+    embedding: Mapped[bytes | None] = mapped_column(LargeBinary)  # float32, L2-normalised (AES-GCM when a key is set)
     embedding_narrowband: Mapped[bytes | None] = mapped_column(LargeBinary)
+    embedding_key_id: Mapped[str | None] = mapped_column(String(32))  # which KINVOX_EMBEDDING_KEYS entry; None = plaintext
     enroll_channel: Mapped[str | None] = mapped_column(String(16))
     enroll_evidence: Mapped[dict | None] = mapped_column(JSON)
+    # Ownership: only the user themselves, while an active member, may create or replace it.
+    enrolled_by_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id", name="fk_voiceprints_enrolled_by"))
+    version: Mapped[int] = mapped_column(Integer, default=1)  # bumps on every re-enrollment
     model: Mapped[str] = mapped_column(String(64))
     speech_seconds: Mapped[float] = mapped_column(Float)
     consent_phrase: Mapped[str] = mapped_column(String(500))
     consented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
-    user: Mapped[User] = relationship(back_populates="voiceprint")
+    user: Mapped[User] = relationship(back_populates="voiceprint", foreign_keys=[user_id])
 
 
 class Invite(Base):
+    """Invite links. A link only lets someone *apply*: the account it creates is a
+    pending member until the owner approves it. `intended_name` (per-person invite)
+    records who the link was meant for, so the approver can see a mismatch."""
+
     __tablename__ = "invites"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     family_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("families.id"))
     created_by_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
+    intended_name: Mapped[str | None] = mapped_column(String(80))
+    max_uses: Mapped[int | None] = mapped_column(Integer)  # None = unlimited until expiry
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     uses: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     family: Mapped[Family] = relationship()
-    created_by: Mapped[User] = relationship()
+    created_by: Mapped[User] = relationship(foreign_keys=[created_by_id])
 
 
 class VerificationLog(Base):
@@ -104,3 +132,41 @@ class VerificationLog(Base):
     channel: Mapped[str | None] = mapped_column(String(16))
     evidence: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Challenge(Base):
+    """A one-time phrase issued for challenge-response. The phrase itself is kept for
+    audit (it is not a secret once spoken); the audio is never stored."""
+
+    __tablename__ = "challenges"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    issued_to_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True)
+    claimed_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    phrase: Mapped[str] = mapped_column(String(80))
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Filled when used.
+    recognized_text: Mapped[str | None] = mapped_column(String(500))
+    match_score: Mapped[float | None] = mapped_column(Float)
+    passed: Mapped[bool | None] = mapped_column(Boolean)
+    status: Mapped[str | None] = mapped_column(String(32))
+    asr_model: Mapped[str | None] = mapped_column(String(64))
+    asr_hash: Mapped[str | None] = mapped_column(String(64))
+    verification_log_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("verification_logs.id"))
+
+
+class AuditEvent(Base):
+    """Security-relevant events. Never contains secrets, PINs, audio or embeddings."""
+
+    __tablename__ = "audit_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    family_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("families.id"), index=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    event: Mapped[str] = mapped_column(String(48), index=True)
+    detail: Mapped[dict | None] = mapped_column(JSON)
+    ip: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

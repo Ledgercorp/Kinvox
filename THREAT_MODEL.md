@@ -8,10 +8,13 @@ shared family PIN. Live call interception is out of scope.
 **Assets.** Family members' money and trust. Voiceprints (biometric templates). The family PIN.
 Account credentials. Membership of the family group.
 
-**Signals Kinvox has.** (1) Speaker similarity (Resemblyzer GE2E). (2) A synthetic-speech score
-(AASIST, ASVspoof 2019 LA). (3) Audio quality and channel measurements. (4) The family PIN, an
-independent channel. (5) A spoken challenge phrase that the *person* checks; the app does not
-verify it.
+**Signals Kinvox has (Phase 3).** (1) Speaker similarity (Resemblyzer GE2E). (2) Two
+synthetic-speech detectors (AASIST and AASIST-L, both ASVspoof 2019 LA) combined by a
+consensus rule. (3) Audio quality and channel measurements. (4) Challenge-response: a
+server-issued one-time phrase, transcribed locally (Whisper tiny.en) and matched. (5) A
+replay signal that is always `REPLAY_UNKNOWN` today. (6) The family PIN or passphrase, an
+independent channel. (7) Owner approval of every new member before they become a trusted
+identity.
 
 **Bottom line.** Kinvox can often tell that a caller is *not* the claimed person. It cannot yet
 establish that a caller *is* the claimed person with any measured resistance to AI clones.
@@ -51,10 +54,12 @@ unmeasured or measured on too little data. **Cannot** = no mechanism or known fa
 
 Examples: a voicemail, a social-media video, or a recording of an earlier call played back.
 
-- **Detects.** Nothing automatically. No replay detector is deployed. The evidence always
-  records `replay: {assessed: false}`.
-- **May detect.** The spoken challenge phrase. A prerecorded clip cannot say freshly chosen
-  words, and the person on the phone judges whether they were said.
+- **Detects.** Nothing acoustically. No replay detector is deployed; every check records
+  `REPLAY_UNKNOWN`, which the policy never treats as clear (docs/REPLAY.md).
+- **May detect.** Challenge-response: a prerecorded clip cannot contain a phrase the server
+  chose seconds ago. Kinvox now transcribes the recording and checks the words itself. A
+  static replay therefore fails the challenge. Measured only with synthetic voices (no human
+  challenge recordings yet); R10/R11 of the security bar are unmet.
 - **Cannot.** A replayed genuine recording will match the voiceprint. The AASIST model was
   trained on logical-access (synthetic) attacks, not replay.
 - **Mitigations.** Challenge phrase in the check-a-call screen. PIN. The "likely authentic"
@@ -86,7 +91,10 @@ Examples: a voicemail, a social-media video, or a recording of an earlier call p
 
 ### 6. High-quality clone (modern zero-shot TTS/VC from a few seconds of the person's voice)
 
-- **Detects.** Nothing measured. No modern clones were available for evaluation.
+- **Detects.** Partially, and not enough. Phase 3 generated clones of the evaluation speakers
+  with two 2022 open-source systems (YourTTS, FreeVC). Numbers are in docs/EVALUATION.md; in
+  short, most clones pass the speaker check and a large share clear both spoof detectors.
+  Nothing from 2024+ zero-shot systems or commercial services could be tested.
 - **May detect.** Possibly some, if artefacts resemble ASVspoof 2019 attacks. Published work
   suggests detectors trained on ASVspoof 2019 generalise poorly to real-world deepfakes.
 - **Cannot.** Be relied on. **This is the core open risk**: a good clone will match the
@@ -97,6 +105,29 @@ Examples: a voicemail, a social-media video, or a recording of an earlier call p
 - **Remaining risk.** **High.** Phase 3: SSL-based detector, a realistic clone test set,
   recalibration.
 
+### 6b. Real-time clone through the challenge (the hardest case)
+
+The attacker hears the challenge phrase, types or speaks it into a real-time cloning system,
+and the clone says it in the victim's voice within a few seconds. YourTTS synthesised a 5.6 s
+clone utterance in 1.0 s on this machine's CPU, so the timing is realistic today.
+
+Which signals could catch it:
+
+| Signal | Against a real-time clone |
+|---|---|
+| Speaker verification | Passes: the clone is built to match. Measured: most YourTTS/FreeVC clones pass (EVALUATION.md). |
+| Spoof detectors | The only acoustic signal that can catch it. Measured partial detection with 2022 generators; unknown for current ones. |
+| Replay detector | Irrelevant: nothing is replayed. |
+| Challenge-response | **Defeated** if the clone speaks the phrase intelligibly. Measured: a share of YourTTS/FreeVC clones passed the ASR check (row Cq in EVALUATION.md). |
+| Latency / timing | Plausible signal: a real-time pipeline adds seconds between the request and the response. Not implemented; would need timestamps from the call itself, which a manual clip upload does not have. Listed for the live-call phase. |
+| Channel characteristics | Synthesis output is full-band and clean; through a phone line that difference mostly disappears. Bandwidth routing helps only when a "phone" caller arrives suspiciously full-band. Unmeasured. |
+| Behavioural signals | Hesitation, odd pauses, refusal to engage in back-and-forth. Only the human on the call can judge these today; the UI tells them to. |
+| Family PIN | Holds, unless the PIN itself has leaked. |
+
+Conclusion: challenge-response raises the cost (the attacker needs a real-time system and
+must produce the phrase without hesitation) but does not defeat this attack, and Kinvox does
+not claim it does. The PIN and calling back on a known number remain the controls that work.
+
 ### 7. Stolen enrollment audio / voiceprint
 
 - **Enrollment audio.** Kinvox does not store the recording, only embeddings. But anyone who
@@ -105,13 +136,17 @@ Examples: a voicemail, a social-media video, or a recording of an earlier call p
 - **Voiceprint theft (DB compromise).** Embeddings can't be replayed as audio directly, but a
   stolen template lets an attacker tune a clone offline against the same public model until
   it matches.
-- **Enrolling someone else's voice.** Anyone with a live invite link can join, name
-  themselves "Grandson" and enroll their own voice. Kinvox would then "match" that attacker.
-  Mitigations: members list visible to all, the owner can remove members (their voiceprint is
-  deleted and their invite links revoked), invites are revocable and expire in 7 days, and
-  enrollment audio that scores as synthetic is rejected.
-- **Remaining risk.** Moderate. Account-to-person binding relies on family members noticing
-  who joined. There is no verified identity.
+- **Enrolling someone else's voice (fixed in Phase 3).** A link now only lets someone
+  *apply*: the account is a pending member with no rights until the owner approves it by
+  typing the applicant's name. Per-person invites record who the link was for and are
+  single-use; a name that differs from the invite needs an explicit override. Pending members
+  cannot enrol, check, invite or use the PIN. Voiceprints are keyed to the authenticated
+  account (nobody can enrol "as" someone else), replacing one needs the account password, and
+  every enrollment, approval, rejection and removal is audited.
+- **Voiceprints at rest** are AES-256-GCM encrypted with a key outside the database
+  (docs/PRIVACY.md).
+- **Remaining risk.** Low to moderate. The owner can still approve a stranger if socially
+  engineered; there is no identity verification beyond the owner's judgement.
 
 ### 8. Compromised family PIN
 

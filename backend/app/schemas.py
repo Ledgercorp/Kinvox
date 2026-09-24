@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class SignupIn(BaseModel):
@@ -22,6 +22,7 @@ class UserOut(BaseModel):
     email: str
     display_name: str
     family_id: uuid.UUID | None
+    member_status: str
     enrolled: bool
 
     @classmethod
@@ -31,6 +32,7 @@ class UserOut(BaseModel):
             email=user.email,
             display_name=user.display_name,
             family_id=user.family_id,
+            member_status=user.member_status,
             enrolled=user.voiceprint is not None,
         )
 
@@ -48,8 +50,14 @@ class MemberOut(BaseModel):
     id: uuid.UUID
     display_name: str
     is_owner: bool
+    status: str
     enrolled: bool
     enrolled_at: datetime | None
+    voiceprint_version: int | None
+    joined_at: datetime
+    invited_by: str | None
+    invite_intended_name: str | None
+    approved_by: str | None
 
 
 class FamilyOut(BaseModel):
@@ -58,11 +66,32 @@ class FamilyOut(BaseModel):
     has_pin: bool
     pin_updated_at: datetime | None
     is_owner: bool
+    my_status: str
     members: list[MemberOut]
+    pending: list[MemberOut]
+
+
+class ApproveIn(BaseModel):
+    confirm_name: str = Field(min_length=1, max_length=80)
+    accept_name_mismatch: bool = False
 
 
 class PinIn(BaseModel):
-    pin: str = Field(pattern=r"^\d{4,8}$")
+    # 6-8 digits, or a passphrase of at least two words (letters and spaces, 8-48 chars).
+    pin: str = Field(min_length=6, max_length=48)
+
+    @field_validator("pin")
+    @classmethod
+    def _shape(cls, v: str) -> str:
+        v = v.strip()
+        if v.isdigit():
+            if not 6 <= len(v) <= 8:
+                raise ValueError("A digit PIN must be 6 to 8 digits.")
+            return v
+        words = v.split()
+        if not (8 <= len(v) <= 48 and len(words) >= 2 and all(w.isalpha() for w in words)):
+            raise ValueError("A passphrase must be 2 or more words, letters only, 8 to 48 characters.")
+        return v
 
 
 class PinCheckOut(BaseModel):
@@ -70,15 +99,23 @@ class PinCheckOut(BaseModel):
     attempts_remaining: int
 
 
+class InviteCreateIn(BaseModel):
+    intended_name: str | None = Field(default=None, max_length=80)  # per-person invite
+    max_uses: int | None = Field(default=None, ge=1, le=50)
+
+
 class InviteOut(BaseModel):
     token: str
     url: str
     expires_at: datetime
+    intended_name: str | None
+    max_uses: int | None
 
 
 class InvitePreviewOut(BaseModel):
     family_name: str
     invited_by: str
+    intended_name: str | None
     member_count: int
 
 
@@ -95,6 +132,8 @@ class InviteListItem(BaseModel):
     created_by: str
     uses: int
     expires_at: datetime
+    intended_name: str | None
+    max_uses: int | None
 
 
 class ConsentPhraseOut(BaseModel):
@@ -115,3 +154,10 @@ class VerifyOut(BaseModel):
     # Full engine evidence (scores, thresholds, quality, models). For the
     # "technical details" view and debugging, not the primary answer.
     details: dict
+
+
+class ChallengeOut(BaseModel):
+    challenge_id: uuid.UUID
+    phrase: str
+    expires_at: datetime
+    ttl_seconds: int

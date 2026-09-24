@@ -16,6 +16,7 @@ export default function Verify() {
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [challenge, setChallenge] = useState(null)
 
   useEffect(() => {
     api.get('/families/me').then(setFamily).catch((e) => setError(e.message))
@@ -44,8 +45,10 @@ export default function Verify() {
     const fd = new FormData()
     fd.append('claimed_user_id', claimed)
     fd.append('audio', clip.wav, 'clip.wav')
+    if (challenge) fd.append('challenge_id', challenge.challenge_id)
     try {
       setResult(await api.post('/verify', fd))
+      setChallenge(null)
     } catch (e) {
       setError(e.message)
     } finally {
@@ -80,7 +83,7 @@ export default function Verify() {
             </div>
             {mode === 'record' ? (
               <>
-                <Challenge />
+                <Challenge claimed={claimed} challenge={challenge} onChallenge={setChallenge} />
                 <p className="small muted">Put the call on speaker and record at least 5 seconds of them talking.</p>
                 <Recorder minSeconds={5} maxSeconds={60} onRecorded={(wav, seconds) => setClip({ wav, seconds })} />
               </>
@@ -149,29 +152,44 @@ function PinFallback({ hasPin, name }) {
   )
 }
 
-const WORDS = ['orange', 'river', 'pancake', 'violin', 'tiger', 'window', 'garden', 'rocket', 'pepper', 'marble',
-  'yellow', 'bridge', 'cactus', 'lantern', 'meadow', 'pencil', 'silver', 'turtle', 'blanket', 'canyon']
-
-function makeChallenge() {
-  const pick = () => WORDS[Math.floor(Math.random() * WORDS.length)]
-  let a = pick(), b = pick()
-  while (b === a) b = pick()
-  return `${a} ${b} ${10 + Math.floor(Math.random() * 90)}`
-}
-
-// Replay defence we can offer today: a phrase the caller couldn't have pre-recorded.
-// The person checking judges whether it was said; the app does not verify the words.
-function Challenge() {
-  const [phrase, setPhrase] = useState(makeChallenge)
+// A fresh phrase from the server for each check. The recording is transcribed and compared to it: a
+// prerecorded clip cannot contain words chosen seconds ago. A real-time voice clone can, so this is one
+// signal among several, not proof.
+function Challenge({ claimed, challenge, onChallenge }) {
+  const [error, setError] = useState(null)
+  const [left, setLeft] = useState(0)
+  useEffect(() => {
+    if (!challenge) return
+    const tick = () => setLeft(Math.max(0, Math.round((new Date(challenge.expires_at) - Date.now()) / 1000)))
+    tick()
+    const t = setInterval(tick, 1000)
+    return () => clearInterval(t)
+  }, [challenge])
+  async function fresh() {
+    setError(null)
+    try {
+      onChallenge(await api.post(`/challenges?claimed_user_id=${claimed}`))
+    } catch (e) {
+      setError(e.message)
+    }
+  }
   return (
     <div className="challenge">
-      <p className="small">
-        <strong>Ask them to repeat:</strong> <span className="challenge-phrase">"{phrase}"</span>{' '}
-        <button className="link small" onClick={() => setPhrase(makeChallenge())}>new phrase</button>
-      </p>
-      <p className="small muted">
-        A pre-recorded message can't say words you just made up. If they dodge it or pause oddly, be suspicious.
-      </p>
+      {challenge && left > 0 ? (
+        <>
+          <p className="small">
+            <strong>Ask them to say:</strong> <span className="challenge-phrase">"{challenge.phrase}"</span>{' '}
+            <button className="link small" onClick={fresh}>new phrase</button>
+          </p>
+          <p className="small muted">Expires in {left}s. Record them saying it, then check. We listen for the phrase.</p>
+        </>
+      ) : (
+        <>
+          <p className="small">{challenge ? 'That phrase expired. ' : ''}Get a phrase for the caller to repeat. A pre-recorded message can't say words you just made up.</p>
+          <button onClick={fresh}>Get a phrase</button>
+        </>
+      )}
+      {error && <p className="error small">{error}</p>}
     </div>
   )
 }

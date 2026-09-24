@@ -12,7 +12,7 @@ os.environ["KINVOX_DATABASE_URL"] = os.environ.get(
     "KINVOX_TEST_DATABASE_URL", f"sqlite:///{tempfile.gettempdir()}/kinvox_test.db"
 )
 os.environ.setdefault("KINVOX_EMBEDDER", "fake")
-os.environ.setdefault("KINVOX_ANTISPOOF", "fake")
+os.environ.setdefault("KINVOX_ANTISPOOF", "fake:aasist,fake:aasist-l")
 os.environ["KINVOX_AUTO_MIGRATE"] = "false"
 os.environ["KINVOX_RATE_LIMIT_ENABLED"] = "false"
 os.environ["KINVOX_CALIBRATION_PATH"] = str(Path(__file__).with_name("calibration_test.json"))
@@ -44,11 +44,12 @@ def client():
 
 @pytest.fixture
 def spoof():
-    """Set the fake detector's spoof probability for subsequent checks."""
-    det = get_engine().detector
+    """Set every fake detector's spoof probability for subsequent checks."""
+    dets = get_engine().detectors
 
     def setter(p: float):
-        det.fn = lambda wav: p
+        for d in dets:
+            d.fn = lambda wav, p=p: p
 
     return setter
 

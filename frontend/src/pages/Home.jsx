@@ -16,6 +16,7 @@ export default function Home() {
   if (!user.family_id) return <CreateFamily onCreated={refresh} />
   if (error) return <p className="error">{error}</p>
   if (!family) return <p className="muted">Loading…</p>
+  if (family.my_status !== 'active') return <Waiting family={family} status={family.my_status} onRefresh={() => { refresh(); load() }} />
 
   const me = family.members.find((m) => m.id === user.id)
   return (
@@ -33,6 +34,10 @@ export default function Home() {
           <h2>{family.name}</h2>
           <InviteButton familyName={family.name} />
         </div>
+        {family.pending.length > 0 && family.is_owner && <PendingList pending={family.pending} onChange={load} />}
+        {family.pending.length > 0 && !family.is_owner && (
+          <p className="small muted">{family.pending.length} request{family.pending.length > 1 ? 's' : ''} waiting for the owner's approval.</p>
+        )}
         <ul className="members">
           {family.members.map((m) => (
             <li key={m.id}>
@@ -65,6 +70,66 @@ export default function Home() {
           <Link to="/enroll">Re-record my voiceprint</Link>
         </p>
       )}
+    </div>
+  )
+}
+
+function Waiting({ family, status, onRefresh }) {
+  return (
+    <div className="card narrow center">
+      <div className="big-emoji">{status === 'pending' ? '⏳' : '🚫'}</div>
+      <h2>{status === 'pending' ? `Waiting for ${family.name}'s owner` : 'Not a member'}</h2>
+      <p className="muted">
+        {status === 'pending'
+          ? "The family owner has to confirm who you are before you can record a voiceprint or check calls. Ask them to open Kinvox and approve you."
+          : 'Your request to join was declined.'}
+      </p>
+      {status === 'pending' && <button className="primary" onClick={onRefresh}>Check again</button>}
+    </div>
+  )
+}
+
+// The owner confirms who each applicant is by typing their name. A leaked link only gets someone this far.
+function PendingList({ pending, onChange }) {
+  const [typed, setTyped] = useState({})
+  const [msg, setMsg] = useState({})
+  async function approve(p, override = false) {
+    try {
+      await api.post(`/families/me/members/${p.id}/approve`, { confirm_name: typed[p.id] || '', accept_name_mismatch: override })
+      onChange()
+    } catch (e) {
+      if (e.status === 409 && !override && confirm(`${e.message}\n\nApprove anyway?`)) return approve(p, true)
+      setMsg({ ...msg, [p.id]: e.message })
+    }
+  }
+  async function reject(p) {
+    if (!confirm(`Decline ${p.display_name}? They will be removed from the family.`)) return
+    await api.post(`/families/me/members/${p.id}/reject`)
+    onChange()
+  }
+  return (
+    <div className="pending">
+      <h3>Waiting for your approval</h3>
+      <p className="small muted">Only approve people you know. Check with them in person or on a number you trust if you are not sure who this is.</p>
+      {pending.map((p) => (
+        <div key={p.id} className="pending-row">
+          <div>
+            <strong>{p.display_name}</strong>
+            <span className="small muted"> · joined {new Date(p.joined_at).toLocaleDateString()} via {p.invited_by}'s link
+              {p.invite_intended_name ? ` meant for ${p.invite_intended_name}` : ''}</span>
+            {p.invite_intended_name && p.invite_intended_name.toLowerCase() !== p.display_name.toLowerCase() && (
+              <span className="pill warn">name differs from invite</span>
+            )}
+          </div>
+          <div className="row">
+            <input placeholder={`Type "${p.display_name}" to confirm`} value={typed[p.id] || ''}
+              onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })} />
+            <button className="primary" onClick={() => approve(p)}>Approve</button>
+            <button className="link danger" onClick={() => reject(p)}>Decline</button>
+          </div>
+          {msg[p.id] && <p className="error small">{msg[p.id]}</p>}
+        </div>
+      ))}
     </div>
   )
 }
@@ -121,7 +186,7 @@ function ActiveInvites({ isOwner, me }) {
         {invites.map((i) => (
           <li key={i.token} className="small">
             <span className="grow">
-              by {i.created_by}, used {i.uses}×, expires {new Date(i.expires_at).toLocaleDateString()}
+              by {i.created_by}{i.intended_name ? ` for ${i.intended_name}` : ''}, used {i.uses}{i.max_uses ? `/${i.max_uses}` : '×'}, expires {new Date(i.expires_at).toLocaleDateString()}
             </span>
             {(isOwner || i.created_by === me) && (
               <button className="link danger small" onClick={() => api.del(`/invites/${i.token}`).then(load)}>Revoke</button>
@@ -136,11 +201,12 @@ function ActiveInvites({ isOwner, me }) {
 function InviteButton({ familyName }) {
   const [status, setStatus] = useState(null)
   const [link, setLink] = useState(null)
+  const [who, setWho] = useState('')
 
   async function invite() {
     setStatus(null)
     try {
-      const inv = await api.post('/invites')
+      const inv = await api.post('/invites', who.trim() ? { intended_name: who.trim() } : {})
       setLink(inv.url)
       window.dispatchEvent(new Event('kinvox:invite-created'))
       const text = `Join ${familyName} on Kinvox so we can tell real calls from AI voice clones:`
@@ -157,7 +223,10 @@ function InviteButton({ familyName }) {
 
   return (
     <div className="invite">
-      <button className="primary" onClick={invite}>+ Invite family</button>
+      <div className="row">
+        <input placeholder="Who is this for? (optional)" value={who} onChange={(e) => setWho(e.target.value)} maxLength={80} />
+        <button className="primary" onClick={invite}>+ Invite</button>
+      </div>
       {link && (
         <div className="invite-link">
           <input readOnly value={link} onFocus={(e) => e.target.select()} />
@@ -176,7 +245,7 @@ function PinCard({ family, onChange }) {
     try {
       await api.put('/families/me/pin', { pin })
       setPin('')
-      setMsg('PIN saved. Tell your family in person, never by text or email.')
+      setMsg('Saved. Tell your family in person, never by text or email. Anyone who had the old one is locked out.')
       onChange()
     } catch (err) {
       setMsg(err.message)
@@ -186,14 +255,13 @@ function PinCard({ family, onChange }) {
     <div className="card">
       <h3>Family PIN {family.has_pin ? <span className="pill ok">Set</span> : <span className="pill warn">Not set</span>}</h3>
       <p className="muted small">
-        A shared secret number, separate from the voice check. It still works against a perfect AI clone, so use
-        it whenever a call involves money or secrecy. If a "family member" can't give the PIN, hang up and call them
-        back on their known number.
+        A shared secret, separate from the voice check. It still works against a perfect AI clone, so use it whenever
+        a call involves money or secrecy. If a "family member" can't give it, hang up and call them back on their
+        known number. Use 6–8 digits, or a short phrase like "purple kettle friday" (easier to remember, harder to guess).
       </p>
       {family.is_owner ? (
         <form onSubmit={save} className="row">
-          <input inputMode="numeric" pattern="\d{4,8}" placeholder="4-8 digits" value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} maxLength={8} required />
+          <input placeholder="6-8 digits or a few words" value={pin} onChange={(e) => setPin(e.target.value)} maxLength={48} required />
           <button>{family.has_pin ? 'Change PIN' : 'Set PIN'}</button>
         </form>
       ) : (

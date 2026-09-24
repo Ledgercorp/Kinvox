@@ -4,6 +4,11 @@
 // One primary explanation for "could not verify", most important first. Full reasons are in the details.
 const HINTS = [
   ['spoof_check_unavailable', () => 'Our AI-voice check is unavailable right now.'],
+  ['replay_suspected', (n) => `This may be a recording of ${n} being played back, not ${n} speaking live.`],
+  ['challenge_failed', () => "The caller didn't say the phrase you asked for."],
+  ['challenge_asr_failed', () => "We couldn't make out the words clearly enough to check the phrase."],
+  ['challenge_expired', () => 'The phrase expired. Ask for a new one and record again.'],
+  ['challenge_already_used', () => 'That phrase was already used. Ask for a new one.'],
   ['voiceprint_missing_for_channel', (n) => `${n} needs to re-record their voiceprint before phone-quality clips can be checked.`],
   ['voiceprint_model_outdated', (n) => `${n} needs to re-record their voiceprint (our voice model was updated).`],
   ['voice_does_not_appear_to_match', (n) => `The voice doesn't seem to match ${n}, but the recording is too noisy to be sure.`],
@@ -64,7 +69,9 @@ const OUTCOMES = {
 export default function Result({ result }) {
   const o = OUTCOMES[result.outcome] ?? OUTCOMES.could_not_verify
   const name = result.claimed_display_name
-  const hints = result.outcome === 'could_not_verify' ? explain(result.reasons, name) : []
+  const hints = result.outcome === 'could_not_verify'
+    ? explain([...(result.details?.blocking_reasons || []), ...result.reasons], name)
+    : []
   return (
     <div className={`card result ${o.tone}`}>
       <div className="result-head">
@@ -84,23 +91,32 @@ const fmt = (x, d = 2) => (x === null || x === undefined ? '–' : Number(x).toF
 
 function TechnicalDetails({ result }) {
   const d = result.details
-  const sp = d.speaker
-  const sf = d.spoof
   const q = d.audio_quality
+  const spoofRows = d.spoof_detector_results || []
+  const cons = d.spoof_consensus || {}
   return (
     <details className="tech">
       <summary>Technical details</summary>
       <table>
         <tbody>
           <tr><th>Decision</th><td>{d.decision} (confidence: {d.authentication_confidence})</td></tr>
+          <tr><th>Blocking</th><td>{(d.blocking_reasons || []).join(', ') || '–'}</td></tr>
           <tr><th>Reasons</th><td>{d.decision_reasons.join(', ')}</td></tr>
-          <tr><th>Speaker similarity</th><td>{fmt(sp.similarity, 3)} (match ≥ {fmt(sp.accept_threshold, 3)}, mismatch &lt; {fmt(sp.reject_threshold, 3)}; {sp.comparison || 'not compared'})</td></tr>
-          <tr><th>Synthetic-speech score</th><td>{sf.available ? `${fmt(sf.probability, 4)} (clear < ${fmt(sf.clear_threshold, 4)}, flag ≥ ${fmt(sf.flag_threshold, 4)}; ${sf.windows} window${sf.windows === 1 ? '' : 's'}${sf.flag_reliable_on_channel === false ? '; not trusted on this channel' : ''}${sf.clone_resistance_validated === false ? '; clone resistance not validated' : ''})` : `unavailable${sf.detail ? `: ${sf.detail}` : ''}`}</td></tr>
-          <tr><th>Channel</th><td>{d.channel_classification}</td></tr>
+          <tr><th>Speaker similarity</th><td>{fmt(d.speaker_similarity, 3)} (match ≥ {fmt(d.speaker_threshold?.accept, 3)}, mismatch &lt; {fmt(d.speaker_threshold?.reject, 3)}; {d.speaker?.detail?.comparison || 'not compared'})</td></tr>
+          {spoofRows.map((r) => (
+            <tr key={r.model_name}><th>AI-voice: {r.model_name.split('@')[0]}</th><td>
+              {r.status === 'ok'
+                ? `${fmt(r.score, 4)} (clear < ${fmt(r.threshold?.clear, 4)}, flag ≥ ${fmt(r.threshold?.flag, 4)}; ${r.detail?.windows ?? '?'} window${r.detail?.windows === 1 ? '' : 's'})`
+                : `${r.status}${r.failure_reason ? `: ${r.failure_reason}` : ''}`}
+            </td></tr>
+          ))}
+          <tr><th>AI-voice consensus</th><td>{cons.status}{cons.flagged_by?.length ? ` (flagged by ${cons.flagged_by.map((n) => n.split('@')[0]).join(', ')})` : ''}{cons.clone_resistance_validated === false ? '; clone resistance not validated' : ''}</td></tr>
+          <tr><th>Replay</th><td>{d.replay_status}{d.replay_score != null ? ` (${fmt(d.replay_score, 3)})` : ''}</td></tr>
+          <tr><th>Challenge</th><td>{d.challenge_status}{d.challenge_match != null ? ` (match ${fmt(d.challenge_match, 2)})` : ''}{d.challenge?.detail?.recognized_text ? `; heard: "${d.challenge.detail.recognized_text}"` : ''}</td></tr>
+          <tr><th>Channel</th><td>{d.channel_classification}{d.channel_profile && d.channel_profile !== d.channel_classification ? ` (profile ${d.channel_profile})` : ''}</td></tr>
           <tr><th>Audio</th><td>{fmt(q.speech_s, 1)}s speech, SNR ≈ {fmt(q.snr_db, 0)} dB, quality {q.level}{q.issues.length ? ` (${q.issues.join(', ')})` : ''}</td></tr>
-          <tr><th>Replay</th><td>not assessed</td></tr>
-          <tr><th>Models</th><td>{d.models.speaker}; {d.models.antispoof}; {d.models.engine}</td></tr>
-          <tr><th>Calibration</th><td>{d.calibration.version} ({d.calibration.status})</td></tr>
+          <tr><th>Models</th><td>{d.model_versions?.speaker}; {(d.model_versions?.spoof || []).join(', ')}; replay {d.model_versions?.replay}; asr {d.model_versions?.asr || '–'}; {d.engine}</td></tr>
+          <tr><th>Calibration</th><td>{d.calibration.version} ({d.calibration.status}{d.calibration.frozen ? ', frozen' : ''})</td></tr>
           <tr><th>Check ID</th><td>{result.check_id}</td></tr>
         </tbody>
       </table>

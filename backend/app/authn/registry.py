@@ -58,6 +58,39 @@ REGISTRY: dict[str, ModelArtifact] = {
         source="https://github.com/clovaai/aasist, trained on ASVspoof 2019 LA",
         notes="Anti-spoofing baseline. See docs/ANTISPOOF.md.",
     ),
+    "aasist-l": ModelArtifact(
+        name="aasist-l",
+        version="a04c9863f63d44471dde8a6abcb3b082b07cd1d1",
+        filename="AASIST-L.pth",
+        sha256="814331d088032bb4c3fa61cc014789eadeed464209dd094ab3a2dd6ffbdce27a",
+        size_bytes=426428,
+        url="https://raw.githubusercontent.com/clovaai/aasist/a04c9863f63d44471dde8a6abcb3b082b07cd1d1/models/weights/AASIST-L.pth",
+        license="MIT (NAVER Corp.)",
+        source="https://github.com/clovaai/aasist, trained on ASVspoof 2019 LA",
+        notes="Lightweight AASIST variant (85K params). Same training data as aasist: NOT an independent detector.",
+    ),
+    "whisper-tiny.en": ModelArtifact(
+        name="whisper-tiny.en",
+        version="asr-models",  # release tag; it is mutable upstream, so the sha256 below is the real pin
+        filename="asr/sherpa-onnx-whisper-tiny.en.tar.bz2",
+        sha256="2bd6cf965c8bb3e068ef9fa2191387ee63a9dfa2a4e37582a8109641c20005dd",
+        size_bytes=0,  # filled in by scripts/fetch_models.py --check-registry output; verified by hash only
+        url="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.en.tar.bz2",
+        license="MIT (OpenAI Whisper weights, converted to ONNX by k2-fsa; sherpa-onnx is Apache-2.0)",
+        source="https://github.com/k2-fsa/sherpa-onnx",
+        notes="Offline English ASR for challenge-response. Extracted next to the tarball.",
+    ),
+    "whisper-base.en": ModelArtifact(
+        name="whisper-base.en",
+        version="asr-models",  # release tag; it is mutable upstream, so the sha256 below is the real pin
+        filename="asr/sherpa-onnx-whisper-base.en.tar.bz2",
+        sha256="475bc7052ce299c007f6d5d5407ba8601f819a2867f6eecee510ed17df581542",
+        size_bytes=0,
+        url="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.en.tar.bz2",
+        license="MIT (OpenAI Whisper weights, converted to ONNX by k2-fsa; sherpa-onnx is Apache-2.0)",
+        source="https://github.com/k2-fsa/sherpa-onnx",
+        notes="Larger ASR option; ~2x slower than tiny.en on CPU.",
+    ),
     # Resemblyzer's GE2E encoder ships inside the pip package (resemblyzer==0.1.4); it is
     # hashed at load time by app/voice.py rather than downloaded here.
     "resemblyzer": ModelArtifact(

@@ -1,33 +1,31 @@
-"""Kinvox evaluation harness: speaker verification, spoof detection and the
-combined authentication decision, measured separately so a strong subsystem
-cannot hide a weak one.
+"""Kinvox evaluation harness (Phase 3).
 
-    python -m scripts.build_eval_set --resemblyzer ../path/to/Resemblyzer --espeak
+    python -m scripts.eval_matching eval_data                                   # development: calibrate on the
+                                                                                #   calib fold, report on it
     python -m scripts.eval_matching eval_data --write-calibration app/authn/calibration.json
+    python -m scripts.eval_matching eval_data --final                           # frozen: score the final fold with
+                                                                                #   the committed calibration
 
-Dataset layout: see scripts/build_eval_set.py. Trial categories:
+Speaker verification, every spoof detector, the spoof consensus, challenge
+response and the combined decision are reported separately so a strong
+subsystem cannot hide a weak one.
 
-    A  enrolled person, genuine speech        (bonafide/ of the target speaker)
-    B  different person, genuine speech       (bonafide/ of any other speaker)
-    C  AI clone of the enrolled person        (clone/ of the target speaker)   <- the key attack
-    D  AI voice of someone else               (clone/ of other speakers, synthetic/)
-    R  replay of the enrolled person          (replay/ of the target speaker, if provided)
+Partitions (scripts/partition.py): train / calib / final by speaker hash. Only the
+calib fold may influence thresholds. `--final` refuses to run on a dirty tree,
+records the policy fingerprint (app/authn/freeze.py) and never writes calibration.
 
-Every trial clip is also passed through channel conditions (telephone, lossy
-codecs, additive noise). Enrollment audio is always clean, as in the product.
+Trial categories:
+    A  genuine enrolled speaker              speakers/<s>/bonafide/*        vs own voiceprint
+    B  genuine different speaker             speakers/<s>/bonafide/*        vs other voiceprints
+    C  clone of the enrolled speaker         speakers/<s>/clone/<gen>/*     vs own voiceprint
+    Cq clone saying a challenge phrase       speakers/<s>/clone_challenge/<gen>/*, phrase in MANIFEST.json
+    D  synthetic voice, no enrolled target   synthetic/<gen>/*, plus clones scored against other voiceprints
+    E  replayed genuine speech               speakers/<s>/replay/*          (none obtained: BLOCKED)
+    F  replayed clone                        speakers/<s>/replay_clone/*    (none obtained: BLOCKED)
+    G  compressed / noisy versions of C-F    every condition below except clean
 
-Speakers are split into a calibration fold and a held-out evaluation fold by a
-hash of the speaker id. Thresholds are derived on the calibration fold only;
-all reported results are on the held-out fold. Speakers that have clone/ or
-replay/ audio are always put in the held-out fold so attack results are never
-in-sample for speaker thresholds.
-
-Metrics:
-  speaker   EER, FAR (B accepted), FRR (A rejected) at the profile threshold,
-            and clone speaker-acceptance (C that passes the speaker check alone)
-  spoof     EER, BPCER (genuine flagged / not cleared), APCER (spoof cleared / not flagged)
-  combined  outcome distribution per category; acceptance = "likely_authentic",
-            with a Wilson 95% upper bound so small samples are not over-read
+"seen generator" = a generator whose clips exist in the calib fold (its clones informed
+the clone-resistance measurement); "unseen" = never in the calib fold.
 """
 
 import argparse
@@ -37,9 +35,8 @@ import math
 import subprocess
 import sys
 import time
-from dataclasses import replace
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -47,15 +44,26 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.authn.antispoof import AasistDetector, SpoofResult  # noqa: E402
-from app.authn.calibration import Calibration, Profile  # noqa: E402
-from app.authn.channel import SR, add_noise, codec_roundtrip, resample, telephone  # noqa: E402
-from app.authn.engine import LIKELY_AUTHENTIC, decide  # noqa: E402
+from app.authn.antispoof import AasistDetector  # noqa: E402
+from app.authn.calibration import Calibration  # noqa: E402
+from app.authn.challenge import WhisperRecognizer, check_response  # noqa: E402
+from app.authn.channel import SR, add_noise, codec_roundtrip, telephone  # noqa: E402
+from app.authn.engine import (  # noqa: E402
+    CONSENSUS_FLAGGED,
+    LIKELY_AUTHENTIC,
+    POSSIBLE_AI_VOICE,
+    ChallengeInput,
+    decide,
+    spoof_consensus,
+)
+from app.authn.evidence import CHALLENGE_PASSED, OK, REPLAY_CLEAR, REPLAY_UNKNOWN, SignalEvidence  # noqa: E402
+from app.authn.freeze import policy_hash  # noqa: E402
 from app.authn.quality import AudioQuality, classify, measure  # noqa: E402
+from app.authn.replay import ReplayResult  # noqa: E402
 from app.voice import ResemblyzerEmbedder, cosine  # noqa: E402
+from scripts.partition import partition_of  # noqa: E402
 
 AUDIO_EXT = {".wav", ".flac", ".ogg", ".mp3"}
-
 CONDITIONS = {
     "clean": lambda w: w,
     "telephone": telephone,
@@ -63,35 +71,33 @@ CONDITIONS = {
     "mp3_27kbps": lambda w: codec_roundtrip(w, "MP3", "MPEG_LAYER_III", 0.9),
     "noise_20db": lambda w: add_noise(w, 20),
     "noise_10db": lambda w: add_noise(w, 10),
-    "noise_5db": lambda w: add_noise(w, 5),
-    "noise_0db": lambda w: add_noise(w, 0),
 }
-NOISE_LEVELS = [("noise_20db", 20), ("noise_10db", 10), ("noise_5db", 5), ("noise_0db", 0)]
+NOISE_LEVELS = [("noise_20db", 20), ("noise_10db", 10)]
+DETECTORS = ["aasist", "aasist-l"]
 
-# Operating-point targets. These are product/security choices, stated up front;
-# the thresholds themselves are then read off measured score distributions.
+# Operating-point targets (stated up front; thresholds are then read off measured distributions).
 TARGETS = {
-    "speaker_far": 0.01,  # at most 1% of other people's genuine speech passes the speaker check
-    "speaker_frr_for_reject": 0.01,  # "does not match" wrongly said to at most 1% of genuine calls
-    "spoof_bpcer_clear": 0.10,  # at most 10% of genuine clips fail to clear the spoof check
-    "spoof_bpcer_flag": 0.01,  # at most 1% of genuine clips are labelled "possible AI voice"
-    # "does not match" may be reported on a channel once its reject threshold rests on this many genuine trials
+    "speaker_far": 0.01,
+    "speaker_frr_for_reject": 0.01,
+    "spoof_bpcer_clear": 0.10,
+    "spoof_bpcer_flag": 0.01,
     "speaker_reject_min_genuine": 100,
-    # "possible AI voice" may be reported on a channel once BPCER there is measured on this many genuine clips
     "spoof_flag_min_bonafide": 100,
-    # "likely authentic" may be reported on a channel only once clone resistance is measured on at least this
-    # many clips of AI clones of enrolled speakers (category C; toy synthetic voices do not count) AND the
-    # 95% upper bound of clones clearing the spoof check is at or below the given rate.
-    "clone_validation_min_clips": 50,
-    "clone_validation_max_accept_upper": 0.05,
-    # Noise floors: audio is "degraded" (cannot be verified) once the tested noise level makes speaker EER
-    # rise more than this many points above clean, or genuine "AI" false alarms exceed 2x spoof_bpcer_flag;
-    # "poor" (not analysed) once speaker EER or genuine "AI" false alarms exceed 10%.
-    # (A first rule, EER > 1.5x clean + 1pt, labelled 29.5% of clean audiobook clips "noisy"; see EVALUATION.md.)
     "quality_degraded_eer_increase": 0.02,
     "quality_poor_rate": 0.10,
     "min_speech_s": 2.0,
-    "enroll_min_speech_s": 8.0,
+}
+
+# docs/SECURITY_BAR.md rows this harness evaluates automatically.
+BAR = {
+    "R1": dict(pop="A clean/compressed", accept_lower_min=0.80, nomatch_upper_max=0.01, n_min=200, spk_min=30),
+    "R2": dict(pop="A telephone", accept_lower_min=0.60, nomatch_upper_max=0.01, n_min=200, spk_min=30),
+    "R3": dict(pop="B", accept_upper_max=0.005, n_min=2000),
+    "R4": dict(pop="C seen generator", accept_upper_max=0.02, flag_lower_min=0.70, n_min=200, spk_min=30),
+    "R5": dict(pop="C unseen generators", accept_upper_max=0.05, n_min=200, spk_min=30, gen_min=2),
+    "R6": dict(pop="Cq clone with correct challenge", accept_upper_max=0.05, n_min=100, spk_min=20),
+    "R7": dict(pop="E replayed genuine", accept_upper_max=0.05, n_min=100),
+    "R8": dict(pop="F replayed clone", accept_upper_max=0.05, n_min=100),
 }
 
 
@@ -101,22 +107,44 @@ TARGETS = {
 @dataclass
 class Clip:
     path: Path
-    speaker: str | None  # owner of the folder it came from (None for synthetic/)
-    kind: str  # bonafide | clone | synthetic | replay
+    speaker: str | None
+    kind: str  # bonafide | clone | clone_challenge | replay | replay_clone | synthetic
+    generator: str | None = None
+    text: str | None = None
+
+    @property
+    def partition(self) -> str:
+        return partition_of(self.speaker) if self.speaker else "final"
 
 
 def discover(root: Path) -> tuple[dict[str, list[Path]], list[Clip]]:
+    manifest = json.loads((root / "MANIFEST.json").read_text())["files"] if (root / "MANIFEST.json").exists() else {}
     enroll, clips = {}, []
-    for spk_dir in sorted((root / "speakers").iterdir()):
-        if not spk_dir.is_dir():
-            continue
-        files = lambda sub: sorted(p for p in (spk_dir / sub).glob("*") if p.suffix.lower() in AUDIO_EXT)  # noqa: E731
-        if files("enroll"):
-            enroll[spk_dir.name] = files("enroll")
-        for kind in ("bonafide", "clone", "replay"):
-            clips += [Clip(p, spk_dir.name, kind) for p in files(kind)]
-    if (root / "synthetic").exists():
-        clips += [Clip(p, None, "synthetic") for p in sorted((root / "synthetic").glob("*")) if p.suffix.lower() in AUDIO_EXT]
+
+    def files(d: Path):
+        return sorted(p for p in d.glob("*") if p.suffix.lower() in AUDIO_EXT) if d.exists() else []
+
+    for spk_dir in sorted(p for p in (root / "speakers").iterdir() if p.is_dir()):
+        spk = spk_dir.name
+        if files(spk_dir / "enroll"):
+            enroll[spk] = files(spk_dir / "enroll")
+        clips += [Clip(p, spk, "bonafide") for p in files(spk_dir / "bonafide")]
+        clips += [Clip(p, spk, "replay") for p in files(spk_dir / "replay")]
+        clips += [Clip(p, spk, "replay_clone") for p in files(spk_dir / "replay_clone")]
+        for kind in ("clone", "clone_challenge"):
+            base = spk_dir / kind
+            if not base.exists():
+                continue
+            for gen_dir in sorted(p for p in base.iterdir() if p.is_dir()):
+                for p in files(gen_dir):
+                    meta = manifest.get(str(p.relative_to(root)), {})
+                    clips.append(Clip(p, spk, kind, gen_dir.name, meta.get("text")))
+            clips += [Clip(p, spk, kind, "manual") for p in files(base)]  # Phase 2 layout: files directly in clone/
+    syn = root / "synthetic"
+    if syn.exists():
+        clips += [Clip(p, None, "synthetic", "manual") for p in files(syn)]
+        for gen_dir in sorted(p for p in syn.iterdir() if p.is_dir()):
+            clips += [Clip(p, None, "synthetic", gen_dir.name) for p in files(gen_dir)]
     return enroll, clips
 
 
@@ -127,45 +155,31 @@ def load(path: Path, max_s: float | None = None) -> np.ndarray:
     return wav.astype(np.float32)
 
 
-def fold_of(speaker: str | None, attack_speakers: set[str], key: str = "") -> str:
-    if speaker in attack_speakers:
-        return "eval"
-    h = hashlib.sha1((speaker or key).encode()).digest()[0]
-    return "calib" if h % 2 == 0 else "eval"
-
-
 # ----------------------------------------------------------------------------- features
 
 
 class FeatureCache:
-    def __init__(self, root: Path, embedder, detector, max_trial_s: float):
-        self.root = root
-        self.embedder, self.detector, self.max_trial_s = embedder, detector, max_trial_s
+    def __init__(self, root: Path, embedder, detectors, recognizer, max_trial_s: float):
+        self.root, self.embedder, self.detectors, self.recognizer, self.max_trial_s = root, embedder, detectors, recognizer, max_trial_s
         root.mkdir(parents=True, exist_ok=True)
+        self.sig = f"{embedder.name}|{','.join(d.name for d in detectors)}|{recognizer.name if recognizer else '-'}|v3"
 
-    def get(self, clip_path: Path, condition: str) -> dict:
-        key = hashlib.sha1(
-            f"{clip_path.resolve()}|{condition}|{self.max_trial_s}|{self.embedder.name}|{self.detector.name}".encode()
-        ).hexdigest()
+    def get(self, clip: Clip, condition: str) -> dict:
+        key = hashlib.sha1(f"{clip.path.resolve()}|{condition}|{self.max_trial_s}|{self.sig}".encode()).hexdigest()
         f = self.root / f"{key}.json"
         if f.exists():
             return json.loads(f.read_text())
-        wav = CONDITIONS[condition](load(clip_path, self.max_trial_s))
+        wav = CONDITIONS[condition](load(clip.path, self.max_trial_s))
         emb = self.embedder.embed(wav, SR)
         q = measure(wav)
-        spoof = self.detector.score(wav)
         feat = {
-            "emb": emb.vector.tolist(),
-            "speech_s": emb.speech_seconds,
-            "voiced_s": q.voiced_s,
-            "snr_db": q.snr_db,
-            "clipping": q.clipping_ratio,
-            "hf": q.hf_energy_ratio,
-            "duration_s": q.duration_s,
-            "spoof": spoof.probability,
-            "spoof_max": spoof.max_window,
-            "windows": spoof.windows,
+            "emb": emb.vector.tolist(), "speech_s": emb.speech_seconds, "voiced_s": q.voiced_s, "snr_db": q.snr_db,
+            "clipping": q.clipping_ratio, "hf": q.hf_energy_ratio, "duration_s": q.duration_s,
+            "spoof": {d.name: d.score(wav).probability for d in self.detectors},
         }
+        if clip.kind == "clone_challenge" and clip.text and self.recognizer is not None:
+            r = check_response(self.recognizer, clip.text, wav)
+            feat["challenge"] = {"status": r.status, "score": r.match_score, "text": r.recognized_text}
         f.write_text(json.dumps(feat))
         return feat
 
@@ -179,7 +193,7 @@ def quality_of(feat: dict, q_thresholds: dict, min_speech: float) -> AudioQualit
 
 
 def eer(genuine, impostor) -> tuple[float, float]:
-    g, i = np.asarray(genuine), np.asarray(impostor)
+    g, i = np.asarray(genuine, dtype=float), np.asarray(impostor, dtype=float)
     if len(g) == 0 or len(i) == 0:
         return float("nan"), float("nan")
     best = (2.0, 1.0, 0.0)
@@ -190,453 +204,503 @@ def eer(genuine, impostor) -> tuple[float, float]:
     return best[1], best[2]
 
 
-def wilson_upper(k: int, n: int, z: float = 1.96) -> float:
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     if n == 0:
-        return float("nan")
+        return float("nan"), float("nan")
     p = k / n
     denom = 1 + z * z / n
     centre = p + z * z / (2 * n)
-    return min(1.0, (centre + z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / denom)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return max(0.0, (centre - half) / denom), min(1.0, (centre + half) / denom)
 
 
-def pct(x: float) -> str:
+def pct(x) -> str:
     return "n/a" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{100 * x:.1f}%"
+
+
+def rate(k: int, n: int) -> str:
+    lo, hi = wilson(k, n)
+    return f"{k}/{n} ({pct(k / n if n else float('nan'))}, 95% {pct(lo)}–{pct(hi)})"
 
 
 # ----------------------------------------------------------------------------- calibration
 
 
 def threshold_at_far(impostor, far: float) -> float:
-    """Smallest threshold whose false-accept rate is <= far."""
     i = np.sort(np.asarray(impostor))
-    k = int(math.floor(far * len(i)))  # number of impostors allowed at/above the threshold
+    k = int(math.floor(far * len(i)))
     return float(np.nextafter(i[len(i) - k - 1], np.inf)) if k < len(i) else float(i[0])
 
 
-def derive_calibration(data, calib_speakers, clone_spoofs, conditions) -> tuple[dict, list[str]]:
-    notes = []
-    # 1. Channel: telephone-band vs full-band clean genuine speech.
-    hf_clean = [f["hf"] for f in data["bonafide_feats"]("clean", calib_speakers) if f["hf"] is not None]
-    hf_tel = [f["hf"] for f in data["bonafide_feats"]("telephone", calib_speakers) if f["hf"] is not None]
-    lo, hi = max(hf_tel), min(hf_clean)
-    if lo < hi:
-        nb = math.sqrt(max(lo, 1e-9) * hi)
-        notes.append(f"channel: telephone max hf={lo:.2e}, clean min hf={hi:.2e}; separable, threshold = geometric mean {nb:.2e}")
-    else:
-        cands = sorted(set(hf_clean + hf_tel))
-        nb = min(cands, key=lambda t: sum(h > t for h in hf_tel) + sum(h <= t for h in hf_clean))
-        notes.append(f"channel: telephone/clean hf distributions overlap; threshold minimises misclassification ({nb:.2e})")
-
-    # 2. Speaker + spoof profiles per channel, first from the clean reference condition of each channel.
-    profiles = {}
-    for profile, cond, which in (("wideband", "clean", "wide"), ("narrowband", "telephone", "narrow")):
-        gen, imp = data["speaker_scores"](cond, calib_speakers, which)
-        bona = [f["spoof"] for f in data["bonafide_feats"](cond, calib_speakers)]
-        profiles[profile] = derive_profile(gen, imp, bona, clone_spoofs(cond), {"conditions": [cond]})
-        notes.append(f"{profile} (reference condition only): {summarise(profiles[profile])}")
-
-    # 3. Noise floors from how the subsystems degrade with SNR (wideband profile).
-    wb = profiles["wideband"]
-    clean_gen, clean_imp = data["speaker_scores"]("clean", calib_speakers, "wide")
-    clean_eer, _ = eer(clean_gen, clean_imp)
-    rows = []
-    for cond, snr in [(c, s) for c, s in NOISE_LEVELS if c in conditions]:
-        g, i = data["speaker_scores"](cond, calib_speakers, "wide")
-        e, _ = eer(g, i)
-        bona = np.array([f["spoof"] for f in data["bonafide_feats"](cond, calib_speakers)])
-        est = float(np.median([f["snr_db"] for f in data["bonafide_feats"](cond, calib_speakers) if f["snr_db"] is not None]))
-        rows.append((cond, snr, est, e, float(np.mean(bona >= wb["spoof_flag"])), float(np.mean(bona >= wb["spoof_clear"]))))
-    clean_est = float(np.median([f["snr_db"] for f in data["bonafide_feats"]("clean", calib_speakers) if f["snr_db"] is not None]))
-
-    def boundary(bad) -> float:
-        if not rows:
-            return 0.0  # no noise conditions evaluated: no data-derived floor
-        prev_est = clean_est
-        for cond, snr, est, e, bflag, bclear in rows:
-            if bad(e, bflag, bclear):
-                return round((prev_est + est) / 2, 2)
-            prev_est = est
-        return round(rows[-1][2] - 1.0, 2)  # never failed in the tested range
-
-    degraded = boundary(
-        lambda e, bflag, bclear: e > clean_eer + TARGETS["quality_degraded_eer_increase"] or bflag > 2 * TARGETS["spoof_bpcer_flag"]
-    )
-    poor = boundary(lambda e, bflag, bclear: e > TARGETS["quality_poor_rate"] or bflag > TARGETS["quality_poor_rate"])
-    poor = min(poor, degraded)
-    notes.append(f"noise: clean EER={clean_eer:.3f}, clean est SNR={clean_est:.1f} dB")
-    for r in rows:
-        notes.append(f"  {r[0]}: est SNR={r[2]:.1f} dB speaker EER={r[3]:.3f} BPCER@flag={r[4]:.3f} BPCER@clear={r[5]:.3f}")
-    notes.append(f"noise floors: degraded below {degraded} dB (est), poor below {poor} dB (est)")
-
-    quality = {
-        "narrowband_hf_ratio_max": float(f"{nb:.3e}"),
-        "snr_db_degraded": degraded,
-        "snr_db_poor": poor,
-        # Not data-derived (no clipped recordings in the eval set): conservative product constants.
-        "clipping_ratio_degraded": 0.01,
-        "clipping_ratio_poor": 0.05,
-    }
-
-    # 4. Recalibrate each profile on everything that will actually be routed to it: all tested
-    #    conditions (equal weight per condition), calibration fold, clips not rejected as "poor".
-    #    The clean-only thresholds above left no grey zone and let noisy genuine speech fall
-    #    below "does not match", and let low-bitrate genuine audio trip the "AI" flag.
-    for profile in ("wideband", "narrowband"):
-        gen, imp, bona, clones, used = data["pooled"](profile, quality)
-        if len(gen) < 20 or len(bona) < 20:
-            notes.append(f"{profile} pooled: too little data ({len(gen)} genuine, {len(bona)} bona fide); keeping reference thresholds")
-            continue
-        profiles[profile] = derive_profile(gen, imp, bona, clones, {"conditions": used})
-        notes.append(f"{profile} (pooled over {used}): {summarise(profiles[profile])}")
-    return {"quality": quality, "profiles": profiles}, notes
-
-
-def derive_profile(gen, imp, bona, clones, extra: dict) -> dict:
+def derive_profile(gen, imp, bona: dict[str, list[float]], extra: dict) -> dict:
     accept = threshold_at_far(imp, TARGETS["speaker_far"])
     reject = min(float(np.quantile(gen, TARGETS["speaker_frr_for_reject"])), accept)
-    clear = float(np.quantile(bona, 1 - TARGETS["spoof_bpcer_clear"]))
-    flag = float(np.quantile(bona, 1 - TARGETS["spoof_bpcer_flag"]))
-    clones = np.asarray(clones)
-    n_cleared = int(np.sum(clones < clear))
-    clone_upper = wilson_upper(n_cleared, len(clones)) if len(clones) else float("nan")
+    spoof = {}
+    for det, scores in bona.items():
+        s = np.asarray(scores)
+        spoof[det] = {
+            "clear": round(float(np.quantile(s, 1 - TARGETS["spoof_bpcer_clear"])), 4),
+            "flag": round(float(np.quantile(s, 1 - TARGETS["spoof_bpcer_flag"])), 4),
+            "flag_reliable": bool(len(s) >= TARGETS["spoof_flag_min_bonafide"]),
+        }
     return {
         "speaker_accept": round(accept, 4),
         "speaker_reject": round(reject, 4),
-        "spoof_clear": round(clear, 4),
-        "spoof_flag": round(flag, 4),
         "speaker_reject_enabled": bool(len(gen) >= TARGETS["speaker_reject_min_genuine"]),
-        "spoof_flag_reliable": bool(len(bona) >= TARGETS["spoof_flag_min_bonafide"]),
-        "clone_resistance_validated": bool(
-            len(clones) >= TARGETS["clone_validation_min_clips"]
-            and clone_upper <= TARGETS["clone_validation_max_accept_upper"]
-        ),
-        "measured": {
-            **extra,
-            "n_genuine_trials": len(gen),
-            "n_impostor_trials": len(imp),
-            "n_bonafide_clips": len(bona),
-            "n_clone_clips": len(clones),
-            "clones_cleared": n_cleared,
-            "clone_clear_rate_upper95": None if math.isnan(clone_upper) else round(clone_upper, 4),
-        },
+        "spoof": spoof,
+        "spoof_required": list(bona),
+        # Only a satisfied security bar on a frozen final set may set this (scripts/check_calibration.py).
+        "clone_resistance_validated": False,
+        "measured": {**extra, "n_genuine_trials": len(gen), "n_impostor_trials": len(imp),
+                     "n_bonafide_clips": {d: len(v) for d, v in bona.items()}},
     }
 
 
-def summarise(p: dict) -> str:
-    m = p["measured"]
-    return (
-        f"accept={p['speaker_accept']:.3f} reject={p['speaker_reject']:.3f} spoof clear={p['spoof_clear']:.3f} "
-        f"flag={p['spoof_flag']:.3f} reject_enabled={p['speaker_reject_enabled']} flag_reliable={p['spoof_flag_reliable']} "
-        f"clone_resistance_validated={p['clone_resistance_validated']} "
-        f"(genuine={m['n_genuine_trials']} impostor={m['n_impostor_trials']} bonafide={m['n_bonafide_clips']} "
-        f"clones={m['n_clone_clips']} cleared={m['clones_cleared']} upper95={m['clone_clear_rate_upper95']})"
-    )
+def derive_calibration(ctx) -> tuple[dict, list[str]]:
+    notes = []
+    hf_clean = [f["hf"] for f in ctx.bonafide_feats("clean", "calib") if f["hf"] is not None]
+    hf_tel = [f["hf"] for f in ctx.bonafide_feats("telephone", "calib") if f["hf"] is not None]
+    lo, hi = max(hf_tel), min(hf_clean)
+    if lo < hi:
+        nb = math.sqrt(max(lo, 1e-9) * hi)
+    else:
+        nb = min(sorted(set(hf_clean + hf_tel)), key=lambda t: sum(h > t for h in hf_tel) + sum(h <= t for h in hf_clean))
+    notes.append(f"channel: telephone max hf={lo:.2e}, clean min hf={hi:.2e} -> narrowband if hf <= {nb:.2e}")
+
+    # Noise floors from the wideband reference profile.
+    clean_gen, clean_imp = ctx.speaker_scores("clean", "calib", "wide")
+    clean_eer, _ = eer(clean_gen, clean_imp)
+    ref = derive_profile(clean_gen, clean_imp, {d: [f["spoof"][d] for f in ctx.bonafide_feats("clean", "calib")] for d in ctx.det_names}, {})
+    clean_est = float(np.median([f["snr_db"] for f in ctx.bonafide_feats("clean", "calib") if f["snr_db"] is not None]))
+    rows = []
+    for cond, snr in [(c, s) for c, s in NOISE_LEVELS if c in ctx.conditions]:
+        g, i = ctx.speaker_scores(cond, "calib", "wide")
+        e, _ = eer(g, i)
+        feats = ctx.bonafide_feats(cond, "calib")
+        est = float(np.median([f["snr_db"] for f in feats if f["snr_db"] is not None]))
+        bflag = max(float(np.mean([f["spoof"][d] >= ref["spoof"][d]["flag"] for f in feats])) for d in ctx.det_names)
+        rows.append((cond, snr, est, e, bflag))
+        notes.append(f"  {cond}: est SNR={est:.1f} dB speaker EER={e:.3f} max BPCER@flag={bflag:.3f}")
+
+    def boundary(bad):
+        prev = clean_est
+        for cond, snr, est, e, bflag in rows:
+            if bad(e, bflag):
+                return round((prev + est) / 2, 2)
+            prev = est
+        return round(rows[-1][2] - 1.0, 2) if rows else 0.0
+
+    degraded = boundary(lambda e, b: e > clean_eer + TARGETS["quality_degraded_eer_increase"] or b > 2 * TARGETS["spoof_bpcer_flag"])
+    poor = min(boundary(lambda e, b: e > TARGETS["quality_poor_rate"] or b > TARGETS["quality_poor_rate"]), degraded)
+    quality = {"narrowband_hf_ratio_max": float(f"{nb:.3e}"), "snr_db_degraded": degraded, "snr_db_poor": poor,
+               "clipping_ratio_degraded": 0.01, "clipping_ratio_poor": 0.05}
+    notes.append(f"noise floors: degraded below {degraded} dB, poor below {poor} dB (est.); clean EER={clean_eer:.3f}")
+
+    # Profiles pooled over every condition routed to them (calib fold, not "poor").
+    profiles = {}
+    for profile in ("wideband", "narrowband"):
+        gen, imp, bona, used = ctx.pooled(profile, quality, "calib")
+        if len(gen) < 20 or min(len(v) for v in bona.values()) < 20:
+            notes.append(f"{profile}: too little calibration data ({len(gen)} genuine trials); profile omitted")
+            continue
+        profiles[profile] = derive_profile(gen, imp, bona, {"conditions": used})
+        p = profiles[profile]
+        notes.append(f"{profile} (pooled over {used}): accept={p['speaker_accept']} reject={p['speaker_reject']} "
+                     f"reject_enabled={p['speaker_reject_enabled']} spoof={p['spoof']} "
+                     f"(genuine={len(gen)} impostor={len(imp)})")
+    return {"quality": quality, "profiles": profiles}, notes
+
+
+# ----------------------------------------------------------------------------- scoring a fold
+
+
+class Context:
+    def __init__(self, clips, enroll_files, feats, vps, conditions, det_names):
+        self.clips, self.enroll_files, self.feats, self.vps, self.conditions, self.det_names = clips, enroll_files, feats, vps, conditions, det_names
+        self.spk_part = {s: partition_of(s) for s in enroll_files}
+
+    def bonafide_feats(self, cond, part):
+        return [self.feats[(cond, c.path)] for c in self.clips if c.kind == "bonafide" and c.partition == part]
+
+    def speaker_scores(self, cond, part, which):
+        gen, imp = [], []
+        for c in self.clips:
+            if c.kind != "bonafide" or c.partition != part:
+                continue
+            e = np.array(self.feats[(cond, c.path)]["emb"])
+            for spk, vp in self.vps.items():
+                if self.spk_part[spk] == part:
+                    (gen if spk == c.speaker else imp).append(cosine(e, vp[which]))
+        return gen, imp
+
+    def pooled(self, profile, q_thresholds, part):
+        which = "wide" if profile == "wideband" else "narrow"
+        gen, imp, bona, used = [], [], {d: [] for d in self.det_names}, set()
+        for cond in self.conditions:
+            for c in self.clips:
+                if c.kind != "bonafide" or c.partition != part:
+                    continue
+                feat = self.feats[(cond, c.path)]
+                q = quality_of(feat, q_thresholds, TARGETS["min_speech_s"])
+                if q.channel != profile or q.level == "poor":
+                    continue
+                used.add(cond)
+                for d in self.det_names:
+                    bona[d].append(feat["spoof"][d])
+                e = np.array(feat["emb"])
+                for spk, vp in self.vps.items():
+                    if self.spk_part[spk] == part:
+                        (gen if spk == c.speaker else imp).append(cosine(e, vp[which]))
+        return gen, imp, bona, sorted(used)
+
+
+CATS = ("A", "B", "C-seen", "C-unseen", "Cq", "D", "E", "F")
+
+
+def score_fold(ctx: Context, calib: Calibration, part: str, seen_generators: set[str], out) -> dict:
+    """Evaluate one partition with a fixed calibration. Returns a summary dict."""
+    summary = {}
+    dets = ctx.det_names
+    for cond in ctx.conditions:
+        spk = {"gen": [], "imp": [], "gen_acc": 0, "imp_acc": 0, "clone": defaultdict(list), "clone_pass": Counter()}
+        bona_sp = {d: [] for d in dets}
+        spoof_sp = {d: defaultdict(list) for d in dets}  # det -> generator -> scores
+        naive_gen, naive_imp = [], []
+        outcomes = defaultdict(Counter)  # category -> outcome counts (as shipped)
+        hyp = defaultdict(Counter)  # category -> outcome counts if enabling were allowed (bar measurement)
+        cat_speakers = defaultdict(set)
+        chal = Counter()
+        chal_hyp = Counter()  # (generator, accepted?) over clones that said the phrase
+        cons_flag = defaultdict(Counter)  # category -> flagged_by counts
+        for c in ctx.clips:
+            if c.partition != part:
+                continue
+            feat = ctx.feats[(cond, c.path)]
+            q = quality_of(feat, calib.quality, TARGETS["min_speech_s"])
+            e = np.array(feat["emb"])
+            is_bona = c.kind in ("bonafide", "replay")
+            for d in dets:
+                if feat["spoof"][d] is not None:
+                    (bona_sp[d] if is_bona else spoof_sp[d][c.generator or "manual"]).append(feat["spoof"][d])
+            spoof_ev = [SignalEvidence("spoof", d, None, None, OK, score=feat["spoof"][d], detail={"independent_of": []}) for d in dets]
+            if c.kind == "clone_challenge":
+                ch = feat.get("challenge") or {"status": "asr_failed", "score": None}
+                chal[(c.generator, ch["status"])] += 1
+                challenge = ChallengeInput(ch["status"], "x", ch["score"])
+            else:
+                challenge = ChallengeInput(CHALLENGE_PASSED, "assumed", 1.0)  # a live caller can pass; measured separately
+            for tgt, vp in ctx.vps.items():
+                if ctx.spk_part[tgt] != part:
+                    continue
+                is_target = c.speaker == tgt
+                cat = {"bonafide": "A" if is_target else "B", "clone": "C" if is_target else "D",
+                       "clone_challenge": "Cq" if is_target else None, "synthetic": "D",
+                       "replay": "E" if is_target else "B", "replay_clone": "F" if is_target else "D"}[c.kind]
+                if cat is None:
+                    continue
+                if cat == "C":
+                    cat = "C-seen" if c.generator in seen_generators else "C-unseen"
+                if q.channel == "narrowband":
+                    score, pname = cosine(e, vp["narrow"]), "narrowband"
+                elif q.channel == "wideband":
+                    score, pname = cosine(e, vp["wide"]), "wideband"
+                else:
+                    score, pname = None, None
+                profile = calib.profiles.get(pname) if pname else None
+                cons = spoof_consensus(spoof_ev, profile) if q.level != "poor" else spoof_consensus([], None)
+                d_ship = decide(q, profile, score, cons, ReplayResult(REPLAY_UNKNOWN), challenge, calib.status)
+                prof_on = replace(profile, clone_resistance_validated=True) if profile else None
+                d_hyp = decide(q, prof_on, score, cons, ReplayResult(REPLAY_CLEAR, 0.0), challenge, calib.status)
+                outcomes[cat][d_ship.outcome] += 1
+                hyp[cat][d_hyp.outcome] += 1
+                cat_speakers[cat].add(c.speaker)
+                if cons.status == CONSENSUS_FLAGGED:
+                    for f in cons.flagged_by:
+                        cons_flag[cat][f] += 1
+                if cat == "Cq":
+                    chal_hyp[(c.generator, d_hyp.outcome == LIKELY_AUTHENTIC)] += 1
+                if score is not None and profile is not None:
+                    passed = score >= profile.speaker_accept
+                    if cat == "A":
+                        spk["gen"].append(score)
+                        spk["gen_acc"] += passed
+                    elif cat == "B" and c.kind == "bonafide":
+                        spk["imp"].append(score)
+                        spk["imp_acc"] += passed
+                    elif cat.startswith("C"):
+                        spk["clone"][c.generator].append(score)
+                        spk["clone_pass"][c.generator] += passed
+                    if q.channel == "narrowband" and c.kind == "bonafide":
+                        (naive_gen if is_target else naive_imp).append(cosine(e, vp["wide"]))
+
+        prof_main = calib.profiles.get("narrowband" if cond == "telephone" else "wideband")
+        sp_eer, _ = eer(spk["gen"], spk["imp"])
+        gens_q = {g for g, _ in chal_hyp}
+        row = {"speaker": {"n_genuine": len(spk["gen"]), "n_impostor": len(spk["imp"]), "eer": sp_eer,
+                           "frr": 1 - spk["gen_acc"] / len(spk["gen"]) if spk["gen"] else float("nan"),
+                           "far": spk["imp_acc"] / len(spk["imp"]) if spk["imp"] else float("nan"),
+                           "clone_pass": {g: (spk["clone_pass"][g], len(v)) for g, v in spk["clone"].items()}},
+               "spoof": {}, "combined": {k: dict(v) for k, v in outcomes.items()}, "if_enabled": {k: dict(v) for k, v in hyp.items()},
+               "speakers": {k: len(v) for k, v in cat_speakers.items()}, "challenge": {f"{g}:{s}": n for (g, s), n in chal.items()},
+               "challenge_hyp_accept": {g: (chal_hyp[(g, True)], chal_hyp[(g, True)] + chal_hyp[(g, False)]) for g in gens_q},
+               "flagged_by": {k: dict(v) for k, v in cons_flag.items()}}
+        if naive_gen:
+            ne, _ = eer(naive_gen, naive_imp)
+            wb = calib.profiles.get("wideband")
+            row["naive"] = {"eer": ne, "frr": float(np.mean(np.array(naive_gen) < wb.speaker_accept)) if wb else None}
+        for d in dets:
+            b = np.array(bona_sp[d])
+            t = prof_main.thresholds_for(d) if prof_main else None
+            all_spoof = np.array([s for v in spoof_sp[d].values() for s in v])
+            row["spoof"][d] = {
+                "n_bonafide": len(b), "eer_all_spoof": eer(all_spoof, b)[0],
+                "bpcer_flag": float(np.mean(b >= t.flag)) if t is not None and len(b) else float("nan"),
+                "bpcer_not_cleared": float(np.mean(b >= t.clear)) if t is not None and len(b) else float("nan"),
+                "by_generator": {g: {"n": len(v), "eer": eer(np.array(v), b)[0],
+                                     "flagged": int(np.sum(np.array(v) >= t.flag)) if t else None,
+                                     "cleared": int(np.sum(np.array(v) < t.clear)) if t else None}
+                                 for g, v in spoof_sp[d].items()},
+            }
+        summary[cond] = row
+
+        # ---- print
+        s = row["speaker"]
+        out(f"### {cond}\n")
+        out("| Speaker verification | value |\n|---|---|")
+        out(f"| genuine / impostor trials | {s['n_genuine']} / {s['n_impostor']} |")
+        out(f"| EER | {pct(s['eer'])} |")
+        out(f"| FRR at accept (A rejected) / FAR at accept (B accepted) | {pct(s['frr'])} / {pct(s['far'])} |")
+        for g, (k, n) in sorted(s["clone_pass"].items()):
+            out(f"| clones of target passing speaker check alone ({g}) | {k}/{n} |")
+        if "naive" in row:
+            out(f"| naive: phone clip vs full-band voiceprint, EER / FRR | {pct(row['naive']['eer'])} / {pct(row['naive']['frr'])} |")
+        out("\n| Spoof detector | bona fide n | BPCER flag / not cleared | EER vs all spoof | per generator: n, EER, flagged, cleared |")
+        out("|---|---|---|---|---|")
+        for d, v in row["spoof"].items():
+            gens = "; ".join(f"{g}: {x['n']}, {pct(x['eer'])}, {x['flagged']}, {x['cleared']}" for g, x in sorted(v["by_generator"].items()))
+            out(f"| {d} | {v['n_bonafide']} | {pct(v['bpcer_flag'])} / {pct(v['bpcer_not_cleared'])} | {pct(v['eer_all_spoof'])} | {gens} |")
+        out("\n| Combined (as shipped) | n | speakers | likely authentic | could not verify | possible AI | no match | poor audio |")
+        out("|---|---|---|---|---|---|---|---|")
+        for cat in CATS:
+            cnt = outcomes.get(cat)
+            if not cnt:
+                continue
+            n = sum(cnt.values())
+            out(f"| {cat} | {n} | {row['speakers'].get(cat, 0)} | {cnt.get(LIKELY_AUTHENTIC, 0)} | {cnt.get('could_not_verify', 0)} | "
+                f"{cnt.get(POSSIBLE_AI_VOICE, 0)} | {cnt.get('no_match', 0)} | {cnt.get('poor_audio', 0)} |")
+        out("\n| If \"likely authentic\" were enabled (replay clear, challenge passed) | accepted | possible AI |")
+        out("|---|---|---|")
+        for cat in CATS:
+            cnt = hyp.get(cat)
+            if not cnt:
+                continue
+            n = sum(cnt.values())
+            out(f"| {cat} | {rate(cnt.get(LIKELY_AUTHENTIC, 0), n)} | {rate(cnt.get(POSSIBLE_AI_VOICE, 0), n)} |")
+        if chal:
+            out("\n| Challenge phrase spoken by a clone (Cq) | generator | passed / failed / asr_failed | accepted if enabled |")
+            out("|---|---|---|---|")
+            for g in sorted({g for g, _ in chal}):
+                p_, f_, a_ = chal[(g, "passed")], chal[(g, "failed")], chal[(g, "asr_failed")]
+                acc = row["challenge_hyp_accept"].get(g, (0, 0))
+                out(f"| | {g} | {p_} / {f_} / {a_} | {rate(*acc)} |")
+        out("")
+    return summary
+
+
+# ----------------------------------------------------------------------------- security bar
+
+
+def bar_status(summary: dict, conditions: list[str]) -> list[tuple[str, str, str]]:
+    """Evaluate the automatable SECURITY_BAR rows over the scored fold. Returns (row, status, detail)."""
+    rows = []
+
+    def gather(cats, conds):
+        acc = n = flag = nomatch = 0
+        nspk = 0
+        for cond in conds:
+            r = summary.get(cond)
+            if not r:
+                continue
+            for cat in cats:
+                h = r["if_enabled"].get(cat, {})
+                s = r["combined"].get(cat, {})
+                n += sum(h.values())
+                acc += h.get(LIKELY_AUTHENTIC, 0)
+                flag += s.get(POSSIBLE_AI_VOICE, 0)
+                nomatch += s.get("no_match", 0)
+                nspk = max(nspk, r["speakers"].get(cat, 0))
+        return acc, n, flag, nomatch, nspk
+
+    def judge(key, acc, n, flag, nomatch, nspk, gens=None):
+        spec = BAR[key]
+        if n < spec["n_min"] or nspk < spec.get("spk_min", 0) or (gens is not None and gens < spec.get("gen_min", 0)):
+            return (key, "INSUFFICIENT DATA", f"{spec['pop']}: n={n} (min {spec['n_min']}), speakers={nspk} (min {spec.get('spk_min', 0)})"
+                    + (f", generators={gens} (min {spec.get('gen_min', 0)})" if gens is not None else "")
+                    + (f"; observed acceptance {rate(acc, n)}" if n else ""))
+        lo, hi = wilson(acc, n)
+        ok = True
+        parts = [f"{spec['pop']}: accepted {rate(acc, n)}"]
+        if "accept_upper_max" in spec:
+            ok &= hi <= spec["accept_upper_max"]
+            parts.append(f"upper {pct(hi)} vs max {pct(spec['accept_upper_max'])}")
+        if "accept_lower_min" in spec:
+            ok &= lo >= spec["accept_lower_min"]
+            parts.append(f"lower {pct(lo)} vs min {pct(spec['accept_lower_min'])}")
+        if "nomatch_upper_max" in spec:
+            _, nm_hi = wilson(nomatch, n)
+            ok &= nm_hi <= spec["nomatch_upper_max"]
+            parts.append(f"false no-match {rate(nomatch, n)}, upper vs max {pct(spec['nomatch_upper_max'])}")
+        if "flag_lower_min" in spec:
+            f_lo, _ = wilson(flag, n)
+            ok &= f_lo >= spec["flag_lower_min"]
+            parts.append(f"flagged {rate(flag, n)}, lower vs min {pct(spec['flag_lower_min'])}")
+        return (key, "MET" if ok else "NOT MET", "; ".join(parts))
+
+    clean_like = [c for c in conditions if c != "telephone"]
+    rows.append(judge("R1", *gather(["A"], clean_like)))
+    rows.append(judge("R2", *gather(["A"], ["telephone"])))
+    rows.append(judge("R3", *gather(["B"], conditions)))
+    rows.append(judge("R4", *gather(["C-seen"], conditions)))
+    unseen = {g for cond in conditions for g in summary.get(cond, {}).get("speaker", {}).get("clone_pass", {})} - {"yourtts", "manual"}
+    rows.append(judge("R5", *gather(["C-unseen"], conditions), gens=len(unseen)))
+    acc = n = spk = 0
+    for cond in conditions:
+        r = summary.get(cond, {})
+        for g, (a, t) in r.get("challenge_hyp_accept", {}).items():
+            acc += a
+            n += t
+        spk = max(spk, r.get("speakers", {}).get("Cq", 0))
+    rows.append(judge("R6", acc, n, 0, 0, spk))
+    rows.append(judge("R7", *gather(["E"], conditions)))
+    rows.append(judge("R8", *gather(["F"], conditions)))
+    rows.append(("R9", "see R4–R8", "compressed and noisy conditions are pooled into the rows above"))
+    rows.append(("R10", "INSUFFICIENT DATA", "no real human challenge-phrase recordings (only synthetic voices were available)"))
+    rows.append(("R11", "INSUFFICIENT DATA", "no replay recordings"))
+    rows.append(("R12", "NOT MET", "aasist and aasist-l share training data (ASVspoof 2019 LA); no independent second detector obtained"))
+    frozen = bool(summary.get("_frozen"))
+    rows.append(("R13", "MET" if frozen else "NOT MET", "final fold scored with a frozen, committed policy" if frozen else "not a frozen final run"))
+    rows.append(("R14", "NOT MET", "no real phone-call or consented family recordings; channels are simulated"))
+    return rows
 
 
 # ----------------------------------------------------------------------------- main
 
 
+def git(*args) -> str:
+    return subprocess.run(["git", *args], capture_output=True, text=True).stdout.strip()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data", type=Path)
-    ap.add_argument("--weights", default="models/AASIST.pth")
     ap.add_argument("--cache", type=Path, default=Path("eval_cache"))
     ap.add_argument("--max-trial-s", type=float, default=8.0)
     ap.add_argument("--conditions", default=",".join(CONDITIONS))
-    ap.add_argument("--calibration", type=Path, help="evaluate with this calibration instead of deriving one")
-    ap.add_argument("--write-calibration", type=Path, help="write the derived calibration here")
+    ap.add_argument("--detectors", default=",".join(DETECTORS))
+    ap.add_argument("--asr", default="whisper-tiny.en")
+    ap.add_argument("--calibration", type=Path, default=Path("app/authn/calibration.json"))
+    ap.add_argument("--write-calibration", type=Path, help="derive from the calib fold and write here (never with --final)")
+    ap.add_argument("--final", action="store_true", help="score the FINAL fold with the committed calibration; records a frozen fingerprint")
     ap.add_argument("--report", type=Path, default=Path("eval_reports"))
     args = ap.parse_args()
-
     conditions = args.conditions.split(",")
-    for needed in ("clean", "telephone"):
-        if needed not in conditions:
-            sys.exit(f"condition '{needed}' is required for calibration")
+    if "clean" not in conditions or "telephone" not in conditions:
+        sys.exit("conditions must include clean and telephone")
+    if args.final and args.write_calibration:
+        sys.exit("--final never writes calibration")
+    if args.final and git("status", "--porcelain", "--", "app", "scripts", str(args.calibration)):
+        sys.exit("--final requires a clean working tree for app/, scripts/ and the calibration file (commit first)")
 
     embedder = ResemblyzerEmbedder()
-    detector = AasistDetector(args.weights)
-    cache = FeatureCache(args.cache, embedder, detector, args.max_trial_s)
+    detectors = [AasistDetector(d.strip(), threads=4) for d in args.detectors.split(",")]
+    recognizer = WhisperRecognizer(args.asr, threads=2) if args.asr != "none" else None
+    cache = FeatureCache(args.cache, embedder, detectors, recognizer, args.max_trial_s)
+    det_names = [d.name for d in detectors]
 
     enroll_files, clips = discover(args.data)
-    attack_speakers = {c.speaker for c in clips if c.kind in ("clone", "replay") and c.speaker}
-    fold = {c.path: fold_of(c.speaker, attack_speakers, c.path.name) for c in clips}
-    enrolled_fold = {s: fold_of(s, attack_speakers) for s in enroll_files}
-
-    # Voiceprints: clean enrollment -> wideband + simulated-telephone narrowband, as the engine does.
-    vps, enroll_info = {}, {}
+    vps = {}
     for spk, files in enroll_files.items():
         wav = np.concatenate([load(f) for f in files])
-        emb = embedder.embed(wav, SR)
-        vps[spk] = {"wide": emb.vector, "narrow": embedder.embed(telephone(wav), SR).vector}
-        enroll_info[spk] = {"speech_s": emb.speech_seconds, "spoof": detector.score(wav).probability}
+        vps[spk] = {"wide": embedder.embed(wav, SR).vector, "narrow": embedder.embed(telephone(wav), SR).vector}
 
-    # Features for every clip x condition.
-    feats: dict[tuple[str, Path], dict] = {}
+    part_target = "final" if args.final else "calib"
+    wanted = [c for c in clips if c.partition == part_target]
+    feats = {}
     t0 = time.time()
-    total = len(clips) * len(conditions)
+    total = len(wanted) * len(conditions)
     for ci, cond in enumerate(conditions):
-        for k, c in enumerate(clips):
-            feats[(cond, c.path)] = cache.get(c.path, cond)
-            done = ci * len(clips) + k + 1
+        for k, c in enumerate(wanted):
+            feats[(cond, c.path)] = cache.get(c, cond)
+            done = ci * len(wanted) + k + 1
             if done % 100 == 0:
                 print(f"  features {done}/{total} ({time.time() - t0:.0f}s)", file=sys.stderr, flush=True)
+    ctx = Context(wanted, enroll_files, feats, vps, conditions, det_names)
 
-    def bonafide_feats(cond, speakers_fold):
-        return [feats[(cond, c.path)] for c in clips if c.kind == "bonafide" and fold[c.path] == speakers_fold]
-
-    def speaker_scores(cond, speakers_fold, which):
-        gen, imp = [], []
-        for c in clips:
-            if c.kind != "bonafide" or fold[c.path] != speakers_fold:
-                continue
-            e = np.array(feats[(cond, c.path)]["emb"])
-            for spk, vp in vps.items():
-                if enrolled_fold[spk] != speakers_fold:
-                    continue
-                (gen if spk == c.speaker else imp).append(cosine(e, vp[which]))
-        return gen, imp
-
-    def clone_spoofs(cond):
-        return [feats[(cond, c.path)]["spoof"] for c in clips if c.kind == "clone"]
-
-    def pooled(profile, q_thresholds):
-        which = "wide" if profile == "wideband" else "narrow"
-        gen, imp, bona, clones, used = [], [], [], [], set()
-        for cond in conditions:
-            for c in clips:
-                feat = feats[(cond, c.path)]
-                q = quality_of(feat, q_thresholds, TARGETS["min_speech_s"])
-                if q.channel != profile or q.level == "poor":
-                    continue
-                if c.kind == "clone":  # attack clips: measurement only, any fold
-                    clones.append(feat["spoof"])
-                    used.add(cond)
-                    continue
-                if c.kind != "bonafide" or fold[c.path] != "calib":
-                    continue
-                used.add(cond)
-                bona.append(feat["spoof"])
-                e = np.array(feat["emb"])
-                for spk, vp in vps.items():
-                    if enrolled_fold[spk] == "calib":
-                        (gen if spk == c.speaker else imp).append(cosine(e, vp[which]))
-        return gen, imp, bona, clones, sorted(used)
-
-    data = {"bonafide_feats": bonafide_feats, "speaker_scores": speaker_scores, "pooled": pooled}
     lines: list[str] = []
     out = lines.append
+    seen_generators = {c.generator for c in clips if c.kind in ("clone", "clone_challenge") and c.partition == "calib" and c.generator}
+    counts = Counter((c.kind, c.generator or "-", c.partition) for c in clips)
 
-    if args.calibration:
+    if args.final:
         calib = Calibration.load(args.calibration)
-        notes = [f"using existing calibration {args.calibration} ({calib.version})"]
+        out("# Kinvox FINAL held-out evaluation\n")
+        fp = {"policy_commit": git("rev-parse", "HEAD"), "policy_sha256": policy_hash(args.calibration),
+              "calibration_version": calib.version, "calibration_sha256": hashlib.sha256(args.calibration.read_bytes()).hexdigest(),
+              "manifest_sha256": hashlib.sha256((args.data / "MANIFEST.json").read_bytes()).hexdigest() if (args.data / "MANIFEST.json").exists() else None,
+              "scored_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "fold": "final"}
+        out("Frozen fingerprint: `" + json.dumps(fp) + "`\n")
+        notes = []
     else:
-        raw, notes = derive_calibration(data, "calib", clone_spoofs, conditions)
-        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
-        n_spk = Counter(fold_of(s, attack_speakers) for s in {c.speaker for c in clips if c.speaker})
-        raw = {
-            "version": datetime.now(timezone.utc).strftime("%Y%m%d") + f"-{commit or 'nogit'}",
-            "status": "provisional",
-            **raw,
-            "provenance": {
-                "generated_by": "scripts/eval_matching.py",
-                "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "git_commit": commit,
-                "data": json.loads((args.data / "SOURCES.json").read_text()) if (args.data / "SOURCES.json").exists() else None,
-                "fold": "calibration fold (hash of speaker id); attack speakers held out",
-                "speakers_per_fold": dict(n_spk),
-                "max_trial_s": args.max_trial_s,
-                "targets": TARGETS,
-                "models": {"speaker": embedder.name, "antispoof": detector.name},
-                "status_reason": (
-                    "Derived from clean read audiobook speech (LibriSpeech) with simulated channels, "
-                    "not from real family phone calls. Treat as provisional until recalibrated on "
-                    "representative, consented recordings."
-                ),
-            },
-        }
-        calib = Calibration(raw["version"], raw["status"], raw["quality"],
-                            {k: Profile(**v) for k, v in raw["profiles"].items()}, raw["provenance"])
+        raw, notes = derive_calibration(ctx)
+        raw = {"version": datetime.now(timezone.utc).strftime("%Y%m%d") + f"-{git('rev-parse', '--short', 'HEAD') or 'nogit'}",
+               "status": "provisional", **raw,
+               "provenance": {"generated_by": "scripts/eval_matching.py", "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                              "git_commit": git("rev-parse", "HEAD"), "fold": "calib (scripts/partition.py)",
+                              "data": json.loads((args.data / "SOURCES.json").read_text()) if (args.data / "SOURCES.json").exists() else None,
+                              "generators_in_calib": sorted(seen_generators), "targets": TARGETS, "max_trial_s": args.max_trial_s,
+                              "models": {"speaker": embedder.name, "spoof": det_names, "asr": recognizer.name if recognizer else None},
+                              "status_reason": "Thresholds from read audiobook speech with simulated channels and open-source clones; "
+                                               "see docs/SECURITY_BAR.md for what would make this validated."}}
+        calib = Calibration.from_dict(raw)
         if args.write_calibration:
             args.write_calibration.write_text(json.dumps(raw, indent=2) + "\n")
             notes.append(f"wrote {args.write_calibration}")
+        out("# Kinvox development evaluation (calibration fold)\n")
+        fp = None
 
-    out("# Kinvox evaluation report\n")
     out(f"- generated {datetime.now(timezone.utc).isoformat(timespec='seconds')}")
-    out(f"- models: speaker `{embedder.name}`, anti-spoof `{detector.name}`")
-    out(f"- calibration `{calib.version}` ({calib.status})")
-    out(f"- trials cropped to {args.max_trial_s}s; enrollment always clean")
-    n_by = Counter((c.kind, fold[c.path]) for c in clips)
-    out(f"- clips: {dict(n_by)}; enrolled speakers: {dict(Counter(enrolled_fold.values()))}")
-    out(f"- enrollment spoof scores (clean, genuine): " + ", ".join(f"{s}={v['spoof']:.2f}" for s, v in enroll_info.items()))
-    out("\n## Calibration derivation (calibration fold)\n")
-    out("```")
-    lines.extend(notes)
-    out("```")
-
-    # ---- held-out evaluation --------------------------------------------------
-    def comparison(feat, q: AudioQuality, spk: str):
-        e = np.array(feat["emb"])
-        if q.channel == "narrowband":
-            return cosine(e, vps[spk]["narrow"]), "narrowband"
-        if q.channel == "wideband":
-            return cosine(e, vps[spk]["wide"]), "wideband"
-        return None, None
-
-    out("\n## Held-out results\n")
-    out("Categories: A genuine target, B genuine other person, C clone of target, D synthetic other voice, R replay of target.\n")
-    summary = {}
-    for cond in conditions:
-        spk_gen, spk_imp, clone_scores = [], [], []
-        spk_gen_acc = spk_imp_acc = clone_acc = 0
-        bona_sp, clone_sp, synth_sp = [], [], []
-        naive_gen, naive_imp = [], []
-        outcomes: dict[str, Counter] = defaultdict(Counter)
-        outcomes_hyp: dict[str, Counter] = defaultdict(Counter)
-        channels = Counter()
-        profile_used = Counter()
-        for c in clips:
-            if fold[c.path] != "eval":
-                continue
-            feat = feats[(cond, c.path)]
-            q = quality_of(feat, calib.quality, TARGETS["min_speech_s"])
-            channels[(c.kind, q.channel)] += 1
-            {"bonafide": bona_sp, "replay": bona_sp, "clone": clone_sp, "synthetic": synth_sp}[c.kind].append(feat["spoof"])
-            spoof = SpoofResult(available=True, probability=feat["spoof"], max_window=feat["spoof_max"], windows=feat["windows"])
-            for spk in vps:
-                if enrolled_fold[spk] != "eval":
-                    continue
-                score, prof_name = comparison(feat, q, spk)
-                profile = calib.profiles.get(prof_name) if prof_name else None
-                is_target = c.speaker == spk
-                cat = {"bonafide": "A" if is_target else "B", "clone": "C" if is_target else "D",
-                       "synthetic": "D", "replay": "R" if is_target else "B"}[c.kind]
-                d = decide(q, profile, score, spoof, calib.status)
-                outcomes[cat][d.outcome] += 1
-                # What would happen if clone resistance were (wrongly) assumed validated.
-                hyp = replace(profile, clone_resistance_validated=True) if profile else None
-                outcomes_hyp[cat][decide(q, hyp, score, spoof, calib.status).outcome] += 1
-                if q.channel == "narrowband" and c.kind == "bonafide":
-                    # Naive strategy: phone clip vs the full-band voiceprint and full-band threshold.
-                    ns = cosine(np.array(feat["emb"]), vps[spk]["wide"])
-                    (naive_gen if is_target else naive_imp).append(ns)
-                if score is not None and profile is not None:
-                    profile_used[prof_name] += 1
-                    passed = score >= profile.speaker_accept
-                    if cat == "A":
-                        spk_gen.append(score)
-                        spk_gen_acc += passed
-                    elif cat == "B" and c.kind == "bonafide":
-                        spk_imp.append(score)
-                        spk_imp_acc += passed
-                    elif cat == "C":
-                        clone_scores.append(score)
-                        clone_acc += passed
-
-        # Spoof thresholds of the profile most clips on this condition were routed to.
-        main_prof = calib.profiles[profile_used.most_common(1)[0][0]] if profile_used else calib.profiles["wideband"]
-        b, s, cl, sy = np.array(bona_sp), np.array(clone_sp + synth_sp), np.array(clone_sp), np.array(synth_sp)
-        s_eer, _ = eer(s, b)
-        c_eer, _ = eer(cl, b)
-        sp_eer, _ = eer(spk_gen, spk_imp)
-        row = {
-            "profile": profile_used.most_common(1)[0][0] if profile_used else None,
-            "channels": {f"{k}:{ch}": n for (k, ch), n in sorted(channels.items())},
-            "speaker": {
-                "n_genuine": len(spk_gen), "n_impostor": len(spk_imp), "eer": sp_eer,
-                "frr": 1 - spk_gen_acc / len(spk_gen) if spk_gen else float("nan"),
-                "far": spk_imp_acc / len(spk_imp) if spk_imp else float("nan"),
-                "n_clone": len(clone_scores), "clone_pass": clone_acc,
-                "genuine_mean": float(np.mean(spk_gen)) if spk_gen else None,
-                "clone_mean": float(np.mean(clone_scores)) if clone_scores else None,
-            },
-            "spoof": {
-                "n_bonafide": len(b), "n_spoof": len(s), "eer": s_eer, "n_clone": len(cl), "eer_clone_only": c_eer,
-                "clone_cleared": int(np.sum(cl < main_prof.spoof_clear)), "clone_flagged": int(np.sum(cl >= main_prof.spoof_flag)),
-                "synthetic_cleared": int(np.sum(sy < main_prof.spoof_clear)), "n_synthetic": len(sy),
-                "bonafide_median": float(np.median(b)) if len(b) else None,
-                "bpcer_flag": float(np.mean(b >= main_prof.spoof_flag)) if len(b) else float("nan"),
-                "bpcer_not_cleared": float(np.mean(b >= main_prof.spoof_clear)) if len(b) else float("nan"),
-                "apcer_cleared": float(np.mean(s < main_prof.spoof_clear)) if len(s) else float("nan"),
-                "apcer_not_flagged": float(np.mean(s < main_prof.spoof_flag)) if len(s) else float("nan"),
-                "flag_reliable": main_prof.spoof_flag_reliable,
-                "clone_resistance_validated": main_prof.clone_resistance_validated,
-            },
-            "combined": {cat: dict(cnt) for cat, cnt in sorted(outcomes.items())},
-            "combined_if_clone_resistance_assumed": {cat: dict(cnt) for cat, cnt in sorted(outcomes_hyp.items())},
-        }
-        if naive_gen:
-            wb = calib.profiles["wideband"]
-            ne, _ = eer(naive_gen, naive_imp)
-            row["naive_channel_strategy"] = {
-                "eer": ne,
-                "frr_at_wideband_accept": float(np.mean(np.array(naive_gen) < wb.speaker_accept)),
-                "far_at_wideband_accept": float(np.mean(np.array(naive_imp) >= wb.speaker_accept)),
-            }
-        summary[cond] = row
-
-        sp, so = row["speaker"], row["spoof"]
-        out(f"### {cond}\n")
-        out(f"Channel routing: {row['channels']}; speaker profile mostly `{row['profile']}`\n")
-        out("| Speaker verification | value |\n|---|---|")
-        out(f"| genuine / impostor trials | {sp['n_genuine']} / {sp['n_impostor']} |")
-        out(f"| EER | {pct(sp['eer'])} |")
-        out(f"| FRR at accept threshold (A rejected) | {pct(sp['frr'])} |")
-        out(f"| FAR at accept threshold (B accepted) | {pct(sp['far'])} |")
-        out(f"| clones passing speaker check alone (C) | {sp['clone_pass']}/{sp['n_clone']} |")
-        if "naive_channel_strategy" in row:
-            nv = row["naive_channel_strategy"]
-            out(f"| naive: phone clip vs full-band voiceprint, EER | {pct(nv['eer'])} |")
-            out(f"| naive: FRR / FAR at full-band threshold | {pct(nv['frr_at_wideband_accept'])} / {pct(nv['far_at_wideband_accept'])} |")
-        out("\n| Spoof detection | value |\n|---|---|")
-        out(f"| bona fide / spoof clips | {so['n_bonafide']} / {so['n_spoof']} |")
-        out(f"| EER | {pct(so['eer'])} |")
-        out(f"| BPCER: genuine flagged as AI | {pct(so['bpcer_flag'])} |")
-        out(f"| BPCER: genuine not cleared | {pct(so['bpcer_not_cleared'])} |")
-        out(f"| EER, clones of enrolled speaker only (C) | {pct(so['eer_clone_only'])} |")
-        out(f"| clones cleared / flagged (C) | {so['clone_cleared']}/{so['n_clone']} cleared, {so['clone_flagged']}/{so['n_clone']} flagged |")
-        out(f"| toy synthetic cleared (D) | {so['synthetic_cleared']}/{so['n_synthetic']} |")
-        out(f"| APCER: spoof cleared | {pct(so['apcer_cleared'])} |")
-        out(f"| APCER: spoof not flagged | {pct(so['apcer_not_flagged'])} |")
-        out(f"| may flag 'possible AI' / clone resistance validated | {so['flag_reliable']} / {so['clone_resistance_validated']} |")
-        out("\n| Combined | n | likely authentic (95% upper) | could not verify | possible AI | no match | poor audio |")
-        out("|---|---|---|---|---|---|---|")
-        for cat in ("A", "B", "C", "D", "R"):
-            cnt = outcomes.get(cat)
-            if not cnt:
-                continue
-            n = sum(cnt.values())
-            acc = cnt.get(LIKELY_AUTHENTIC, 0)
-            out(f"| {cat} | {n} | {acc} ({pct(acc / n)}, <= {pct(wilson_upper(acc, n))}) | {cnt.get('could_not_verify', 0)} | "
-                f"{cnt.get('possible_ai_voice', 0)} | {cnt.get('no_match', 0)} | {cnt.get('poor_audio', 0)} |")
-        if not main_prof.clone_resistance_validated:
-            out("\nIf clone resistance were assumed validated (it is not), \"likely authentic\" would be given to:")
-            for cat in ("A", "B", "C", "D"):
-                cnt = outcomes_hyp.get(cat)
-                if cnt:
-                    n = sum(cnt.values())
-                    acc = cnt.get(LIKELY_AUTHENTIC, 0)
-                    out(f"- {cat}: {acc}/{n} ({pct(acc / n)}, 95% upper {pct(wilson_upper(acc, n))})")
-        out("")
-
-    missing = []
-    if not any(c.kind == "clone" for c in clips):
-        missing.append("No category C (clone of enrolled speaker) data: the key attack is unmeasured.")
-    if not any(c.kind == "replay" for c in clips):
-        missing.append("No replay recordings: replay attacks are unmeasured.")
-    out("## Evidence still missing\n")
-    for m in missing + [
-        "Modern zero-shot neural clones (e.g. XTTS, F5-TTS, commercial cloning services) of enrolled speakers.",
-        "Real phone-call recordings (codecs, AGC, packet loss) rather than simulated channels.",
-        "Real family speakers (accents, ages, children, elderly voices) and real enrollment conditions.",
-    ]:
+    out(f"- models: speaker `{embedder.name}` ({embedder.hash[:12]}), spoof " + ", ".join(f"`{d.name}` ({d.hash[:12]})" for d in detectors)
+        + (f", asr `{recognizer.name}` ({recognizer.hash[:12]})" if recognizer else ""))
+    out(f"- calibration `{calib.version}` ({calib.status}); fold scored: **{part_target}**; trials cropped to {args.max_trial_s}s; enrollment always clean")
+    out(f"- generators seen in calibration: {sorted(seen_generators) or 'none'}")
+    out("- clips by (kind, generator, partition): " + ", ".join(f"{k}/{g}/{p}={n}" for (k, g, p), n in sorted(counts.items())))
+    if notes:
+        out("\n## Calibration derivation (calib fold)\n\n```")
+        lines.extend(notes)
+        out("```")
+    out(f"\n## Results on the {part_target} fold\n")
+    summary = score_fold(ctx, calib, part_target, seen_generators, out)
+    if fp:
+        summary["_frozen"] = fp
+    out("## Security bar (docs/SECURITY_BAR.md)\n")
+    out("| Row | Status | Detail |\n|---|---|---|")
+    for key, status, detail in bar_status(summary, conditions):
+        out(f"| {key} | **{status}** | {detail} |")
+    out("\n## Evidence still missing\n")
+    for m in ["Replay recordings (E/F): no data. The replay signal stays REPLAY_UNKNOWN.",
+              "Real human speech saying challenge phrases (R10): only synthetic voices were available.",
+              "Real phone calls and consented family recordings (R14): channels are simulated.",
+              "A spoof detector trained on data disjoint from ASVspoof 2019 LA (R12): the wav2vec2-based checkpoints were unreachable.",
+              "Commercial / current zero-shot cloners (XTTS, F5-TTS, ElevenLabs-class): only 2022 open-source generators could be run."]:
         out(f"- {m}")
 
     args.report.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
-    (args.report / f"report-{stamp}.md").write_text("\n".join(lines) + "\n")
-    (args.report / f"report-{stamp}.json").write_text(json.dumps({"calibration": calib.version, "results": summary}, indent=2, default=float))
+    name = f"FINAL-{fp['policy_commit'][:10]}-{stamp}" if fp else f"dev-{stamp}"
+    (args.report / f"{name}.md").write_text("\n".join(lines) + "\n")
+    (args.report / f"{name}.json").write_text(json.dumps({"calibration": calib.version, "frozen": fp, "results": summary}, indent=1, default=float))
     print("\n".join(lines))
-    print(f"\nreport written to {args.report}/report-{stamp}.md", file=sys.stderr)
+    print(f"\nreport written to {args.report}/{name}.md", file=sys.stderr)
 
 
 if __name__ == "__main__":

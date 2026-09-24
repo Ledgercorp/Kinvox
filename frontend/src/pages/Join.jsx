@@ -29,7 +29,7 @@ export default function Join() {
       } else {
         signIn(await api.post('/auth/signup', { ...form, invite_token: token }))
       }
-      nav('/enroll')
+      nav('/')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -52,8 +52,8 @@ export default function Join() {
         <div className="big-emoji">👪</div>
         <h1>Join {invite.family_name}</h1>
         <p className="muted">
-          {invite.invited_by} invited you to Kinvox so your family can tell real calls from AI voice clones.
-          {invite.member_count > 1 && ` ${invite.member_count} members already joined.`}
+          {invite.invited_by} invited you{invite.intended_name ? ` (${invite.intended_name})` : ''} to Kinvox so your family can tell real calls from AI voice clones.
+          {invite.member_count > 1 && ` ${invite.member_count} members already joined.`} The family owner will confirm who you are before you can record your voice.
         </p>
       </div>
       <form onSubmit={join} className="stack">
