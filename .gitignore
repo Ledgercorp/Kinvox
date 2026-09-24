@@ -8,6 +8,6 @@ node_modules/
 dist/
 *.db
 /backend/models/
-/backend/eval_data/
-/backend/eval_cache/
+/backend/eval_data*/
+/backend/eval_cache*/
 /backend/eval_reports/
