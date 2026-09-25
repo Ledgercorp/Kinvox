@@ -277,7 +277,14 @@ the first expected token, after the same E2E showed that saying the word pair tw
 order satisfied the loose matcher. Both changes are in the challenge scorer, not in the voice
 policy.
 
-## 8. Path A: trusted device, end to end
+## 8. Browser E2E: the product matrix and Path A
+
+Product matrix (`frontend/e2e/product_matrix.cjs`, real models, Postgres): all 25 steps pass;
+the row in §11 lists them. The clone that says the phrase in the enrolled voice is still
+`could_not_verify` for the same three reasons as in Phase 3; nothing in the matrix relies on
+detection.
+
+### Path A: trusted device, end to end
 
 `frontend/e2e/passkey.cjs` with Chromium's **virtual authenticator** (CTAP2, internal, user
 verification on; no real device involved):
@@ -347,6 +354,7 @@ as fast as Resemblyzer and needs no torch at inference.
 | `npm run build` | pass |
 | `frontend/e2e/passkey.cjs` (virtual authenticator) | all assertions pass (§8) |
 | `frontend/e2e/strong_check.cjs` | protocol and UI pass; genuine-caller pass only with base.en (§7) |
+| `frontend/e2e/product_matrix.cjs` (real Resemblyzer + AASIST + AASIST-L + Whisper base.en, Postgres) | every step as expected: enrolment, PIN passphrase, pending applicant blocked, leaked link, typed-name approval, re-enrolment needs password, genuine clip without / with wrong phrase → could not verify (right reasons), YourTTS clone saying the correct phrase → could not verify (`spoof_score_inconclusive`, `clone_detection_unvalidated`, `replay_not_assessed`), other person → could not verify, synthetic voice → possible AI, pending member 403, rejected member, invite revoked, challenge reuse / unknown / expiry, degraded and too-short audio → poor audio, PIN case-insensitive and lockout 429, re-enrol without password 403, voiceprint deletion |
 
 ## 12. CI
 
