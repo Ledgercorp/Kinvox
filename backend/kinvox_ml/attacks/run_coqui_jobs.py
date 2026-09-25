@@ -27,11 +27,15 @@ def find(name, fname):
 from TTS.api import TTS  # noqa: E402
 from TTS.utils.synthesizer import Synthesizer  # noqa: E402
 
-yourtts = TTS(model_path=find("tts_models--multilingual--multi-dataset--your_tts", "model_file.pth"),
-              config_path=find("tts_models--multilingual--multi-dataset--your_tts", "config.json"), progress_bar=False)
-lj = TTS(model_path=find("tts_models--en--ljspeech--vits", "model_file.pth"), config_path=find("tts_models--en--ljspeech--vits", "config.json"), progress_bar=False)
-freevc = Synthesizer(vc_checkpoint=find("voice_conversion_models--multilingual--vctk--freevc24", "model.pth"),
-                     vc_config=find("voice_conversion_models--multilingual--vctk--freevc24", "config.json"), use_cuda=False)
+gens = {j["generator"] for j in jobs}  # load only what the jobs use (the final corpus needs YourTTS only)
+yourtts = lj = freevc = None
+if "yourtts" in gens:
+    yourtts = TTS(model_path=find("tts_models--multilingual--multi-dataset--your_tts", "model_file.pth"),
+                  config_path=find("tts_models--multilingual--multi-dataset--your_tts", "config.json"), progress_bar=False)
+if "freevc" in gens:
+    lj = TTS(model_path=find("tts_models--en--ljspeech--vits", "model_file.pth"), config_path=find("tts_models--en--ljspeech--vits", "config.json"), progress_bar=False)
+    freevc = Synthesizer(vc_checkpoint=find("voice_conversion_models--multilingual--vctk--freevc24", "model.pth"),
+                         vc_config=find("voice_conversion_models--multilingual--vctk--freevc24", "config.json"), use_cuda=False)
 
 
 def resample16(x, sr):
