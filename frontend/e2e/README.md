@@ -10,3 +10,12 @@ anti-spoof models.
 ```
 ENROLL_WAV=/path/to/12s_speech.wav TTS_HELPER=/path/to/say_server.py NODE_PATH=$(npm root -g) node e2e/strong_check.cjs
 ```
+
+`product_matrix.cjs` is the full-product matrix with **real models and Postgres**: account and
+family creation, invite, pending applicant blocked, leaked link, owner approval by typed name,
+enrolment and re-enrolment (password), genuine / impostor / clone checks with the challenge
+phrase (a YourTTS clone speaking the phrase in the enrolled voice), challenge reuse / unknown /
+expiry, degraded and too-short audio, family PIN rules and lockout, invite revocation,
+voiceprint deletion. It needs local audio fixtures (`FIXTURES=` directory with `alice_mic.wav`,
+`bob_mic.wav`, `bob_genuine.wav`, `bob_phone.wav`, `bob_noisy.wav`, `stranger.wav`,
+`ai_voice.wav`, `short.wav`) and the TTS environment for the clone; audio is not committed.
