@@ -83,8 +83,41 @@ def loco(backbone: str, mode: str) -> Path:
     return out
 
 
+def independence(run_a: str, run_b: str) -> Path:
+    """K1 (development): of the spoof windows detector A misses at its 5 % calib-b threshold
+    (calib-a + dev-eval), the fraction detector B catches at its own threshold."""
+    from .eval6 import threshold
+    from .heads import load_head, score
+
+    out = {}
+    sc = {}
+    for tag, rd in (("a", run_a), ("b", run_b)):
+        exp = json.loads((BACKEND / rd / "experiment.json").read_text())
+        banks, feats = _load(exp["backbone"])
+        m = load_head(BACKEND / rd, feats["calib"].shape[1:])
+        cb = banks["calib"]
+        s = score(m, feats["calib"])
+        sub = np.array([r["sub_split"] for r in cb.index])
+        y = np.array([r["label"] != "bonafide" for r in cb.index])
+        thr = threshold(s[(sub == "calib-b") & ~y])
+        d = score(m, feats["deveval"]) if "deveval" in feats else np.zeros(0)
+        sc[tag] = {"flag": np.r_[s[(sub == "calib-a") & y], d] >= thr, "run": rd, "backbone": exp["backbone"], "mode": exp["mode"]}
+    miss_a = ~sc["a"]["flag"]
+    caught = int((miss_a & sc["b"]["flag"]).sum())
+    both = int((miss_a & ~sc["b"]["flag"]).sum())
+    out = {"a": {k: v for k, v in sc["a"].items() if k != "flag"}, "b": {k: v for k, v in sc["b"].items() if k != "flag"},
+           "spoof_windows": int(len(miss_a)), "misses_a": int(miss_a.sum()), "caught_by_b": caught, "missed_by_both": both,
+           "fraction_caught": caught / max(1, int(miss_a.sum())), "K1_met": bool(miss_a.sum() >= 200 and caught / max(1, int(miss_a.sum())) >= 0.5),
+           "K1_sufficient": bool(miss_a.sum() >= 200)}
+    p = DOCS / "independence.json"
+    p.write_text(json.dumps(out, indent=1, default=float))
+    return p
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "matrix":
         print(matrix())
+    elif sys.argv[1] == "independence":
+        print(independence(sys.argv[2], sys.argv[3]))
     elif sys.argv[1] == "loco":
         print(loco(sys.argv[2], sys.argv[3]))
