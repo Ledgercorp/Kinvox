@@ -96,12 +96,12 @@ telephone audio costs a quarter of genuine callers, mostly in the speaker check.
 | System | Impostors accepted | kNN-VC clones accepted |
 |---|---|---|
 | TitaNet alone | 0 / 4,473 | 139 / 469 = 29.6 % |
-| Cascade as one score (min of standardised margins) | 0 / 4,473 | 0 / 469 (v1 report) |
+| Cascade as one score (min of standardised margins) | 0 / 4,473 | 5 / 469 = 1.1 % |
 | Score-level SASV (monotonic LR on TitaNet cosine + CM logits, fitted on train-val) | 0 / 4,473 | 0 / 469 |
-| Embedding-level SASV (MLP on TitaNet pair features + PCA of SSL statistics) | see report | 10.0 % (v1 report) |
+| Embedding-level SASV (MLP on TitaNet pair features + PCA of SSL statistics) | 3 / 4,473 | 47 / 469 = 10.0 % |
 
-At the stricter 90 % point every speaker-plus-CM combination stops kNN-VC completely on
-calib-a, while the speaker model alone passes 30 %. The frozen product decision is the cascade
+At the stricter 90 % point the score-level combination stops every kNN-VC clone on calib-a and
+the cascade stops all but 1.1 %, while the speaker model alone passes 30 %. The frozen product decision is the cascade
 at the bar's operating points (97 % clean genuine acceptance), where 5.3 % get through: the
 difference is mostly the operating point, not the combiner. The embedding-level learner
 overfits the few train-val speakers and is worse than the simple score-level combination.
