@@ -67,3 +67,52 @@ def test_speaker_partition_is_deterministic_and_final_corpora_never_develop():
     assert 0.6 < a.count("train") / len(a) < 0.8
     assert set(speaker_split("voices", str(i)) for i in range(50)) == {"replay-dev", "replay-final"}
     assert speaker_split("librispeech", "84", {"librispeech:84": "train"}) == "train"
+
+
+# --------------------------------------------------------------------------- streaming
+
+
+def test_one_anomalous_window_never_reaches_high_risk():
+    from kinvox_ml.p6.streaming import StreamParams, run
+
+    p = StreamParams()
+    llr = [-3.0] * 10 + [6.0] + [-3.0] * 10  # one extreme window inside a genuine call
+    states = run(llr, p).states
+    assert "HIGH_RISK" not in states and "SUSPICIOUS" not in states
+    assert states[-1] == "NORMAL"
+
+
+def test_sustained_evidence_escalates_then_decays_with_hysteresis():
+    from kinvox_ml.p6.streaming import STATES, StreamParams, call_metrics, run
+
+    p = StreamParams()
+    tr = run([3.0] * 8 + [-4.0] * 8, p)
+    idx = [STATES.index(s) for s in tr.states]
+    assert max(idx) == 3 and idx[:3] != [3, 3, 3]            # persistence: not HIGH_RISK at once
+    assert all(b - a <= 3 for a, b in zip(idx, idx[1:]))
+    assert tr.states[-1] == "NORMAL"
+    m = call_metrics(tr.states, p, attack=True)
+    assert m["detected"] and m["t_suspicious"] <= m["t_high_risk"]
+
+
+def test_streaming_is_deterministic_and_counts_false_warnings():
+    from kinvox_ml.p6.streaming import StreamParams, call_metrics, run
+
+    rng = np.random.default_rng(0)
+    llr = rng.normal(-2, 2, 120)
+    p = StreamParams(drift=0.5, a_watch=1.0, a_susp=2.0, a_high=4.0)
+    a, b = run(llr, p), run(llr, p)
+    assert a.states == b.states and a.cusum == b.cusum
+    m = call_metrics(a.states, p, attack=False)
+    assert m["warning_events"] >= 0 and m["warnings_per_min"] == round(m["warning_events"] / (m["duration_s"] / 60), 4)
+
+
+def test_stream_fit_respects_the_false_warning_budget():
+    from kinvox_ml.p6.streaming import call_metrics, fit_params, run
+
+    rng = np.random.default_rng(1)
+    gen = [rng.normal(-2, 1.5, 40) for _ in range(30)]
+    att = [rng.normal(1.0, 1.5, 20) for _ in range(30)]
+    p, info = fit_params(gen, att, budget_warnings_per_call=0.05)
+    w = np.mean([call_metrics(run(c, p).states, p, False)["warning_events"] for c in gen])
+    assert w <= 0.05 and len(info["grid"]) == 24
