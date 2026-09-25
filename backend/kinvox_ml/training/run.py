@@ -217,7 +217,7 @@ def run(cfg: dict) -> Path:
     except Exception:
         pass
     rec = {
-        "experiment_id": exp_id, "git_commit": git("rev-parse", "HEAD"), "git_dirty": bool(git("status", "--porcelain", "--", "kinvox_ml")),
+        "experiment_id": exp_id, "git_commit": git("rev-parse", "HEAD"), "git_dirty": bool(git("status", "--porcelain", "--", "kinvox_ml", ":!kinvox_ml/runs")),
         "architecture": arch, "model_family": ARCHS[arch].family, "parameters": n_params(model),
         "initialization": {"type": "torch default (random)", "seed": seed, "state_sha256": init_hash}, "seed": seed,
         "train_manifest": {"manifest": str(MANIFEST.relative_to(BACKEND)), "manifest_sha256": manifest_hash(),
