@@ -480,3 +480,13 @@ def test_monotonic_sasv_respects_signs_even_when_data_disagree():
     assert c[0] > 0 and c[1] < 0 and c[2] <= 1e-12
     acc = (m.decision_function(np.column_stack([spk, cm, bad])) > 0) == (y == 1)
     assert acc.mean() > 0.9
+
+
+def test_baseline_shards_cover_every_window_exactly_once():
+    from kinvox_ml.evaluation.score_baselines import shard_range
+
+    for n in (0, 1, 7, 10773):
+        for k in (1, 2, 3, 4):
+            spans = [shard_range(n, i, k) for i in range(k)]
+            assert spans[0][0] == 0 and spans[-1][1] == n
+            assert all(a[1] == b[0] for a, b in zip(spans, spans[1:]))
