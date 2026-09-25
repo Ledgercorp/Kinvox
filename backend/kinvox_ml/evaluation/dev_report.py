@@ -267,7 +267,7 @@ def sasv_compare(b, tb, recs, rows, S, fused, out, runs, report) -> dict:
         return o
 
     fz = fused.get("kinvox_cm")
-    systems = {"score_level": s_score}
+    systems = {"score_level": s_score, "speaker_only_titanet": np.asarray(ta["cos"]["titanet"], float)}
     if s_emb is not None:
         systems["embedding_level"] = s_emb
     if fz is not None:  # the cascade expressed as one score: min of the two margins
