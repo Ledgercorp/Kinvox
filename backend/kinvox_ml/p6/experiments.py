@@ -46,13 +46,14 @@ def run_one(backbone: str, mode: str, track: str, seed: int = 61, extra: dict | 
             "train_windows", "best_epoch", "checkpoint_hash", "parameters", "runtime_seconds", "trained_generators", "trained_bonafide_corpora")}, "dev": res}
 
 
-def matrix() -> Path:
+def matrix(backbones=BACKBONES) -> Path:
     DOCS.mkdir(parents=True, exist_ok=True)
     out = DOCS / "dev_matrix.json"
     rows = json.loads(out.read_text()) if out.exists() else []
     done = {r["experiment"]["experiment_id"] for r in rows}
-    for bb in BACKBONES:
-        if not (BACKEND / "p6_cache" / "bank_train" / f"feat_{bb}.npy").exists():
+    for bb in backbones:
+        if not all((BACKEND / "p6_cache" / f"bank_{b}" / f"feat_{bb}.npy").exists() for b in ("train", "calib")):
+            print(bb, "features not ready, skipped", flush=True)
             continue
         for track in TRACKS:
             for mode in MODES:
@@ -116,7 +117,7 @@ def independence(run_a: str, run_b: str) -> Path:
 
 if __name__ == "__main__":
     if sys.argv[1] == "matrix":
-        print(matrix())
+        print(matrix(tuple(sys.argv[2:]) or BACKBONES))
     elif sys.argv[1] == "independence":
         print(independence(sys.argv[2], sys.argv[3]))
     elif sys.argv[1] == "loco":
