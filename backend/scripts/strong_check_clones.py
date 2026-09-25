@@ -51,7 +51,10 @@ def main() -> None:
     detectors = [AasistDetector(d.strip(), threads=4) for d in args.detectors.split(",")]
     recognizer = WhisperRecognizer(args.asr, threads=2)
     calib = Calibration.load(args.calibration)
-    engine = AuthenticationEngine(embedder, detectors, calibration=calib)
+    from app.config import get_settings
+
+    st = get_settings()
+    engine = AuthenticationEngine(embedder, detectors, calib, st.enroll_min_speech_s, st.verify_min_speech_s)
     conditions = args.conditions.split(",")
 
     vps: dict[str, VoiceprintRef] = {}

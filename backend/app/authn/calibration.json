@@ -190,5 +190,17 @@
     "superseded": "Phase 4 changed policy files (engine.py/antispoof.py lineage voting); the Phase 3 final set became development data. See docs/EVALUATION.md."
    }
   ]
+ },
+ "frozen": {
+  "policy_commit": "7313fea67d1512ef591809280960d91d39603605",
+  "policy_sha256": "0dbbb6494ccff1198b2b6ab741dc9dec395fe7aa064b3813e47d1e8bce2faa0a",
+  "calibration_version": "20260924-bc75783",
+  "calibration_sha256": "2c23a255b81ebb8d86bd0703676cb49aa02fa4f3ab1c7cf2241d0a51073ceea1",
+  "manifest_sha256": "fa143bee0c129251a96168f67a056d7f81abf584a2dc11b4efda7594fbf9ffe5",
+  "scored_at": "2026-09-25T00:54:14+00:00",
+  "fold": "final",
+  "report": "docs/eval/FINAL-P4-2026-09-25.md",
+  "security_bar": "NOT MET (see report)",
+  "phase": 4
  }
 }
