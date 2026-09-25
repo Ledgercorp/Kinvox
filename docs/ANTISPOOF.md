@@ -129,6 +129,11 @@ What was learned:
 - Noise is the SSL head's weakest channel (16.9 % bona fide rejected at 10-20 dB SNR, against
   3.8 % clean).
 
+Final evaluation (unseen speakers and families, scored once): the fused CM accepted 21.5 % of
+ZipVoice (flow matching) and 20.1 % of kNN-VC clones of new speakers, 0.4 % of Pocket TTS and
+none of YourTTS, Matcha or Supertonic. Its threshold, set on LibriSpeech + VCTK bona fide, was
+too loose for VCTK-only speakers: the detector partly tracks the recording corpus.
+
 Kinvox-CM is a research stack (`backend/kinvox_ml/`) evaluated against its own bar
 (docs/KINVOX_CM_SECURITY_BAR.md). It is not wired into the app's decision, and the app's
 `likely_authentic` outcome stays disabled.

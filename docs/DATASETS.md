@@ -105,6 +105,25 @@ Rules enforced by code and tests (`backend/tests/test_kinvox_ml.py`):
   training data for a detector (the detector does not reproduce it), Pocket TTS output is
   evaluation-only.
 
+### As generated (Phase 5)
+
+| Split | Bona fide | Spoof by generator |
+|---|---|---|
+| TRAIN | 975 clips (VCTK56 train speakers, LibriSpeech) | Piper 250, Soft-VC 160, YourTTS 180, FreeVC 180, plus Phase 3/4 VITS, YourTTS, FreeVC and Tortoise clips of TRAIN speakers |
+| CALIB | 509 clips | kNN-VC 302, Kokoro 165, Kitten 120 |
+| FINAL (after the freeze) | 960 trial clips (30 speakers x utterances 8-39) | ZipVoice 360, Pocket TTS 360, Matcha 60, Supertonic 60; seen controls on FINAL speakers: kNN-VC 180, YourTTS 180 |
+
+Manifest `p5_data/manifest_v1.jsonl` (sha256 `6400310b…`, 5,121 development clips); the FINAL
+records are built by `kinvox_ml/evaluation/final_eval.py:final_records()` only after the freeze.
+
+**Licence caution (owner decision before any commercial release).** The YourTTS checkpoint is
+CC BY-NC-ND 4.0, and its output was used as TRAIN data for the Kinvox-CM detectors. Whether a
+detector trained on that output may be shipped commercially is not settled by the licence
+text; if in doubt, retrain without the YourTTS clips (the training framework takes a filter:
+`train_filter` in the run config). Pocket TTS output (non-commercial ONNX export) was used only
+for the final evaluation and trained nothing. WavLM-Large is MIT; LibriSpeech and VCTK are
+CC BY 4.0.
+
 ## Channel augmentation (not replay)
 
 15 simulated operations (`kinvox_ml/augment.py`): telephone, cellular (8 kHz + Opus 6-8 kbps),

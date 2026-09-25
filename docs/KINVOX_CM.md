@@ -8,6 +8,11 @@ evidence about the audio. Neither substitutes for the other (docs/TRUST_MODEL.md
 
 Results: docs/EVALUATION_PHASE5.md. Security bar: docs/KINVOX_CM_SECURITY_BAR.md.
 
+**Final result (frozen `eb8028a`, scored once): bar NOT MET.** Unseen ZipVoice clones pass the
+complete decision 20.9 % of the time and 27 of 30 final speakers are defeated at least once;
+impostor acceptance 1.5 %; telephone genuine acceptance 60 %. Met: clean, codec and noise
+genuine acceptance, challenge-phrase clones (3.0 %), unseen non-cloning synthetic (0 / 25,200).
+
 ## Architecture
 
 ```

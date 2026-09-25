@@ -251,8 +251,14 @@ results (docs/EVALUATION_PHASE5.md) change three parts of this model:
   acceptance on one group of speakers gave about 1 % on another. Score normalisation fixed
   that but let more clones through.
 
+The final evaluation on 30 unseen speakers confirmed it and was worse (docs/EVALUATION_PHASE5.md):
+ZipVoice, a zero-shot flow-matching cloner the countermeasure never saw, was accepted by the
+complete decision 20.9 % of the time and defeated **27 of 30 speakers** at least once; kNN-VC
+clones of new speakers got through 16.9 %; impostor acceptance was 1.5 %. The Kinvox-CM bar
+is NOT MET, and voice alone must still never be treated as proof of identity.
+
 None of this replaces Path A: a device-signed confirmation is the only answer a clone cannot
-produce. The final, unseen-generator numbers are in docs/EVALUATION_PHASE5.md.
+produce.
 
 ## What would change these conclusions
 
