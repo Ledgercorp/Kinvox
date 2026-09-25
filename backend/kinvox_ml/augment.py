@@ -262,3 +262,34 @@ def apply(x: np.ndarray, chain: Chain) -> np.ndarray:
 def apply_named(x: np.ndarray, op: str, key: str) -> np.ndarray:
     """One named condition (used by evaluation, e.g. 'telephone', 'opus')."""
     return _fit(FUNCS[op](np.asarray(x, dtype=np.float32), rng_for(key, op)), len(x))
+
+
+# --------------------------------------------------------------------------- named evaluation conditions
+# Fixed parameters so each reported row is one well-defined channel (docs/KINVOX_CM_SECURITY_BAR.md).
+
+def _noise_at(x: np.ndarray, snr: float, key: str) -> np.ndarray:
+    r = rng_for(key, "noise-cond")
+    bank = _noise_bank()
+    nz = bank[int(r.integers(0, len(bank)))] if bank else r.standard_normal(len(x)).astype(np.float32)
+    if len(nz) < len(x):
+        nz = np.tile(nz, int(np.ceil(len(x) / len(nz))))
+    s = int(r.integers(0, len(nz) - len(x) + 1))
+    nz = nz[s:s + len(x)]
+    ps, pn = float(np.mean(x ** 2)) + 1e-12, float(np.mean(nz ** 2)) + 1e-12
+    return np.clip(x + nz * np.sqrt(ps / (pn * 10 ** (snr / 10))), -1, 1).astype(np.float32)
+
+
+CONDITIONS = {
+    "clean": lambda x, k: np.asarray(x, dtype=np.float32),
+    "telephone": lambda x, k: telephone(np.asarray(x, dtype=np.float32), rng_for(k, "telephone")),
+    "opus12": lambda x, k: _fit(_ffmpeg(x, ["-c:a", "libopus", "-b:a", "12k"], "ogg"), len(x)),
+    "aac32": lambda x, k: _fit(_ffmpeg(x, ["-c:a", "aac", "-b:a", "32k"], "adts"), len(x)),
+    "mp332": lambda x, k: _fit(_ffmpeg(x, ["-c:a", "libmp3lame", "-b:a", "32k"], "mp3"), len(x)),
+    "noise20": lambda x, k: _noise_at(np.asarray(x, dtype=np.float32), 20.0, k),
+    "noise10": lambda x, k: _noise_at(np.asarray(x, dtype=np.float32), 10.0, k),
+}
+CONDITION_GROUPS = {"clean": ["clean"], "telephone": ["telephone"], "codec": ["opus12", "aac32", "mp332"], "noise": ["noise20", "noise10"]}
+
+
+def apply_condition(x: np.ndarray, condition: str, key: str) -> np.ndarray:
+    return np.nan_to_num(CONDITIONS[condition](x, key)).astype(np.float32)

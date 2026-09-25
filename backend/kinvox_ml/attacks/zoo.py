@@ -28,7 +28,7 @@ from ..audio import SR
 from ..registry import GENERATORS, MODELS
 
 OSS = Path("/home/user/oss")
-THREADS = 4
+THREADS = int(__import__("os").environ.get("KINVOX_GEN_THREADS", "4"))
 
 
 def _resample(x: np.ndarray, a: int, b: int) -> np.ndarray:

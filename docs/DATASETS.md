@@ -55,3 +55,62 @@ published terms so they can be fetched later where the network permits.
   evaluation; the model and its output are not distributed, sold or shipped with the product.
   A commercial evaluation pipeline should replace it with a permissively licensed cloner.
 - The "dt" clips have no stated licence; they stay on the evaluation machine.
+
+---
+
+# Phase 5 (Kinvox-CM) dataset registry
+
+Machine-readable sources: `backend/kinvox_ml/registry.py` (REAL_SOURCES, GENERATORS),
+`backend/kinvox_ml/artifacts.json` (model hashes), `backend/kinvox_ml/partitions/speakers_v1.json`
+(speaker splits), and the clip manifest `backend/p5_data/manifest_v1.jsonl` (+ `.sha256`), which
+records for every clip: label, speaker, voice, generator, architecture/vocoder family, split,
+licence and a content hash. Audio is not committed.
+
+## Real human speech
+
+| Name | Version / source | Licence | Speakers | Clips used | Language / rate | Permitted use in Kinvox-CM |
+|---|---|---|---|---|---|---|
+| LibriSpeech subsets | test-other (10 × 10) + train-clean-100 (251 × 1), copied in the Resemblyzer repository | CC BY 4.0 | 261 | all | en, 16 kHz, read audiobooks | train + calibration (never final: every one was scored in Phase 3/4) |
+| VCTK56 via MS-SNSD | `microsoft/MS-SNSD` clean_train, Valentini 56-speaker VCTK subset (58 ids present), first 40 utterances per speaker | CC BY 4.0 (VCTK) | 58 | 2,320 | en (UK accents), 16 kHz, read sentences, studio | 18 train, 10 calibration, **30 final** |
+| MS-SNSD noise | `microsoft/MS-SNSD` noise_train | Freesound CC0 and DEMAND CC BY-SA 3.0 | – | 129 | 16 kHz | augmentation only |
+| Resemblyzer "dt" | YouTube excerpts | not stated | 1 | – | – | **excluded** |
+
+## Synthetic speech and voice conversion (generator zoo)
+
+Lineage recorded on three axes; the split is decided per **architecture family**.
+
+| Generator | Architecture family | Vocoder | Cloning? | Split | Licence | Output use |
+|---|---|---|---|---|---|---|
+| YourTTS | VITS | HiFi-GAN | yes | TRAIN | CC BY-NC-ND 4.0 | training data only (output never shipped) |
+| VCTK-VITS, LJ-VITS | VITS | HiFi-GAN | no | TRAIN | Apache-2.0 | training |
+| Piper (5 voices) | VITS | HiFi-GAN | no | TRAIN | MIT / voice cards | training |
+| FreeVC | SSL-bottleneck VC (WavLM) | HiFi-GAN | yes | TRAIN | MIT | training |
+| Soft-VC | HuBERT-soft VC (any-to-one, LJ voice) | HiFi-GAN | no | TRAIN | MIT | training |
+| Tortoise v2 | AR transformer + diffusion | UnivNet | yes | TRAIN (Phase 4 clips) | Apache-2.0 | training |
+| kNN-VC | retrieval VC (WavLM kNN) | HiFi-GAN (prematched) | yes | CALIB | MIT | calibration and model selection only |
+| Kokoro | StyleTTS2 | iSTFTNet | no | CALIB | Apache-2.0 | calibration only |
+| Kitten | not documented | not documented | no | CALIB | Apache-2.0 | calibration only |
+| ZipVoice (distill) | flow matching | Vocos | yes | **FINAL** | Apache-2.0 (code) | final evaluation only |
+| Pocket TTS | AR LM over continuous codec latents | neural codec decoder | yes | **FINAL** | **non-commercial** (ONNX export) | final evaluation only |
+| Matcha | flow matching | Vocos | no | **FINAL** | Apache-2.0 | final evaluation only |
+| Supertonic 3 | flow matching | own vocoder | no | **FINAL** | MIT | final evaluation only |
+| espeak-ng | formant | – | no | excluded | GPL-3.0 | – |
+
+Rules enforced by code and tests (`backend/tests/test_kinvox_ml.py`):
+- a clip is used only if its generator's split equals the split of the speaker it imitates; a
+  TRAIN generator's clone of a CALIB or FINAL speaker is dropped;
+- FINAL families share no architecture family and no vocoder family with TRAIN or CALIB;
+- FINAL generators cannot be run by the development corpus builder at all;
+- no model is trained on non-commercial audio that it would then ship with: YourTTS output is
+  training data for a detector (the detector does not reproduce it), Pocket TTS output is
+  evaluation-only.
+
+## Channel augmentation (not replay)
+
+15 simulated operations (`kinvox_ml/augment.py`): telephone, cellular (8 kHz + Opus 6-8 kbps),
+Opus 8-32 kbps, MP3 16-64 kbps, AAC 24-64 kbps (ffmpeg), resampling round trips, packet loss,
+clipping, gain, MS-SNSD / coloured noise at 5-25 dB, pyroomacoustics RIRs (RT60 0.15-0.8 s),
+speakerphone response, microphone EQ, spectral-gating denoise, dynamic-range compression.
+Training uses up to three per window in random but deterministic chains; evaluation uses fixed
+named conditions (clean, telephone, Opus 12k, AAC 32k, MP3 32k, noise 20 dB, noise 10 dB).
+Physical replay (loudspeaker to air to microphone) is a separate category with no data yet.

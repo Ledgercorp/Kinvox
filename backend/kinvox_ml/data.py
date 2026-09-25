@@ -44,7 +44,9 @@ def sub_split(rec: dict) -> str:
 
 
 def build_bank(name: str, records: list[dict], variants: int = 3, max_windows: int = 3, max_ops: int = 3,
-               progress_every: int = 200) -> Path:
+               progress_every: int = 200, conditions: list[str] | None = None) -> Path:
+    """With `conditions`, each window is stored once per named evaluation condition
+    (augment.CONDITIONS) instead of random chains; `variant` then indexes `conditions`."""
     out = CACHE / f"bank_{name}"
     out.mkdir(parents=True, exist_ok=True)
     idx_path = out / "index.jsonl"
@@ -57,8 +59,10 @@ def build_bank(name: str, records: list[dict], variants: int = 3, max_windows: i
             rows.append({"clip_id": r["clip_id"], "error": str(exc)[:200]})
             continue
         for w_i, w in enumerate(windows(wav, max_windows=max_windows)):
-            for v in range(variants):
-                if v == 0:
+            for v in range(len(conditions) if conditions else variants):
+                if conditions:
+                    y, ops = augment.apply_condition(w, conditions[v], f"{r['clip_id']}:{w_i}"), [conditions[v]]
+                elif v == 0:
                     y, ops = w, []
                 else:
                     chain = augment.sample_chain(f"{r['clip_id']}:{w_i}:{v}", max_ops=max_ops)
@@ -67,6 +71,7 @@ def build_bank(name: str, records: list[dict], variants: int = 3, max_windows: i
                 buf[: len(y)] = np.clip(y, -1, 1).astype(np.float16)
                 audio.append(buf)
                 rows.append({"clip_id": r["clip_id"], "path": r["path"], "window": w_i, "variant": v, "ops": ops, "length": len(y),
+                             "condition": conditions[v] if conditions else ("clean" if v == 0 else "augmented"),
                              "label": r["label"], "split": r["split"], "sub_split": sub_split(r), "speaker": r.get("speaker"),
                              "voice": r.get("voice"), "generator": r.get("generator"), "architecture_family": r.get("architecture_family"),
                              "vocoder_family": r.get("vocoder_family"), "kind": r.get("kind"), "source": r.get("source")})
@@ -76,7 +81,8 @@ def build_bank(name: str, records: list[dict], variants: int = 3, max_windows: i
     np.save(out / "audio.npy", np.stack(audio) if audio else np.zeros((0, WIN), np.float16))
     np.save(out / "lengths.npy", np.array([r["length"] for r in good], dtype=np.int32))
     idx_path.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
-    meta = {"name": name, "records": len(records), "windows": len(good), "errors": len(rows) - len(good), "variants": variants,
+    meta = {"name": name, "records": len(records), "windows": len(good), "errors": len(rows) - len(good),
+            "variants": len(conditions) if conditions else variants, "conditions": conditions,
             "max_windows": max_windows, "max_ops": max_ops, "index_sha256": hashlib.sha256(idx_path.read_bytes()).hexdigest()}
     (out / "bank.json").write_text(json.dumps(meta, indent=1))
     return out
