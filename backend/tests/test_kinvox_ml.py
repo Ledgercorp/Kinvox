@@ -266,3 +266,59 @@ def test_speaker_compromise_counts_speakers_not_clips():
     r = speaker_compromise(acc, spk, n_boot=200)
     assert r["speakers_attacked"] == 2 and r["speakers_defeated_at_least_once"] == 2 and r["fraction_defeated"] == 1.0
     assert r["clip_acceptance"]["rate"] == pytest.approx(0.2)
+
+
+# --------------------------------------------------------------------------- policy, champion, final guard
+
+
+def _toy_fusion():
+    from kinvox_ml.fusion.fuse import Fusion
+
+    return Fusion(["a", "b"], [0.0, 0.0], [1.0, 1.0], [1.0, 1.0], [0.5, 0.5], -1.0)
+
+
+def test_policy_never_accepts_with_a_missing_detector_or_low_speaker_score():
+    from kinvox_ml.policy import VoicePolicy
+
+    p = VoicePolicy(_toy_fusion(), tau_cm=0.0, tau_spk=0.5, required=["a", "b"])
+    assert p.decide({"a": -3.0, "b": -3.0}, 0.9).accept
+    d = p.decide({"a": -3.0, "b": None}, 0.9)
+    assert not d.accept and "detector_unavailable:b" in d.reasons
+    assert not p.decide({"a": -3.0, "b": -3.0}, 0.2).accept
+    assert not p.decide({"a": -3.0, "b": -3.0}, None).accept
+    assert not p.decide({"a": 3.0, "b": 3.0}, 0.9).accept
+    assert not p.decide({"a": -3.0, "b": -3.0}, 0.9, quality_ok=False).accept
+
+
+def test_champion_promotion_rules(tmp_path, monkeypatch):
+    from kinvox_ml import champion as ch
+
+    monkeypatch.setattr(ch, "DIR", tmp_path)
+    monkeypatch.setattr(ch, "BUNDLES", tmp_path / "bundles")
+    monkeypatch.setattr(ch, "CURRENT", tmp_path / "bundle.json")
+    monkeypatch.setattr(ch, "HISTORY", tmp_path / "history.json")
+
+    def b(knn, worst, clean=0.9, tel=0.8, imp=0.002, tag=0):
+        return {"detectors": {"x": {"checkpoint_hash": str(tag)}}, "fusion": {"t": tag}, "thresholds": {}, "speaker_model": "titanet",
+                "dev_metrics": {"knnvc_clone_acceptance": knn, "worst_family_acceptance": worst, "impostor_acceptance": imp,
+                                "genuine_acceptance": {"clean": clean, "telephone": tel}}}
+
+    assert ch.propose(b(0.30, 0.40, tag=1))[0]                      # first champion
+    assert not ch.propose(b(0.295, 0.40, tag=2))[0]                 # not enough better
+    assert ch.propose(b(0.20, 0.35, tag=3))[0]                      # better
+    assert not ch.propose(b(0.10, 0.20, clean=0.80, tag=4))[0]      # clean guard
+    assert not ch.propose(b(0.10, 0.20, imp=0.02, tag=5))[0]        # impostor guard
+    hist = json.loads((tmp_path / "history.json").read_text())
+    assert [h["promoted"] for h in hist] == [True, False, True, False, False]
+    assert len(list((tmp_path / "bundles").glob("*.json"))) == 5    # nothing overwritten
+
+
+def test_final_corpus_builder_refuses_before_freeze(tmp_path, monkeypatch):
+    from kinvox_ml.attacks import build_final_corpus as bf
+
+    monkeypatch.setattr(bf, "FROZEN", tmp_path / "FROZEN.json")
+    with pytest.raises(PermissionError, match="freeze"):
+        bf.check_frozen()
+    (tmp_path / "FROZEN.json").write_text(json.dumps({"policy_sha256": "0" * 64}))
+    with pytest.raises(PermissionError, match="policy changed"):
+        bf.check_frozen()
