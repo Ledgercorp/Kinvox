@@ -163,11 +163,25 @@ def voices() -> list[dict]:
     return recs
 
 
+def _previous(corpus: str) -> list[dict]:
+    """Records from the previous build, used when a corpus's raw download was deleted after
+    grouping (the grouped utterances and the source hashes are kept)."""
+    p = OUT / "genuine.jsonl"
+    if not p.exists():
+        return []
+    return [r for r in map(json.loads, p.read_text().splitlines()) if r.get("corpus") == corpus and Path(r["path"]).exists()]
+
+
+def _or_previous(corpus: str, raw: Path, fn) -> list[dict]:
+    return fn() if raw.exists() else _previous(corpus)
+
+
 def build() -> Path:
     OUT.mkdir(parents=True, exist_ok=True)
     libri_p5 = json.loads((BACKEND / "kinvox_ml" / "partitions" / "speakers_v1.json").read_text())
     libri_p5 = libri_p5.get("speakers", libri_p5)
-    recs = phase5_real(libri_p5) + speech_commands() + audiomnist() + fsdd() + voices() + crema_d() + ears()
+    recs = (phase5_real(libri_p5) + _or_previous("speech_commands", RAW / "speech_commands", speech_commands)
+            + _or_previous("audiomnist", RAW / "audiomnist" / "data", audiomnist) + fsdd() + voices() + crema_d() + ears())
     seen, uniq = set(), []
     for r in recs:
         if r["clip_id"] not in seen:
