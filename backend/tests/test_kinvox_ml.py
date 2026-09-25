@@ -303,14 +303,18 @@ def test_champion_promotion_rules(tmp_path, monkeypatch):
                 "dev_metrics": {"knnvc_clone_acceptance": knn, "worst_family_acceptance": worst, "impostor_acceptance": imp,
                                 "genuine_acceptance": {"clean": clean, "telephone": tel}}}
 
+    assert not ch.propose(b(0.30, 0.40, imp=0.02, tag=0))[0]        # a first champion must pass the guards too
     assert ch.propose(b(0.30, 0.40, tag=1))[0]                      # first champion
     assert not ch.propose(b(0.295, 0.40, tag=2))[0]                 # not enough better
     assert ch.propose(b(0.20, 0.35, tag=3))[0]                      # better
     assert not ch.propose(b(0.10, 0.20, clean=0.80, tag=4))[0]      # clean guard
     assert not ch.propose(b(0.10, 0.20, imp=0.02, tag=5))[0]        # impostor guard
     hist = json.loads((tmp_path / "history.json").read_text())
-    assert [h["promoted"] for h in hist] == [True, False, True, False, False]
-    assert len(list((tmp_path / "bundles").glob("*.json"))) == 5    # nothing overwritten
+    assert [h["promoted"] for h in hist] == [False, True, False, True, False, False]
+    assert len(list((tmp_path / "bundles").glob("*.json"))) == 6    # nothing overwritten
+    ch.void_current("test")
+    assert not (tmp_path / "bundle.json").exists() and len(list((tmp_path / "bundles").glob("*.json"))) == 6
+    assert json.loads((tmp_path / "history.json").read_text())[-1]["reason"] == "test"
 
 
 def test_final_corpus_builder_refuses_before_freeze(tmp_path, monkeypatch):

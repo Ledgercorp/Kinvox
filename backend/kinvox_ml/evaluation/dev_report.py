@@ -156,7 +156,8 @@ def policy_and_sasv(b: Bank, tb: Bank, recs, rows, S, fused, report, runs) -> di
     clip_of_row = {int(r): i for i, r in enumerate(first)}
     for sub in ("calib-a", "calib-b"):
         sel = first[[i for i, r in enumerate(recs) if r["sub_split"] == sub]]
-        t = sv.build_trials(b.index, enrolled, sel, enroll_files, nontarget_per_row=2)
+        # every other enrolled speaker: the 0.5 % impostor threshold needs thousands of pairs, not hundreds
+        t = sv.build_trials(b.index, enrolled, sel, enroll_files, nontarget_per_row=len(enrolled))
         ci = np.array([clip_of_row[int(r)] for r in t.row])
         cos = {k: sv.cosine_scores(embs[k], enr[k], t) for k in embs}
         out[sub] = {"trials": t, "clip": ci, "cos": cos}

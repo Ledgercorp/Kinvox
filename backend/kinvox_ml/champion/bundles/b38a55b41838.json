@@ -1,0 +1,72 @@
+{
+ "detectors": {
+  "sslhead": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T082635-s11",
+   "experiment_id": "sslhead-20260925T082635-s11",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "17f2e37e72bfe96071a0047add99c676390913df0cee937b4bcdab7290a83a49",
+   "git_commit": "b780420076dac34046224ad48d6ea22e0d8169bf"
+  }
+ },
+ "fusion": {
+  "names": [
+   "sslhead"
+  ],
+  "mean": [
+   -1.3564339424944944
+  ],
+  "std": [
+   6.724224154331525
+  ],
+  "weights": [
+   2.700540105592449
+  ],
+  "missing_offsets": [
+   -0.5205771323530877
+  ],
+  "bias": 0.4458053207780632,
+  "l2": 0.01,
+  "fitted_on": {
+   "bank": "calib",
+   "sub_split": "calib-b",
+   "clips": 3885
+  }
+ },
+ "thresholds": {
+  "tau_cm": -0.27850136794605046,
+  "tau_spk": 0.43276989459991455,
+  "tau_cm_rule": "5 % bona fide rejection, calib-b, all conditions pooled, clip level",
+  "tau_spk_rule": "0.5 % impostor acceptance, calib-b clean"
+ },
+ "speaker_model": "titanet",
+ "dev_metrics": {
+  "knnvc_clone_acceptance": 0.07889125799573561,
+  "worst_family_acceptance": 0.053691275167785234,
+  "worst_family": "vc-knn-retrieval",
+  "impostor_acceptance": 0.011848341232227487,
+  "genuine_acceptance": {
+   "clean": 0.9704142011834319,
+   "telephone": 0.8047337278106509,
+   "codec": 0.9467455621301775,
+   "noise": 0.8757396449704142
+  },
+  "target_clones": {
+   "knnvc": 0.07889125799573561
+  },
+  "fused_eer_calib_a": 0.059136838664397715
+ },
+ "dev_report": {
+  "path": "../docs/eval/phase5/dev_v1b_fusion_sets.json",
+  "sha256": "76d8e265c64d17584b8a10a3b09ffa6d242c564a9975de880cc813f7970fdb0a",
+  "bank_index_sha256": "c3fe2cf62075d430ab2f04ef47476a022c0feb0200663b4454e1dfade65438a2"
+ },
+ "created_at": "2026-09-25T08:32:01Z",
+ "note": "v1: first detectors, fusion set ssl_only",
+ "bundle_id": "b38a55b41838"
+}

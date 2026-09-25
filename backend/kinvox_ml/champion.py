@@ -52,7 +52,10 @@ def _m(b: dict, *path, default=None):
 
 def compare(champ: dict | None, chal: dict) -> tuple[bool, list[str]]:
     reasons = []
-    if champ is None:
+    imp = _m(chal, "impostor_acceptance", default=0.0)
+    if champ is None:  # absolute guards apply to the first champion too
+        if imp > 0.01:
+            return False, [f"guard: impostor acceptance {imp:.4f} > 0.01 (no champion yet)"]
         return True, ["first champion"]
     p_old, p_new = _m(champ, "knnvc_clone_acceptance"), _m(chal, "knnvc_clone_acceptance")
     w_old, w_new = _m(champ, "worst_family_acceptance"), _m(chal, "worst_family_acceptance")
@@ -65,7 +68,6 @@ def compare(champ: dict | None, chal: dict) -> tuple[bool, list[str]]:
         if o is not None and n is not None and n < o - tol:
             ok_guard = False
             reasons.append(f"guard: genuine {g} {o:.3f} -> {n:.3f} (tolerance {tol})")
-    imp = _m(chal, "impostor_acceptance", default=0.0)
     if imp > 0.01:
         ok_guard = False
         reasons.append(f"guard: impostor acceptance {imp:.4f} > 0.01")
@@ -84,3 +86,15 @@ def propose(chal: dict) -> tuple[bool, str, list[str]]:
     if ok:
         CURRENT.write_text((BUNDLES / f"{bid}.json").read_text())
     return ok, bid, reasons
+
+
+def void_current(reason: str) -> None:
+    """Withdraw the current champion without deleting anything: the bundle file and its history
+    entry stay; an explicit 'voided' entry is appended and the current pointer is cleared."""
+    if not CURRENT.exists():
+        return
+    cur = json.loads(CURRENT.read_text())
+    hist = json.loads(HISTORY.read_text()) if HISTORY.exists() else []
+    hist.append({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "voided": cur.get("bundle_id"), "reason": reason})
+    HISTORY.write_text(json.dumps(hist, indent=1))
+    CURRENT.unlink()
