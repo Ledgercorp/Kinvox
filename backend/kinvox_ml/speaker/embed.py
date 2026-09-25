@@ -15,6 +15,7 @@ Enrolment is clean audio, as in the product (a member records their voiceprint o
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -61,7 +62,13 @@ def main(name: str) -> None:
     # train-val windows (SASV fitting) and, elsewhere, the first window of each clip and
     # condition (the speaker score of a trial, as in dev_report and final_eval).
     need = [i for i, r in enumerate(b.index) if (r.get("sub_split") == "train-val" if b.index[i]["split"] == "train" else r["window"] == 0)]
+    import torch
+
+    torch.set_num_threads(int(os.environ.get("KINVOX_EMBED_THREADS", "1")))
     for key, e in emb.items():
+        if (b.dir / f"{key}.npy").exists() and (b.dir / f"enroll_{key}.json").exists():
+            print(f"{key}: exists, skipped", flush=True)
+            continue
         vecs = None
         for j, i in enumerate(need):
             v = e.embed(b.wav(i), SR).vector.astype(np.float32)
