@@ -183,3 +183,36 @@ def test_pareto_promotion_rule(tmp_path, monkeypatch):
     hist = json.loads((tmp_path / "history.json").read_text())
     assert [h["promoted"] for h in hist] == [False, False, True, False, True, False]
     assert len(list((tmp_path / "bundles").glob("*.json"))) == 6
+
+
+# --------------------------------------------------------------------------- evidence / automation vs impersonation
+
+
+def _ev(**kw):
+    from kinvox_ml.p6.evidence_schema import CallEvidence
+
+    base = dict(claimed_identity=None, speaker_match="NOT_CLAIMED", speaker_score=None, spoof_evidence="NONE", spoof_cusum=0.0,
+                automation_probability=0.1, replay_status="REPLAY_UNKNOWN", network_identity_status="NOT_AVAILABLE")
+    return CallEvidence(**{**base, **kw})
+
+
+def test_synthetic_speech_is_not_malice_by_itself():
+    from kinvox_ml.p6.evidence_schema import decide
+
+    ivr = decide(_ev(spoof_evidence="STRONG", automation_probability=0.99, risk_state="HIGH_RISK"))
+    assert ivr.caller_type == "BENIGN_AUTOMATION" and "WARN" not in ivr.allowed_actions
+    clone = decide(_ev(claimed_identity="mom", speaker_match="MATCH", spoof_evidence="STRONG", risk_state="HIGH_RISK"))
+    assert clone.caller_type == "SUSPECTED_IMPERSONATION" and "WARN" in clone.allowed_actions
+    human = decide(_ev(claimed_identity="mom", speaker_match="MATCH"))
+    assert human.caller_type == "HUMAN" and human.allowed_actions == ["NONE"]
+    unavailable = decide(_ev(claimed_identity="mom", spoof_evidence="UNAVAILABLE"))
+    assert unavailable.caller_type == "UNKNOWN"
+
+
+def test_no_policy_path_ends_a_call_and_agents_cannot_decide():
+    from kinvox_ml.p6.evidence_schema import ACTIONS, agent_view, decide
+
+    assert "HANG_UP" not in ACTIONS and "TERMINATE" not in ACTIONS
+    v = agent_view(decide(_ev(claimed_identity="dad", spoof_evidence="STRONG", risk_state="HIGH_RISK")))
+    assert v["authority"] == "deterministic-policy" and "end the call" in v["agent_may_not"]
+    assert "audio" not in v and "transcript" not in v

@@ -170,6 +170,8 @@ def train_head(bank, feats: np.ndarray, cfg: dict) -> tuple[Path, Head]:
     rec = {"experiment_id": cfg["experiment_id"], "backbone": cfg["backbone"], "mode": mode, "config": cfg, "seed": seed,
            "initialization": {"type": "torch default", "state_sha256": init_hash}, "train_windows": int(len(fit)), "val_windows": int(len(val)),
            "train_spoof_windows": int(y[fit].sum()), "corpora": corpora, "groups": groups,
+           "trained_generators": sorted({idx[i].get("generator") for i in fit if idx[i]["label"] != "bonafide" and idx[i].get("generator")}),
+           "trained_bonafide_corpora": sorted({idx[i].get("corpus") for i in fit if idx[i]["label"] == "bonafide"}),
            "training_commercial_safe": "true" if set(fit_states) == {"true"} else ("false" if "false" in fit_states else "unknown"),
            "bank_index_sha256": bank.meta["index_sha256"], "history": hist, "best_epoch": best_ep,
            "model_hash": _state_hash(model), "checkpoint_hash": hashlib.sha256(ck.read_bytes()).hexdigest(),

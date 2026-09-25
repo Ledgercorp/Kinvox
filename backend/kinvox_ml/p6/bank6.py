@@ -116,7 +116,7 @@ class Bank6:
     """Same interface as kinvox_ml.data.Bank, for Phase 6 banks."""
 
     def __init__(self, name: str):
-        self.dir = CACHE6 / f"bank_{name}"
+        self.dir = CACHE6 / (name if name.startswith("sess_") else f"bank_{name}")
         self.audio = np.load(self.dir / "audio.npy", mmap_mode="r") if (self.dir / "audio.npy").exists() else None
         self.lengths = np.load(self.dir / "lengths.npy")
         self.index = [json.loads(l) for l in (self.dir / "index.jsonl").read_text().splitlines() if l.strip()]

@@ -1,0 +1,146 @@
+"""Phase 6 development evaluation of a countermeasure head (never the final set).
+
+Operating point: tau at 5 % bona fide rejection on calib-b (all conditions pooled), clip level.
+Everything reported is calib-a (speaker-disjoint from calib-b), the dev-eval bank (families the
+head may never have seen) and the replay bank (VOiCES physical replays and their sources).
+
+Shortcut diagnostics
+    corpus probe     5-fold logistic regression predicting the genuine CORPUS from (a) the head
+                     embedding and (b) the frozen backbone's layer-averaged statistics; reported as
+                     balanced accuracy and advantage over chance (1/K). High = corpus identity is
+                     linearly recoverable from what the detector looks at.
+    separability     silhouette score (cosine) of the head embedding grouped by label, corpus
+                     (bona fide only), speaker (bona fide only), channel group and generator (spoof only).
+"""
+
+from __future__ import annotations
+
+import collections
+import json
+
+import numpy as np
+
+from ..evaluation.metrics import rate
+from .heads import eer, score
+
+BPCER = 0.05
+
+
+def threshold(bona: np.ndarray, bpcer: float = BPCER) -> float:
+    return float(np.quantile(np.asarray(bona, float), 1 - bpcer, method="higher")) if len(bona) else float("inf")
+
+
+def _rej(s, thr) -> dict:
+    return rate(int((s >= thr).sum()), len(s))
+
+
+def _acc(s, thr) -> dict:
+    return rate(int((s < thr).sum()), len(s))
+
+
+def probe(X: np.ndarray, y: list, seed: int = 0) -> dict:
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import balanced_accuracy_score
+    from sklearn.model_selection import StratifiedKFold, cross_val_predict
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    y = np.asarray(y)
+    classes, counts = np.unique(y, return_counts=True)
+    keep = np.isin(y, classes[counts >= 5])
+    X, y = X[keep], y[keep]
+    k = len(np.unique(y))
+    if k < 2:
+        return {"classes": int(k)}
+    clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=0.5, class_weight="balanced"))
+    pred = cross_val_predict(clf, X, y, cv=StratifiedKFold(5, shuffle=True, random_state=seed))
+    ba = float(balanced_accuracy_score(y, pred))
+    return {"classes": int(k), "n": int(len(y)), "balanced_accuracy": round(ba, 4), "chance": round(1 / k, 4), "advantage": round(ba - 1 / k, 4)}
+
+
+def silhouettes(E: np.ndarray, groups: dict[str, np.ndarray]) -> dict:
+    from sklearn.metrics import silhouette_score
+
+    out = {}
+    for name, g in groups.items():
+        g = np.asarray(g)
+        m = np.array([x is not None and x == x for x in g])
+        vals, cnt = np.unique(g[m].astype(str), return_counts=True)
+        ok = np.isin(g.astype(str), vals[cnt >= 3]) & m
+        if len(np.unique(g[ok].astype(str))) >= 2 and ok.sum() > 10:
+            idx = np.where(ok)[0]
+            if len(idx) > 3000:
+                idx = np.random.default_rng(0).choice(idx, 3000, replace=False)
+            out[name] = round(float(silhouette_score(E[idx], g[idx].astype(str), metric="cosine")), 4)
+    return out
+
+
+def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
+    """banks: {'calib': Bank6, 'deveval': Bank6|None, 'replay': Bank6|None}; feats: same keys -> (N,L,2D)."""
+    cb, cf = banks["calib"], feats["calib"]
+    s = score(model, cf)
+    idx = cb.index
+    lab = np.array([r["label"] for r in idx])
+    sub = np.array([r["sub_split"] for r in idx])
+    y = lab != "bonafide"
+    a, bb = sub == "calib-a", sub == "calib-b"
+    thr = threshold(s[bb & ~y])
+    corpus = np.array([r.get("corpus") or "" for r in idx])
+    group = np.array([r.get("group") or "" for r in idx])
+    fam = np.array([r.get("architecture_family") or "" for r in idx])
+    gen = np.array([r.get("generator") or "" for r in idx])
+    trained_gens = set(run.get("trained_generators", []))
+    res = {"tau": thr, "eer_calib_a": eer(s[a & ~y], s[a & y]), "bonafide_rejection_by_corpus": {}, "bonafide_rejection_by_group": {},
+           "spoof_acceptance_by_family": {}, "spoof_acceptance_by_group": {}}
+    for c in sorted(set(corpus[a & ~y])):
+        res["bonafide_rejection_by_corpus"][c] = _rej(s[a & ~y & (corpus == c)], thr)
+    for g in sorted(set(group[a])):
+        res["bonafide_rejection_by_group"][g] = _rej(s[a & ~y & (group == g)], thr)
+        if (a & y & (group == g)).any():
+            res["spoof_acceptance_by_group"][g] = _acc(s[a & y & (group == g)], thr)
+    unseen = {}
+    for f in sorted(set(fam[a & y])):
+        m = a & y & (fam == f)
+        r = _acc(s[m], thr)
+        r["seen_in_training"] = bool(set(gen[m]) & trained_gens)
+        res["spoof_acceptance_by_family"][f] = r
+        if not r["seen_in_training"]:
+            unseen[f] = r["rate"]
+    # dev-eval families (Phase 5 FINAL families, research families on non-matching speakers)
+    if banks.get("deveval") is not None:
+        db, df = banks["deveval"], feats["deveval"]
+        sd = score(model, df)
+        dgen = np.array([r.get("generator") or "" for r in db.index])
+        dfam = np.array([r.get("architecture_family") or "" for r in db.index])
+        res["deveval_acceptance_by_generator"] = {}
+        for g in sorted(set(dgen)):
+            m = dgen == g
+            r = _acc(sd[m], thr)
+            r["seen_in_training"] = g in trained_gens
+            res["deveval_acceptance_by_generator"][g] = r
+            if g not in trained_gens:
+                key = f"{dfam[m][0]}:{g}"
+                unseen[key] = r["rate"]
+    # replay
+    if banks.get("replay") is not None:
+        rb, rf = banks["replay"], feats["replay"]
+        sr = score(model, rf)
+        rl = np.array([r["label"] for r in rb.index])
+        res["replay"] = {"flagged_physical_replays": _rej(sr[rl == "replay"], thr), "flagged_replay_sources": _rej(sr[rl == "bonafide"], thr)}
+        res["replay"]["gap"] = round(res["replay"]["flagged_physical_replays"]["rate"] - res["replay"]["flagged_replay_sources"]["rate"], 4)
+    # shortcut diagnostics on bona fide calib windows
+    E = score(model, cf, embed=True)
+    bona = ~y
+    res["corpus_probe_embedding"] = probe(E[bona], list(corpus[bona]))
+    raw = np.asarray(cf, np.float32).mean(1)
+    res["corpus_probe_backbone"] = probe(raw[bona], list(corpus[bona]))
+    res["separability"] = silhouettes(E, {"label": lab, "corpus_bonafide": np.where(bona, corpus, None),
+                                          "speaker_bonafide": np.array([r.get("speaker") if r["label"] == "bonafide" else None for r in idx], dtype=object),
+                                          "channel_group": group, "generator_spoof": np.where(y, gen, None)})
+    wc = max(v["rate"] for v in res["bonafide_rejection_by_corpus"].values()) if res["bonafide_rejection_by_corpus"] else float("nan")
+    res["dev_metrics"] = {"unseen_family_acceptance": max(unseen.values()) if unseen else float("nan"),
+                          "worst_corpus_bonafide_rejection": wc,
+                          "telephone_bonafide_rejection": res["bonafide_rejection_by_group"].get("telephone", {}).get("rate", float("nan")),
+                          "corpus_probe_advantage": res["corpus_probe_embedding"].get("advantage", float("nan")),
+                          "unseen_families": unseen}
+    return res
