@@ -120,7 +120,7 @@ def load_sherpa(name: str, voice: str | None = None) -> _Sherpa:
     if name == "zipvoice":
         d = m / "sherpa-onnx-zipvoice-distill-zh-en-emilia"
         return _Sherpa("zipvoice", _model_config(zipvoice=so.OfflineTtsZipvoiceModelConfig(
-            text_model=str(d / "text_encoder.onnx"), flow_matching_model=str(d / "fm_decoder.onnx"), vocoder=str(d / "vocos_24khz.onnx"),
+            encoder=str(d / "text_encoder.onnx"), decoder=str(d / "fm_decoder.onnx"), vocoder=str(d / "vocos_24khz.onnx"),
             tokens=str(d / "tokens.txt"), data_dir=str(d / "espeak-ng-data"), lexicon=str(d / "pinyin.raw"))))
     if name == "pocket":
         d = m / "sherpa-onnx-pocket-tts-int8-2026-01-26"
