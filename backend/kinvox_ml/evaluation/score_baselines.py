@@ -8,6 +8,7 @@ as spoof logits so they fuse and compare on the same scale as Kinvox-CM:
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -25,7 +26,7 @@ def main(name: str) -> None:
         out = b.dir / f"{variant}.npy"
         if out.exists():
             continue
-        d = AasistDetector(variant, threads=4)
+        d = AasistDetector(variant, threads=int(os.environ.get("KINVOX_AASIST_THREADS", "2")))
         s = np.zeros(len(b), np.float32)
         for i in range(len(b)):
             p = d.score(b.wav(i)).probability
