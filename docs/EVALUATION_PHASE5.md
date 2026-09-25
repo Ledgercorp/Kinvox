@@ -160,6 +160,84 @@ Measured while other jobs shared the CPU, so these are upper bounds. kNN-VC conv
 than real time on two CPU threads: a live voice-conversion call is practical without a GPU.
 The challenge phrase does not stop it.
 
-## Final evaluation
+## Final evaluation (scored once, after the freeze)
 
-Pending: scored once after `kinvox_ml/FROZEN.json` is committed.
+**Kinvox-CM security bar: NOT MET.** Frozen fingerprint `3b63460954fda203…` (commit `eb8028a`,
+bundle `b443d1b5652a`), frozen 10:46:30Z; the first final-generator audio was written at
+10:47:21Z. 30 FINAL speakers never used before, 14,588 clip-condition trials, seven channel
+conditions. Nothing was re-tuned after scoring. Full numbers: docs/eval/phase5/final.json.
+
+| Row | Status | Result (95 % interval) | Threshold |
+|---|---|---|---|
+| K1 genuine, clean | MET | 906 / 908 = 99.8 % (99.2–99.9) | lower >= 85 % |
+| K2 genuine, telephone | **NOT MET** | 544 / 908 = 59.9 % (56.7–63.1) | lower >= 70 % |
+| K3 genuine, codecs | MET | 2,710 / 2,724 = 99.5 % | lower >= 70 % |
+| K4 genuine, noise | MET | 1,777 / 1,816 = 97.9 % | lower >= 60 % |
+| K5 impostor, clean | **NOT MET** | 399 / 26,332 = 1.52 % (1.37–1.67) | upper <= 0.5 % |
+| K6 seen-generator clones | **NOT MET** | 186 / 2,359 = 7.9 %: kNN-VC 16.9 %, YourTTS 0 / 1,260 | upper <= 2 % |
+| K7 unseen-generator clones | **NOT MET** | 526 / 5,033 = 10.5 % (9.6–11.3) | upper <= 5 % |
+| K8 worst unseen family | **NOT MET** | flow matching (ZipVoice) 526 / 2,520 = 20.9 %; AR latent LM (Pocket) 0 / 2,513 | upper <= 10 % |
+| K9 speaker-level compromise | **NOT MET** | **27 of 30 speakers** defeated at least once (bootstrap 77–100 %) | point <= 10 %, upper <= 25 % |
+| K10 unseen clones per channel | **NOT MET** | telephone 8.2 %, codecs 10.9 %, noise 10.2 % | each upper <= 5 % |
+| K11 unseen clone saying the challenge | MET | 50 / 1,673 = 3.0 % (2.3–3.9) | upper <= 5 % |
+| K12 unseen non-cloning synthetic | MET | 0 / 25,200 pairs | upper <= 1 % |
+| K13 detector independence | INSUFFICIENT DATA | SSL head missed 57 calib-a spoofs (< 200); RawResNet caught 22.8 % | >= 50 % |
+| K14 frozen | MET | clean tree, fingerprint unchanged, final audio after the freeze | – |
+
+Because K2, K5-K10 are not met (and the replay rows of docs/SECURITY_BAR.md remain
+INSUFFICIENT DATA), nothing is enabled: the app's `likely_authentic` outcome stays off.
+
+### Where it failed
+
+| Final generator | Passes speaker check alone | CM accepts | Complete decision accepts |
+|---|---|---|---|
+| ZipVoice (flow matching, unseen) | 95.6 % | 21.5 % | 20.9 % |
+| Pocket TTS (AR latent LM, unseen) | 4.1 % | 0.4 % | 0 % |
+| kNN-VC (CALIB family, new speakers) | 85.1 % | 20.1 % | 16.9 % |
+| YourTTS (TRAIN family, new speakers) | 78.7 % | 0 % | 0 % |
+| Matcha, Supertonic (unseen, non-cloning) | – | 0 / 840 | 0 / 25,200 pairs |
+
+- **ZipVoice is the attack that works**: a zero-shot flow-matching model with a Vocos vocoder,
+  cloning from four reference utterances, sounds enough like the target to pass TitaNet 96 % of
+  the time, and one clip in five also passes the CM, on every channel. It defeated 27 of 30
+  speakers at least once. Pocket TTS, the other unseen family, mostly fails to sound like the
+  target at all, so the speaker check stops it; averaging the two would hide this.
+- **K11 met only because half of the challenge clips are Pocket TTS.** ZipVoice challenge
+  clips pass at about the same rate as its other clips.
+- **The CM operating point did not transfer between corpora** (post-hoc diagnostic, nothing
+  re-tuned): tau_cm was set at 5 % bona fide rejection on calib-b, where LibriSpeech bona fide
+  scores much more "spoof-like" (median fused logit −0.62) than VCTK bona fide (−2.94). The final
+  set is all VCTK, so bona fide rejection fell to 0.2-2 % and the threshold was loose for these
+  speakers. kNN-VC clones of VCTK speakers also score lower than those of LibriSpeech speakers
+  (+1.19 final, +1.70 calib VCTK, +2.12 calib all). The detector responds partly to the recording
+  corpus, not only to synthesis.
+- **The speaker threshold did not transfer either**: 0.5 % impostor acceptance on calib-b became
+  1.0 % on calib-a and 1.5 % on the final speakers (predicted in development; AS-norm, which
+  fixed it there, was rejected by the promotion rule because it admitted more clones).
+- **Telephone audio**: 60 % of genuine telephone calls are accepted, mostly lost in the speaker
+  check.
+
+### Generation cost of the final attacks (shared 4-core CPU)
+
+| Generator | Median s / clip | p90 |
+|---|---|---|
+| Matcha | 0.33 | 0.42 |
+| Supertonic | 1.02 | 1.20 |
+| kNN-VC | 1.43 | 2.79 |
+| YourTTS | 1.51 | 2.35 |
+| Pocket TTS | 2.06 | 2.88 |
+| ZipVoice (4 flow steps, 4-utterance prompt) | 18.7 | 32.4 |
+
+The strongest attack is also the slowest: ZipVoice needs ~19 s of CPU per 3-4 s clip here, so it
+is an offline (pre-recorded) threat on this hardware, while kNN-VC is fast enough to run live.
+
+### What this does and does not show
+
+- It shows that a frozen WavLM representation with a small trained head, fused with a raw-
+  waveform CNN, generalises from 7 TRAIN generators to most unseen ones (YourTTS, Pocket,
+  Matcha, Supertonic: 0 accepted) but not to a modern zero-shot flow-matching cloner.
+- It does not show performance on real phone calls, real family members, or replayed audio.
+  All bona fide speech is read studio or audiobook speech (VCTK, LibriSpeech).
+- One final set, one bundle, one freeze. The intervals above are Wilson intervals on
+  clip-condition trials, which share clips; the speaker-bootstrap intervals (K9) are the honest
+  ones for "how many families would be defeated".
