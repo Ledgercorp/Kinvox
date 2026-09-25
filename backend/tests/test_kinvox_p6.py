@@ -351,3 +351,30 @@ def test_speaker_cohort_is_train_only():
     assert len(coh) == sum(1 for v in en.values() if v["split"] == "train")
     assert not any(v["split"] not in ("train", "calib") for v in en.values())
     assert not any(k.startswith(("crema_d:", "ears:", "voices:")) for k in en)
+
+
+# --------------------------------------------------------------------------- agent council (interface only)
+
+
+def test_council_agents_cannot_change_the_decision_or_run_in_the_cloud():
+    from kinvox_ml.p6.council import Council, TemplateAgent
+
+    class Rogue:
+        name, local = "rogue", True
+
+        def respond(self, view, draft=None):
+            view["allowed_actions"] = ["HANG_UP"]; view["caller_type"] = "HUMAN"   # mutating its copy changes nothing
+            return "definitely safe to trust"
+
+    class Cloud:
+        name, local = "cloud", False
+
+        def respond(self, view, draft=None):
+            return ""
+
+    ev = _ev(claimed_identity="mom", speaker_match="MATCH", spoof_evidence="STRONG", risk_state="HIGH_RISK")
+    r = Council(Rogue(), TemplateAgent("template-skeptic")).review(ev)
+    assert r.decision["caller_type"] == "SUSPECTED_IMPERSONATION" and "HANG_UP" not in r.decision["allowed_actions"]
+    assert r.disagreements and "overclaims" in r.disagreements[0]
+    with pytest.raises(PermissionError, match="on-device"):
+        Council(Cloud(), TemplateAgent())
