@@ -100,6 +100,39 @@ ASVspoof methodology: EER and min t-DCF (2019 cost model) are re-implemented in
 per-attack false acceptance and bona fide false rejection are what the harness already reports
 per generator and per condition.
 
+## Phase 5: Kinvox-CM, an SSL detector trained here
+
+The Phase 4 blocker (no SSL-family checkpoint reachable) was resolved differently: WavLM-Large
+itself (MIT, from the bshall/knn-vc GitHub release, SHA-256 pinned) is the frozen front end,
+and Kinvox trains only a 0.5 M-parameter head on its pooled layer statistics
+(`kinvox_ml/models/cm.py`, `SSLHead`). Two small detectors were trained from scratch beside it
+for different evidence: RawResNet (learned raw-waveform filters) and LCNN (own LFCC).
+
+| Detector | Lineage (model / representation / training data) | calib-a EER |
+|---|---|---|
+| SSL head | wavlm-large-frozen+mlp / ssl-wavlm / kinvox-p5 | 5.9 % |
+| RawResNet | raw-resnet-se / raw-waveform-learned / kinvox-p5 | 27.5 % |
+| LCNN | lcnn-lfcc / spectral-lfcc / kinvox-p5 | 31.7 % |
+| AASIST (unchanged) | aasist / raw-waveform-sinc / asvspoof2019-la | see docs/EVALUATION_PHASE5.md |
+
+What was learned:
+
+- The frozen SSL representation is what generalises. On three generator families none of the
+  Kinvox-CM detectors saw in training (kNN-VC, Kokoro/StyleTTS2, Kitten) the SSL head accepts
+  5.4 %, 0.2 % and 0 % at 5 % bona fide rejection; the from-scratch models accept 53-86 %.
+- The small models trained on ~9,400 windows overfit their training families at the first
+  epoch. A lower learning rate improved train-val and made unseen-family results worse
+  (calib EER 32.7 % to 39.3 %). More data, not more tuning, is what they need.
+- Fusion is a monotonic, missing-aware logistic regression (`kinvox_ml/fusion/fuse.py`), never
+  an average. It gives the SSL head ~4x the weight of RawResNet; the weak detector still lowers
+  worst-family acceptance at the operating point (5.4 % to 4.3 %).
+- Noise is the SSL head's weakest channel (16.9 % bona fide rejected at 10-20 dB SNR, against
+  3.8 % clean).
+
+Kinvox-CM is a research stack (`backend/kinvox_ml/`) evaluated against its own bar
+(docs/KINVOX_CM_SECURITY_BAR.md). It is not wired into the app's decision, and the app's
+`likely_authentic` outcome stays disabled.
+
 ## Alternatives considered in Phase 2
 
 | Option | Why not then |

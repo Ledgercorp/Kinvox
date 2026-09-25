@@ -235,6 +235,25 @@ answer them; what changes is that a scripted pipeline cannot, and every step is 
 for the detectors, with response times recorded. It is a liveness signal with more bits, not a
 clone detector. Measured in docs/EVALUATION_PHASE4.md (attack 6).
 
+### 15. Phase 5: modern clones against an open, trained countermeasure
+
+Kinvox-CM (docs/KINVOX_CM.md) combines a speaker check with a trained SSL detector. Development
+results (docs/EVALUATION_PHASE5.md) change three parts of this model:
+
+- **Retrieval-based voice conversion is fast and cheap.** kNN-VC converts at 0.4x real time
+  on two CPU threads and passes the TitaNet speaker check 89 % of the time. A live call through
+  a converter is practical without a GPU, and the challenge phrase does not stop it: the
+  attacker speaks the phrase and the converter changes the voice.
+- **An SSL detector stops most of it, not all.** With the countermeasure in front, 5.3 % of
+  kNN-VC clones were still accepted on development speakers, and 4 of 10 speakers were
+  defeated at least once. A patient attacker who can retry wins against a per-call 5 % rate.
+- **The speaker threshold is not a fixed impostor rate.** A threshold set for 0.5 % impostor
+  acceptance on one group of speakers gave about 1 % on another. Score normalisation fixed
+  that but let more clones through.
+
+None of this replaces Path A: a device-signed confirmation is the only answer a clone cannot
+produce. The final, unseen-generator numbers are in docs/EVALUATION_PHASE5.md.
+
 ## What would change these conclusions
 
 1. A consented evaluation set of real family members: phone calls, with clones made by current
