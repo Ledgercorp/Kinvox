@@ -117,44 +117,5 @@ class VQMIVC:
         return self._convert(source, references)
 
 
-def capability_check(n_pairs: int = 6) -> dict:
-    """Pre-freeze validation on TRAIN speakers: does the output move towards the reference speaker?"""
-    from ..audio import load, trim_silence
-    from .gen6 import genuine, roles
-
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from app.voice import SherpaSpeakerEmbedder
-
-    tr = [r for r in genuine("train") if r["corpus"] in ("vctk56", "librispeech")]
-    ro = roles(tr)
-    spks = sorted(s for s in ro if len(ro[s]["ref"]) >= 2 and ro[s]["trial"])
-    spks = sorted(spks, key=lambda s: hashlib.sha256(f"kinvox-p6-vqcheck:{s}".encode()).hexdigest())[: 2 * n_pairs]
-    emb = SherpaSpeakerEmbedder("campplus-voxceleb", 2)
-    vc = VQMIVC()
-    rows = []
-    for i in range(n_pairs):
-        src_s, tgt_s = spks[2 * i], spks[2 * i + 1]
-        src = trim_silence(load(ro[src_s]["trial"][0]["path"]))[: 6 * SR]
-        refs = [trim_silence(load(r["path"])) for r in ro[tgt_s]["ref"]]
-        tgt_other = trim_silence(load(ro[tgt_s]["trial"][0]["path"]))  # held-out utterance of the target
-        y = vc._convert(src, refs)
-        e = {k: emb.embed(w, SR).vector for k, w in (("out", y), ("src", src), ("tgt", tgt_other))}
-        cos = lambda a, b: float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-9))
-        rows.append({"source_speaker": src_s, "target_speaker": tgt_s, "out_seconds": round(len(y) / SR, 2),
-                     "cos_out_target": round(cos(e["out"], e["tgt"]), 4), "cos_out_source": round(cos(e["out"], e["src"]), 4),
-                     "cos_source_target": round(cos(e["src"], e["tgt"]), 4)})
-        del y
-    moved = sum(r["cos_out_target"] > r["cos_out_source"] for r in rows)
-    return {"generator": "vqmivc", "speakers": "TRAIN only", "audio_kept": False, "cm_scored": False,
-            "speaker_model": "3D-Speaker CAM++ (not a Kinvox decision model)", "pairs": rows,
-            "pairs_closer_to_target_than_source": moved,
-            "mean_gain_over_source_target": round(float(np.mean([r["cos_out_target"] - r["cos_source_target"] for r in rows])), 4),
-            "verdict": "TARGET-SPEAKER CONVERSION" if moved >= int(0.8 * len(rows)) else "NOT DEMONSTRATED"}
-
-
 if __name__ == "__main__":
-    if sys.argv[1:] == ["check"]:
-        r = capability_check()
-        out = Path(__file__).resolve().parents[3] / "docs" / "eval" / "phase6" / "generator_capability_vqmivc.json"
-        out.write_text(json.dumps(r, indent=1))
-        print(json.dumps(r, indent=1))
+    print("use: python -m kinvox_ml.p6.capability6 vqmivc")
