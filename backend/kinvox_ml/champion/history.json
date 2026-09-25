@@ -117,5 +117,15 @@
    "primary knnvc clone acceptance 0.053 -> 0.053; worst family 0.043 -> 0.039",
    "guard: impostor acceptance 0.0101 > 0.01"
   ]
+ },
+ {
+  "at": "2026-09-25T09:02:14Z",
+  "challenger": "c536d9d3b471",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.075; worst family 0.043 -> 0.058",
+   "guard: impostor acceptance 0.0101 > 0.01"
+  ]
  }
 ]
