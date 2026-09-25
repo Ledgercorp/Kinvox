@@ -1,8 +1,11 @@
 # Phase 4 evaluation
 
-Status line: **the voice-only security bar is still NOT MET; "likely authentic" stays
-disabled. Path A (trusted device) is implemented, tested and demonstrated in a browser with a
-virtual authenticator.** Sections marked PENDING are filled in as the runs complete.
+Status line: **the voice-only security bar is NOT MET on the frozen Phase 4 final set
+(R3–R6, R12, R14 fail; R1, R2, R7, R8, R10, R11, R16 have insufficient data); "likely
+authentic" stays disabled. A Tortoise v2 clone of an enrolled member, a generator family the
+policy had never seen, would have been accepted 78 % of the time on clean audio and defeated
+31 of 32 speakers. Path A (trusted device) is implemented, protocol-tested and demonstrated in
+a browser with a virtual authenticator; it is the only path that gives a family a proof.**
 
 ## 1. What changed since the Phase 3 final
 

@@ -78,10 +78,13 @@ row `MET`, `NOT MET` or `INSUFFICIENT DATA`.
 
 ## Status
 
-See `docs/EVALUATION.md` for the current row-by-row status. As of Phase 3 the bar is not met:
-R7, R8, R11 and R14 have no data at all (replay and real-channel recordings could not be
-obtained); R12 fails (the two available detectors share training data); R10 has no real human
-challenge speech. "Likely authentic" therefore remains disabled.
+Phase 3 (`docs/EVALUATION.md`, now development data): not met. Phase 4, frozen final set
+(`docs/EVALUATION_PHASE4.md` §5, policy commit `7313fea`): **not met**. R3 (impostors 0.8 %),
+R4 (seen-generator clones 25.5 % pooled over conditions), R5 (unseen generators 28.5 %), R6
+(clone saying the phrase 23.0 %), R12 (one detector family) and R14 (simulated channels) fail;
+R1, R2, R7, R8, R10, R11 and R16 have insufficient data; R13 and R15 are met. "Likely
+authentic" therefore remains disabled. CRYPTOGRAPHICALLY CONFIRMED (Path A) is available and
+does not depend on any of these rows.
 
 ## Phase 4 addendum (adds requirements; changes none)
 
