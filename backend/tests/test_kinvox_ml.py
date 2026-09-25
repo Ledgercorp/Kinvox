@@ -490,3 +490,35 @@ def test_baseline_shards_cover_every_window_exactly_once():
             spans = [shard_range(n, i, k) for i in range(k)]
             assert spans[0][0] == 0 and spans[-1][1] == n
             assert all(a[1] == b[0] for a, b in zip(spans, spans[1:]))
+
+
+def test_app_adapter_loads_bundle_and_fails_closed(tiny_bank, monkeypatch, tmp_path):
+    from kinvox_ml import data, registry
+    from kinvox_ml.training import run as runmod
+
+    from app.authn.kinvox_cm import load_kinvox_cm
+
+    monkeypatch.setattr(runmod, "RUNS", tiny_bank / "runs")
+    monkeypatch.setattr(runmod, "manifest_hash", lambda *a, **k: "test")
+    monkeypatch.setattr(data, "sub_split", lambda r: "train-val" if int(r["speaker"][1:]) % 2 else "train-fit")
+    data.build_bank("tiny", _tiny_records(tiny_bank), variants=2, max_windows=1, progress_every=0)
+    out = runmod.run({"architecture": "lcnn", "train_bank": "tiny", "max_epochs": 1, "batch_size": 8, "patience": 5,
+                      "crop_seconds": 2.0, "experiment_id": "adapter", "seed": 3})
+    exp = json.loads((out / "experiment.json").read_text())
+    monkeypatch.setattr(registry, "BACKEND", tiny_bank)
+    bundle = {"bundle_id": "t", "detectors": {"lcnn": {"kind": "kinvox-cm", "run": str(out.relative_to(tiny_bank)),
+                                                       "checkpoint_hash": exp["checkpoint_hash"],
+                                                       "model_family": {"representation_family": "spectral-lfcc"}}},
+              "fusion": {"names": ["lcnn"], "mean": [0.0], "std": [1.0], "weights": [1.0], "missing_offsets": [0.0], "bias": 0.0},
+              "thresholds": {"tau_cm": 0.0, "tau_spk": 0.5}, "speaker_model": "titanet"}
+    bp = tmp_path / "bundle.json"
+    bp.write_text(json.dumps(bundle))
+    d = load_kinvox_cm(bp)
+    assert d.available and d.lineage.training_dataset_family == "kinvox-p5"
+    r = d.score(harmonic(3.0))
+    assert r.available and 0.0 <= r.probability <= 1.0 and "tau_cm" in r.detail
+    assert load_kinvox_cm(tmp_path / "missing.json").available is False
+    ck = out / "checkpoint.pt"
+    ck.write_bytes(ck.read_bytes()[:-10])  # altered checkpoint -> refused, never "clear"
+    bad = load_kinvox_cm(bp)
+    assert bad.available is False and "hash mismatch" in bad.score(harmonic(3.0)).detail
