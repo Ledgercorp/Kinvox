@@ -1,0 +1,82 @@
+"""Phase 6 champion / challenger registry and PARETO promotion rule.
+
+Fixed before any Phase 6 model was trained (commit history shows this file before any run in
+runs_p6/). Phase 5 rejected AS-norm because one metric moved by 0.7 points while two others
+improved a lot; Phase 6 compares on a vector of metrics instead.
+
+Metrics (development, calib-a with calib-b thresholds; lower is better for all):
+    unseen_family_acceptance   worst spoof acceptance over families the challenger never trained on
+                               (CALIB families + DEV-EVAL families it did not see)
+    worst_corpus_bonafide_rejection   worst per-corpus bona fide rejection (genuine corpora in calib-a)
+    telephone_bonafide_rejection      bona fide rejection in the 'telephone' channel group
+    corpus_probe_advantage     corpus-probe balanced accuracy minus chance on bona fide embeddings
+                               (how much recording-corpus identity the representation carries)
+    replay_bonafide_rejection_gap     |rejection(VOiCES replays) - rejection(VOiCES sources)| is recorded, not ranked
+
+Promotion (PARETO with tolerance): the challenger must be within TOL of the champion on every
+metric and better by at least MARGIN on at least one. Hard guards (absolute):
+    worst_corpus_bonafide_rejection <= 0.20
+    the commercial candidate must have training_commercial_safe == "true"
+Research-track challengers (non-commercial training data) are recorded but can never become the
+commercial champion.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from pathlib import Path
+
+from ..registry import BACKEND
+
+DIR = BACKEND / "kinvox_ml" / "champion_p6"
+METRICS = ("unseen_family_acceptance", "worst_corpus_bonafide_rejection", "telephone_bonafide_rejection", "corpus_probe_advantage")
+TOL = {"unseen_family_acceptance": 0.01, "worst_corpus_bonafide_rejection": 0.02, "telephone_bonafide_rejection": 0.02, "corpus_probe_advantage": 0.05}
+MARGIN = {"unseen_family_acceptance": 0.01, "worst_corpus_bonafide_rejection": 0.02, "telephone_bonafide_rejection": 0.02, "corpus_probe_advantage": 0.05}
+GUARD_WORST_CORPUS = 0.20
+
+
+def bundle_id(b: dict) -> str:
+    return hashlib.sha256(json.dumps({k: b.get(k) for k in ("detectors", "fusion", "thresholds", "speaker", "stream")}, sort_keys=True,
+                                     default=str).encode()).hexdigest()[:12]
+
+
+def compare(champ: dict | None, chal: dict) -> tuple[bool, list[str]]:
+    m = chal["dev_metrics"]
+    reasons = []
+    if chal.get("training_commercial_safe") != "true":
+        return False, ["research-track (non-commercial training data): recorded, never the commercial champion"]
+    if m["worst_corpus_bonafide_rejection"] > GUARD_WORST_CORPUS:
+        return False, [f"guard: worst-corpus bona fide rejection {m['worst_corpus_bonafide_rejection']:.3f} > {GUARD_WORST_CORPUS}"]
+    if champ is None:
+        return True, ["first Phase 6 champion"]
+    c = champ["dev_metrics"]
+    worse = [k for k in METRICS if m[k] > c[k] + TOL[k]]
+    better = [k for k in METRICS if m[k] < c[k] - MARGIN[k]]
+    reasons.append(" ; ".join(f"{k} {c[k]:.3f} -> {m[k]:.3f}" for k in METRICS))
+    if worse:
+        reasons.append("worse beyond tolerance on: " + ", ".join(worse))
+    if not better:
+        reasons.append("not better by the margin on any metric")
+    return (not worse and bool(better)), reasons
+
+
+def propose(chal: dict) -> tuple[bool, str, list[str]]:
+    DIR.mkdir(parents=True, exist_ok=True)
+    (DIR / "bundles").mkdir(exist_ok=True)
+    bid = bundle_id(chal)
+    p = DIR / "bundles" / f"{bid}.json"
+    if not p.exists():
+        p.write_text(json.dumps({**chal, "bundle_id": bid}, indent=1, default=float))
+    cur = DIR / "bundle.json"
+    champ = json.loads(cur.read_text()) if cur.exists() else None
+    ok, reasons = compare(champ, chal)
+    hist_p = DIR / "history.json"
+    hist = json.loads(hist_p.read_text()) if hist_p.exists() else []
+    hist.append({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "challenger": bid, "name": chal.get("name"),
+                 "champion_before": champ.get("bundle_id") if champ else None, "promoted": ok, "reasons": reasons})
+    hist_p.write_text(json.dumps(hist, indent=1))
+    if ok:
+        cur.write_text(p.read_text())
+    return ok, bid, reasons

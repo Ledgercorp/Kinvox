@@ -116,3 +116,70 @@ def test_stream_fit_respects_the_false_warning_budget():
     p, info = fit_params(gen, att, budget_warnings_per_call=0.05)
     w = np.mean([call_metrics(run(c, p).states, p, False)["warning_events"] for c in gen])
     assert w <= 0.05 and len(info["grid"]) == 24
+
+
+# --------------------------------------------------------------------------- heads
+
+
+class _FakeBank:
+    def __init__(self, n=240, seed=0):
+        rng = np.random.default_rng(seed)
+        self.index = []
+        for i in range(n):
+            spoof = i % 2 == 1
+            corpus = ["vctk56", "speech_commands", "audiomnist"][i % 3]
+            self.index.append({"label": "spoof" if spoof else "bonafide", "corpus": None if spoof else corpus, "target_corpus": corpus if spoof else None,
+                               "sub_split": "train-val" if i % 5 == 0 else "train-fit",
+                               "commercial_safe": "false" if (spoof and i % 7 == 0) else "true", "generator": "g" if spoof else None})
+        self.meta = {"index_sha256": "fake"}
+        self.feats = rng.normal(size=(n, 3, 8)).astype(np.float16)
+        for i, r in enumerate(self.index):
+            if r["label"] == "spoof":
+                self.feats[i, :, 0] += 2.0
+
+    def labels(self):
+        return np.array([0 if r["label"] == "bonafide" else 1 for r in self.index])
+
+
+@pytest.mark.parametrize("mode", ["plain", "balanced", "dann", "groupdro"])
+def test_head_modes_train_filter_and_reload(tmp_path, monkeypatch, mode):
+    import hashlib
+
+    from kinvox_ml.p6 import heads
+
+    monkeypatch.setattr(heads, "RUNS6", tmp_path)
+    b = _FakeBank()
+    out, m = heads.train_head(b, b.feats, {"experiment_id": f"t-{mode}", "backbone": "fake", "mode": mode, "max_epochs": 3, "batch_size": 32, "seed": 1})
+    exp = json.loads((out / "experiment.json").read_text())
+    assert exp["training_commercial_safe"] == "true"   # the 'false' spoof rows were filtered out
+    assert exp["checkpoint_hash"] == hashlib.sha256((out / "checkpoint.pt").read_bytes()).hexdigest()
+    m2 = heads.load_head(out, (3, 8))
+    s = heads.score(m2, b.feats)
+    assert s.shape == (len(b.index),) and heads.eer(s[b.labels() == 0], s[b.labels() == 1]) < 0.3
+    (out / "checkpoint.pt").write_bytes((out / "checkpoint.pt").read_bytes()[:-8])
+    with pytest.raises(RuntimeError, match="hash mismatch"):
+        heads.load_head(out, (3, 8))
+
+
+# --------------------------------------------------------------------------- champion (Pareto)
+
+
+def test_pareto_promotion_rule(tmp_path, monkeypatch):
+    from kinvox_ml.p6 import champion6 as ch
+
+    monkeypatch.setattr(ch, "DIR", tmp_path)
+
+    def b(u, w, t, p, safe="true", tag=0):
+        return {"name": f"b{tag}", "detectors": {"x": tag}, "fusion": {}, "thresholds": {}, "speaker": {}, "stream": {},
+                "training_commercial_safe": safe,
+                "dev_metrics": {"unseen_family_acceptance": u, "worst_corpus_bonafide_rejection": w, "telephone_bonafide_rejection": t, "corpus_probe_advantage": p}}
+
+    assert not ch.propose(b(0.1, 0.1, 0.1, 0.3, safe="false", tag=1))[0]   # research track never champion
+    assert not ch.propose(b(0.1, 0.25, 0.1, 0.3, tag=2))[0]                # guard
+    assert ch.propose(b(0.10, 0.10, 0.10, 0.30, tag=3))[0]                 # first champion
+    assert not ch.propose(b(0.05, 0.10, 0.20, 0.30, tag=4))[0]             # better on one, worse on another
+    assert ch.propose(b(0.10, 0.10, 0.05, 0.28, tag=5))[0]                 # better on telephone, within tolerance elsewhere
+    assert not ch.propose(b(0.10, 0.10, 0.05, 0.28, tag=6))[0]             # no improvement over the new champion
+    hist = json.loads((tmp_path / "history.json").read_text())
+    assert [h["promoted"] for h in hist] == [False, False, True, False, True, False]
+    assert len(list((tmp_path / "bundles").glob("*.json"))) == 6
