@@ -1,0 +1,16 @@
+{
+ "architecture": "rawresnet",
+ "train_bank": "train",
+ "score_banks": [
+  "calib"
+ ],
+ "seed": 23,
+ "lr": 0.0003,
+ "weight_decay": 0.0001,
+ "max_epochs": 20,
+ "samples_per_epoch": 3000,
+ "batch_size": 32,
+ "crop_seconds": 2.5,
+ "patience": 8,
+ "threads": 2
+}

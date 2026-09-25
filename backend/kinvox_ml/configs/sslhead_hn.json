@@ -1,0 +1,23 @@
+{
+ "architecture": "sslhead",
+ "train_bank": "train",
+ "score_banks": [
+  "calib"
+ ],
+ "seed": 11,
+ "lr": 0.001,
+ "weight_decay": 0.01,
+ "max_epochs": 40,
+ "batch_size": 64,
+ "patience": 6,
+ "threads": 2,
+ "model_kwargs": {
+  "hidden": 256,
+  "dropout": 0.3
+ },
+ "hard_negative": {
+  "from_run": "kinvox_ml/runs/sslhead-20260925T082635-s11",
+  "top_fraction": 0.2,
+  "mix": 0.3
+ }
+}
