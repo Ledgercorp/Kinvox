@@ -1,0 +1,16 @@
+{
+ "policy_sha256": "3b63460954fda203c53ab1e2e30db89cbd888813d132d415dfbcab987c0f63f9",
+ "policy_commit": "0481b7e71477b6a8cc0bac9cfc9a852ee0f22a54",
+ "frozen_at": "2026-09-25T10:46:30Z",
+ "files": [
+  "policy.py",
+  "fusion/fuse.py",
+  "registry.py",
+  "partition.py",
+  "augment.py",
+  "artifacts.json",
+  "partitions/speakers_v1.json",
+  "champion/bundle.json"
+ ],
+ "note": "FINAL generators (zipvoice, pocket, matcha, supertonic) had not been run before this record was written"
+}
