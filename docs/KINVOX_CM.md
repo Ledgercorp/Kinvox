@@ -94,6 +94,26 @@ optimiser, learning rate, schedule, epochs, early stopping, batch size, final mo
 checkpoint hash, metrics per epoch, hardware and runtime (`kinvox_ml/training/run.py`,
 EXPERIMENT_FIELDS; enforced by tests).
 
+## Current champion (development selection)
+
+Bundle `b443d1b5652a` (`backend/kinvox_ml/champion/bundle.json`): SSL head (seed 11) + RawResNet
+(seed 13), monotonic fusion fitted on calib-b, TitaNet-large speaker check, tau_cm at 5 % bona
+fide rejection and tau_spk at 0.5 % impostor acceptance, both on calib-b. LCNN, AS-norm, extra
+SSL seeds, a hard-negative SSL head and a lower-learning-rate RawResNet were all tried and
+rejected by the promotion rule; the full history and reasons are in
+`backend/kinvox_ml/champion/history.json` and docs/EVALUATION_PHASE5.md.
+
+Using it from the app (research only, off by default):
+
+```python
+from app.authn.kinvox_cm import load_kinvox_cm
+det = load_kinvox_cm()            # UnavailableDetector if the bundle, a checkpoint or WavLM is missing or altered
+res = det.score(wav16k)           # res.probability = fused P(spoof); res.detail has fused_logit, tau_cm, per-detector logits
+```
+
+It is deliberately not registered in `app/authn/antispoof.py`: that file is part of the Phase 4
+frozen policy fingerprint, and the app's decision policy is unchanged in Phase 5.
+
 ## Compute plan (4 CPU cores, 15 GB RAM, no GPU)
 
 Estimated before training, measured values in docs/EVALUATION_PHASE5.md:
@@ -105,6 +125,11 @@ Estimated before training, measured values in docs/EVALUATION_PHASE5.md:
 | RawResNet training step | ~2-3 s per batch of 32 x 2.5 s crops | timed (under load) |
 | SSL head training | seconds per epoch (cached features, 0.5 M parameters) | – |
 | Disk | window banks ~1-2 GB float16, SSL features ~0.8 GB | 64,000 x 2 B per window; 13 x 2048 x 2 B per window |
+
+Measured: WavLM-Large pooling 0.52-0.65 s per 4 s window with 2 threads (about 2 h per
+10,000-window bank); SSL head training 56 s; RawResNet 16 min; LCNN 28 min; AASIST scoring
+about 1 s per window per 2-thread process; the app adapter scores a clip in 4-6 s on a busy CPU.
+Disk: each window bank ~1.4 GB of float16 audio plus ~0.6 GB of SSL statistics.
 
 What is deliberately not done: fine-tuning WavLM (COMPUTE-INSUFFICIENT on CPU: 316 M
 parameters), training ECAPA/MFA-Conformer SASV models (DATA-UNAVAILABLE: VoxCeleb), and any
