@@ -441,3 +441,22 @@ def test_replay_kit_refuses_copies_unlabelled_rows_and_changed_sources(tmp_path)
     sf.write(src, x * 0.3, SR)  # source changed after the sheet was written
     with pytest.raises(rk.IngestError, match="playlist file changed"):
         rk.check_row(rows[0], kit, recs)
+
+
+def test_hard_negative_run_mines_train_fit_only_and_records_provenance(tiny_bank, monkeypatch):
+    from kinvox_ml import data
+    from kinvox_ml.training import run as runmod
+
+    monkeypatch.setattr(runmod, "RUNS", tiny_bank / "runs")
+    monkeypatch.setattr(runmod, "manifest_hash", lambda *a, **k: "test")
+    monkeypatch.setattr(data, "sub_split", lambda r: "train-val" if int(r["speaker"][1:]) % 2 else "train-fit")
+    data.build_bank("tiny", _tiny_records(tiny_bank), variants=2, max_windows=1, progress_every=0)
+    base = {"architecture": "lcnn", "train_bank": "tiny", "max_epochs": 1, "batch_size": 8, "patience": 5, "crop_seconds": 2.0, "seed": 3}
+    first = runmod.run({**base, "experiment_id": "hn0"})
+    second = runmod.run({**base, "experiment_id": "hn1", "hard_negative": {"from_run": str(first), "top_fraction": 0.25, "mix": 0.5}})
+    exp0 = json.loads((first / "experiment.json").read_text())
+    exp = json.loads((second / "experiment.json").read_text())
+    assert exp["hard_negative"]["from_checkpoint_hash"] == exp0["checkpoint_hash"]
+    b = data.Bank("tiny")
+    fit = set(b.select(sub_split="train-fit").tolist())
+    assert exp["hard_negative"]["pool"] == max(1, int(len(fit) * 0.25))

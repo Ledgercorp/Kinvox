@@ -143,6 +143,22 @@ def run(cfg: dict) -> Path:
     spe = int(cfg.get("samples_per_epoch", len(fit)))
     patience = int(cfg.get("patience", 4))
 
+    # ---- hard-negative mining (optional): the previous run scores train-fit; the windows it got
+    # most wrong (spoofs scored lowest, bona fide scored highest) are oversampled. Mining reads
+    # train-fit only, never calib or final data.
+    hard = None
+    hn = cfg.get("hard_negative")
+    if hn:
+        from ..runtime import load_run
+
+        prev, prev_exp = load_run(Path(hn["from_run"]))
+        ps = score(prev, Data(train_bank, fit, crop), fit)
+        err = np.where(y[fit] == 1, -ps, ps)  # higher = more wrong
+        k = max(1, int(len(fit) * float(hn.get("top_fraction", 0.2))))
+        hard = fit[np.argsort(-err)[:k]]
+        hn = {**hn, "from_checkpoint_hash": prev_exp["checkpoint_hash"], "pool": int(k),
+              "pool_spoof_fraction": float(y[hard].mean())}
+
     exp_id = cfg.get("experiment_id") or f"{arch}-{time.strftime('%Y%m%dT%H%M%S')}-s{seed}"
     out = RUNS / exp_id
     out.mkdir(parents=True, exist_ok=True)
@@ -150,6 +166,10 @@ def run(cfg: dict) -> Path:
     for ep in range(epochs):
         model.train()
         order = rng.choice(fit, size=min(spe, len(fit)), replace=False)
+        if hard is not None:  # replace a share of the epoch with hard windows
+            nh = int(len(order) * float(hn.get("mix", 0.3)))
+            order = np.concatenate([order[: len(order) - nh], rng.choice(hard, size=nh, replace=len(hard) < nh)])
+            rng.shuffle(order)
         tot, n = 0.0, 0
         t0 = time.time()
         for s in range(0, len(order), bs):
@@ -213,7 +233,7 @@ def run(cfg: dict) -> Path:
         "model_hash": _state_hash(model), "checkpoint_hash": _file_hash(out / "checkpoint.pt"),
         "metrics": metrics, "hardware": {"cpu": cpu, "threads": torch.get_num_threads(), "gpu": torch.cuda.is_available(),
                                          "torch": torch.__version__, "python": platform.python_version()},
-        "runtime_seconds": round(time.time() - t_start, 1), "config": cfg,
+        "runtime_seconds": round(time.time() - t_start, 1), "config": cfg, "hard_negative": hn,
     }
     assert all(k in rec for k in EXPERIMENT_FIELDS)
     (out / "experiment.json").write_text(json.dumps(rec, indent=1, default=float))

@@ -57,20 +57,27 @@ def main(name: str) -> None:
     emb = embedders()
     enroll = enrollment_files()
     speakers_in_bank = {r["speaker"] for r in b.index if r.get("speaker")}
+    # Only the windows a consumer reads are embedded (the rest stay NaN): the TRAIN bank's
+    # train-val windows (SASV fitting) and, elsewhere, the first window of each clip and
+    # condition (the speaker score of a trial, as in dev_report and final_eval).
+    need = [i for i, r in enumerate(b.index) if (r.get("sub_split") == "train-val" if b.index[i]["split"] == "train" else r["window"] == 0)]
     for key, e in emb.items():
-        vecs = []
-        for i in range(len(b)):
-            vecs.append(e.embed(b.wav(i), SR).vector.astype(np.float32))
-            if i % 500 == 0:
-                print(f"  {key} {name}: {i}/{len(b)}", flush=True)
-        np.save(b.dir / f"{key}.npy", np.stack(vecs))
+        vecs = None
+        for j, i in enumerate(need):
+            v = e.embed(b.wav(i), SR).vector.astype(np.float32)
+            if vecs is None:
+                vecs = np.full((len(b), len(v)), np.nan, np.float32)
+            vecs[i] = v
+            if j % 500 == 0:
+                print(f"  {key} {name}: {j}/{len(need)}", flush=True)
+        np.save(b.dir / f"{key}.npy", vecs)
         ens = {}
         for spk in sorted(speakers_in_bank & set(enroll)):
             wav = np.concatenate([trim_silence(load(f)) for f in enroll[spk]])
             ens[spk] = {"vector": e.embed(wav, SR).vector.astype(float).tolist(), "files": [Path(f).name for f in enroll[spk]],
                         "seconds": round(len(wav) / SR, 2), "model": e.name}
         (b.dir / f"enroll_{key}.json").write_text(json.dumps(ens))
-        print(f"{key}: {len(vecs)} windows, {len(ens)} enrolments", flush=True)
+        print(f"{key}: {len(need)} of {len(b)} windows, {len(ens)} enrolments", flush=True)
     (b.dir / "enroll_files.json").write_text(json.dumps({s: [Path(f).name for f in fs] for s, fs in enrollment_files().items()}))
 
 
