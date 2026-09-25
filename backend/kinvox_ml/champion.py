@@ -29,7 +29,7 @@ HISTORY = DIR / "history.json"
 
 
 def bundle_id(b: dict) -> str:
-    return hashlib.sha256(json.dumps({k: b[k] for k in ("detectors", "fusion", "thresholds", "speaker_model")}, sort_keys=True).encode()).hexdigest()[:12]
+    return hashlib.sha256(json.dumps({k: b.get(k) for k in ("detectors", "fusion", "thresholds", "speaker_model", "speaker_norm")}, sort_keys=True).encode()).hexdigest()[:12]
 
 
 def save_bundle(b: dict) -> str:

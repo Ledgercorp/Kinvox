@@ -134,12 +134,25 @@ def evaluate(bundle: dict, bank: Bank, dev_report: dict | None) -> dict:
         r["unseen"] = bool(GENERATORS[r["generator"]].split == FINAL) if r["generator"] else None
         r["kind"] = idx[first[i]].get("kind")
     spk_model = bundle["speaker_model"]
-    E = np.load(bank.dir / f"{spk_model}.npy")[first]
-    enr = {s: np.array(v["vector"], np.float32) for s, v in json.loads((bank.dir / f"enroll_{spk_model}.json").read_text()).items()}
+    base = spk_model.removesuffix("_asnorm")
+    E = np.load(bank.dir / f"{base}.npy")[first]
+    enr = {s: np.array(v["vector"], np.float32) for s, v in json.loads((bank.dir / f"enroll_{base}.json").read_text()).items()}
     speakers = sorted(enr)
     En = np.stack([enr[s] / np.linalg.norm(enr[s]) for s in speakers])
     Et = E / np.linalg.norm(E, axis=1, keepdims=True)
     COS = Et @ En.T  # (clips, speakers)
+    norm = bundle.get("speaker_norm")
+    if norm:  # AS-norm against the pinned TRAIN-speaker cohort
+        from ..registry import BACKEND
+        from ..speaker.norm import _stats, load_cohort
+
+        cohort, sha = load_cohort(BACKEND / norm["path"])
+        if sha != norm["sha256"]:
+            raise ValueError("speaker-normalisation cohort changed since the bundle was made")
+        k = min(int(norm["top_k"]), len(cohort))
+        mt, st = _stats(E, cohort, k)
+        me, se = _stats(En, cohort, k)
+        COS = 0.5 * ((COS - me[None]) / se[None] + (COS - mt[:, None]) / st[:, None])
     col = {s: j for j, s in enumerate(speakers)}
 
     decisions = {}

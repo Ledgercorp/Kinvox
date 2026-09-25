@@ -151,6 +151,12 @@ def policy_and_sasv(b: Bank, tb: Bank, recs, rows, S, fused, report, runs) -> di
     embs = {k: np.load(b.dir / f"{k}.npy") for k in ("titanet", "resemblyzer")}
     enr = {k: _enroll(b, k) for k in embs}
     enrolled = set(enr["titanet"])
+    cohort = None
+    if (tb.dir / "enroll_titanet.json").exists():
+        from ..speaker.norm import load_cohort
+
+        cohort, cohort_sha = load_cohort(tb.dir / "enroll_titanet.json")
+        out["cohort"] = {"path": str((tb.dir / "enroll_titanet.json").relative_to(tb.dir.parent.parent)), "sha256": cohort_sha, "speakers": int(len(cohort))}
     # clip-level rows -> use the first window of each clip-condition as the trial row
     first = np.array([g[0] for g in rows])
     clip_of_row = {int(r): i for i, r in enumerate(first)}
@@ -160,12 +166,18 @@ def policy_and_sasv(b: Bank, tb: Bank, recs, rows, S, fused, report, runs) -> di
         t = sv.build_trials(b.index, enrolled, sel, enroll_files, nontarget_per_row=len(enrolled))
         ci = np.array([clip_of_row[int(r)] for r in t.row])
         cos = {k: sv.cosine_scores(embs[k], enr[k], t) for k in embs}
+        if cohort is not None:  # AS-norm challenger on TitaNet, cohort = TRAIN speakers
+            from ..speaker.norm import asnorm
+
+            cos["titanet_asnorm"] = asnorm(cos["titanet"], embs["titanet"][t.row], np.stack([enr["titanet"][c] for c in t.claimed]), cohort)
         out[sub] = {"trials": t, "clip": ci, "cos": cos}
     res: dict = {"speaker_models": {}, "cascade": {}}
     kinds = lambda t: np.array(t.kind)
     cond = lambda ci: np.array([recs[i]["condition"] for i in ci])
     fused_name = "kinvox_cm" if "kinvox_cm" in fused else None
-    for spk_model in ("titanet", "resemblyzer"):
+    for spk_model in ("titanet", "titanet_asnorm", "resemblyzer"):
+        if spk_model not in out["calib-a"]["cos"]:
+            continue
         tb_ = out["calib-b"]
         kb, cb = kinds(tb_["trials"]), cond(tb_["clip"])
         imp = tb_["cos"][spk_model][(kb == sv.NT_BONA) & (cb == "clean")]
@@ -190,7 +202,7 @@ def policy_and_sasv(b: Bank, tb: Bank, recs, rows, S, fused, report, runs) -> di
         blk["eer_clean_calib_a"] = eer_
         res["speaker_models"][spk_model] = blk
         # ---- cascade with the fused CM
-        cm_list = list(fused) if spk_model == "titanet" else ([fused_name] if fused_name else [])
+        cm_list = list(fused) if spk_model.startswith("titanet") else ([fused_name] if fused_name else [])
         for cm_name in cm_list + [n for n in S if n.startswith("aasist")][:1]:
             z = fused[cm_name] if cm_name in fused else S[cm_name]
             tau_cm = report["fusion"][cm_name]["threshold_calib_b"] if cm_name in fused else report["detectors"][cm_name]["threshold_calib_b"]
@@ -212,6 +224,7 @@ def policy_and_sasv(b: Bank, tb: Bank, recs, rows, S, fused, report, runs) -> di
                 if mm.sum():
                     blk2.setdefault("target_clones_by_group", {})[g] = rate(int(accept[mm].sum()), int(mm.sum()))
             res["cascade"][f"{spk_model}+{cm_name}"] = blk2
+    res["cohort"] = out.get("cohort")
     res["sasv"] = sasv_compare(b, tb, recs, rows, S, fused, out, runs, report)
     return res
 

@@ -72,6 +72,7 @@ def make(report_path: Path, fusion_name: str, speaker_model: str, runs: dict[str
                        "tau_cm_rule": "5 % bona fide rejection, calib-b, all conditions pooled, clip level",
                        "tau_spk_rule": "0.5 % impostor acceptance, calib-b clean"},
         "speaker_model": speaker_model,
+        "speaker_norm": ({"method": "as-norm", "top_k": 20, **report["policy"]["cohort"]} if speaker_model.endswith("_asnorm") else None),
         "dev_metrics": dev_metrics(report, fusion_name, speaker_model),
         "dev_report": {"path": str(report_path.resolve().relative_to(BACKEND)) if report_path.resolve().is_relative_to(BACKEND) else str(report_path),
                        "sha256": _sha(report_path), "bank_index_sha256": report["bank_index_sha256"]},
