@@ -61,3 +61,21 @@ Backend: pip install with CPU-only torch, `scripts/fetch_models.py --check-regis
 download), `pytest` on SQLite with fake models, `pytest` on the Postgres service, Alembic
 upgrade/downgrade/upgrade with a schema-drift check, `scripts/check_calibration.py`.
 Frontend: `npm ci` and `npm run build`. Real-model evaluation is deliberately not in CI.
+
+## Phase 6 check (2026-09-25, checked once)
+
+**CI BLOCKED — OWNER ACTION REQUIRED.**
+
+On PR #2 (branch `claude/kinvox-phase6-tem2f5`), every push produced `backend` and `frontend`
+check runs with conclusion `failure`. Examples: run 36197054286, jobs 108275179131 and
+108275179043.
+
+Nothing inside the jobs explains the failure:
+- the output title, summary and text are empty;
+- the job-log download returns HTTP 404.
+
+A job that ran and failed a step would have a log, so the jobs never reached a step. That is the
+same account- or runner-level condition described above. It is not a test failure.
+
+All suites are run locally and reported in `docs/EVALUATION_PHASE6.md`. The settings list above
+still applies.
