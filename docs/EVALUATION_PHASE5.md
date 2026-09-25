@@ -202,8 +202,10 @@ INSUFFICIENT DATA), nothing is enabled: the app's `likely_authentic` outcome sta
   the time, and one clip in five also passes the CM, on every channel. It defeated 27 of 30
   speakers at least once. Pocket TTS, the other unseen family, mostly fails to sound like the
   target at all, so the speaker check stops it; averaging the two would hide this.
-- **K11 met only because half of the challenge clips are Pocket TTS.** ZipVoice challenge
-  clips pass at about the same rate as its other clips.
+- **K11 is met for two reasons, neither of them strong.** Half of the challenge clips are
+  Pocket TTS (0 / 833 accepted). ZipVoice challenge clips ("Sure. <phrase>. <phrase>.") pass
+  50 / 840 = 6.0 %, against 476 / 1,680 = 28.3 % for its ordinary lines: the repeated, spelled-out
+  format is harder for it. A ZipVoice-only challenge row would fail the 5 % limit.
 - **The CM operating point did not transfer between corpora** (post-hoc diagnostic, nothing
   re-tuned): tau_cm was set at 5 % bona fide rejection on calib-b, where LibriSpeech bona fide
   scores much more "spoof-like" (median fused logit −0.62) than VCTK bona fide (−2.94). The final
