@@ -1,0 +1,156 @@
+# Phase 5 evaluation: Kinvox-CM
+
+Kinvox-CM is the open, locally trained countermeasure built in Phase 5 (architecture:
+docs/KINVOX_CM.md; bar: docs/KINVOX_CM_SECURITY_BAR.md, committed before any detector was
+trained). This document has two parts that must not be confused:
+
+- **Development results** (TRAIN and CALIB data; every number below this line until "Final
+  evaluation"). Model selection, fusion and thresholds were made on these. They are not
+  evidence of security.
+- **Final evaluation** on unseen speakers and unseen generator families, scored once, after the
+  freeze. Only this part is measured against the bar.
+
+The Phase 4 final corpus (Tortoise, FreeVC, YourTTS on the Phase 4 final speakers) is
+development data from Phase 5 on and is used here only as TRAIN material. It is not described
+anywhere as untouched final data.
+
+## Data actually used
+
+| | TRAIN | CALIB | FINAL |
+|---|---|---|---|
+| Speakers | 18 VCTK56 + 170 LibriSpeech | 10 VCTK56 + 91 LibriSpeech | 30 VCTK56, never used before |
+| Generator families | VITS (YourTTS, VCTK-VITS, LJ-VITS, Piper), SSL-bottleneck VC (FreeVC), HuBERT-soft VC (Soft-VC), AR+diffusion (Tortoise) | retrieval VC (kNN-VC), StyleTTS2 (Kokoro), Kitten | flow matching (ZipVoice, Matcha, Supertonic), continuous-latent AR LM (Pocket TTS) + seen controls (YourTTS, kNN-VC) on final speakers |
+| Clips | 975 bona fide, 1,856 spoof | 509 bona fide, 581 spoof | generated after the freeze |
+| Windows | 10,983 (3 variants: clean + 2 random chains) | 10,773 (7 named conditions) | – |
+
+Sub-splits are speaker-disjoint: train-fit trains weights, train-val stops training and fits
+the SASV learners, calib-b fits fusion and both thresholds, calib-a reports. Calib-a holds 3,416
+clip-condition trials (1,778 spoof, 1,638 bona fide) from 10 VCTK and ~45 LibriSpeech speakers.
+
+## Detectors (calib-a, clip level, thresholds from calib-b at 5 % bona fide rejection)
+
+| Detector | Representation | Params | EER | kNN-VC accepted | Kokoro accepted | Kitten accepted | Train time (4-core CPU) |
+|---|---|---|---|---|---|---|---|
+| **SSL head** | frozen WavLM-Large, 13 layers mean+std, learned layer weights + MLP | 0.53 M (+316 M frozen) | **5.9 %** | 56 / 1,043 | 1 / 420 | 0 / 315 | 56 s (features: ~2 h per bank) |
+| RawResNet | learned stride-16 conv front end, SE-ResNet | 0.33 M | 27.5 % | 730 / 1,043 | 238 / 420 | 244 / 315 | 16 min |
+| LCNN | own LFCC + max-feature-map CNN | 0.20 M | 31.7 % | 71 % | 86 % | 53 % | 28 min |
+| AASIST (Phase 2 baseline) | sinc filterbank, graph attention (ASVspoof 2019 LA) | 0.30 M | pending | | | | – |
+
+All three CALIB families are unseen by every Kinvox-CM detector. The SSL head generalises to
+them; the two small models trained from scratch on ~9,400 windows do not. Both stopped at
+their first epoch (train-val loss noisy on ~1,600 windows): a capacity and data problem, not a
+tuning one, see "Challengers".
+
+Per channel group, SSL head (EER / bona fide rejected / spoof accepted at the operating point):
+clean 3.1 / 3.8 / 3.1 %, telephone 5.5 / 7.7 / 3.5 %, codecs 4.7 / 9.1 / 2.9 %, noise
+9.6 / 16.9 / 3.5 %. Noise is its weakest condition.
+
+## Detector independence (calib-a, thresholds from calib-b)
+
+| Pair | Spoofs missed by A | by B | by both | B catches A's misses | A catches B's misses | spoof score Spearman |
+|---|---|---|---|---|---|---|
+| LCNN / RawResNet | 1,266 | 1,212 | 829 | 34.5 % | 31.6 % | −0.06 |
+| LCNN / SSL head | 1,266 | 57 | 41 | 96.8 % | 28.1 % | 0.23 |
+| RawResNet / SSL head | 1,212 | 57 | 44 | 96.4 % | 22.8 % | −0.04 |
+
+The detectors do make different errors (low score correlation), but the weak detectors catch
+only a quarter of what the SSL head misses, at the cost of their own false alarms. Row K13 of
+the bar (second-strongest family catching >= 50 % of the strongest's misses, >= 200 misses) is
+**INSUFFICIENT DATA** on development data: the SSL head misses only 57 spoofs, and the
+second-strongest family catches 22.8 % of them.
+
+## Fusion (monotonic, missing-aware LR fitted on calib-b)
+
+| Fusion set | EER calib-a | Worst CALIB family accepted | Weights (standardised) |
+|---|---|---|---|
+| SSL head only | 5.9 % | 5.4 % | ssl 2.70 |
+| **SSL head + RawResNet (champion)** | 6.1 % | **4.3 %** | ssl 2.53, raw 0.68 |
+| SSL head + RawResNet + LCNN | 6.35 % | 5.4 % | ssl 2.45, raw 0.64, lcnn 0.46 |
+
+Adding a weak detector costs a little EER but lowers acceptance at the fixed operating point,
+which is what the product uses. Nothing is averaged: every weight is fitted, non-negative and
+printed.
+
+## Complete decision (TitaNet speaker check AND fused CM), calib-a
+
+Operating points from calib-b: speaker 0.5 % impostor acceptance (clean, 4,467 pairs), CM 5 %
+bona fide rejection (all conditions). Champion bundle `b443d1b5652a`.
+
+| | Result |
+|---|---|
+| Genuine accepted, clean | 164 / 169 = 97.0 % |
+| Genuine accepted, telephone | 124 / 169 = 73.4 % |
+| Genuine accepted, codecs | 486 / 507 = 95.9 % |
+| Genuine accepted, noise | 316 / 338 = 93.5 % |
+| Impostor accepted, clean | 44 / 4,473 = 0.98 % (95 % CI 0.73–1.32 %) |
+| kNN-VC target clones accepted (all channels) | 25 / 469 = 5.3 % (CI 3.6–7.8 %) |
+| Speakers defeated at least once by kNN-VC | 4 of 10 (bootstrap 10–70 %) |
+| Speaker check alone, kNN-VC clones passing | 88.7 % |
+
+Two things stand out. First, the speaker threshold set at 0.5 % on calib-b gives 0.98 % on
+calib-a: raw TitaNet cosine does not hold its impostor rate across speaker sets. Second,
+telephone audio costs a quarter of genuine callers, mostly in the speaker check.
+
+## SASV: cascade vs learned joint scores (calib-a, 90 % clean genuine acceptance)
+
+| System | Impostors accepted | kNN-VC clones accepted |
+|---|---|---|
+| TitaNet alone | 0 / 4,473 | 139 / 469 = 29.6 % |
+| Cascade as one score (min of standardised margins) | 0 / 4,473 | 0 / 469 (v1 report) |
+| Score-level SASV (monotonic LR on TitaNet cosine + CM logits, fitted on train-val) | 0 / 4,473 | 0 / 469 |
+| Embedding-level SASV (MLP on TitaNet pair features + PCA of SSL statistics) | see report | 10.0 % (v1 report) |
+
+At the stricter 90 % point every speaker-plus-CM combination stops kNN-VC completely on
+calib-a, while the speaker model alone passes 30 %. The frozen product decision is the cascade
+at the bar's operating points (97 % clean genuine acceptance), where 5.3 % get through: the
+difference is mostly the operating point, not the combiner. The embedding-level learner
+overfits the few train-val speakers and is worse than the simple score-level combination.
+
+## TitaNet calibration and AS-norm (development only; production policy unchanged)
+
+| Speaker model | tau (calib-b) | Impostor calib-a | Genuine telephone | kNN-VC passing speaker check |
+|---|---|---|---|---|
+| TitaNet cosine | 0.453 | 1.01 % | 75.7 % | 88.7 % |
+| TitaNet + AS-norm (cohort: 44 TRAIN speakers, top-20) | 2.642 | **0.40 %** | **98.8 %** | 97.4 % |
+| Resemblyzer | 0.768 | 1.18 % | 1.2 % | 74.8 % |
+
+AS-norm makes the threshold transfer to new speakers and recovers telephone callers, but it
+also accepts more clones before the CM sees them. In the complete decision it raised kNN-VC
+acceptance from 5.3 % to 6.0 %, so it was **rejected** under the promotion rule fixed before
+any model existed. The app's production speaker policy is unchanged.
+
+## Champion / challenger history (kinvox_ml/champion/history.json)
+
+| # | Challenger | Outcome | Reason |
+|---|---|---|---|
+| 1 | SSL+Raw+LCNN, TitaNet | promoted, then **voided** | the impostor guard was not applied to a first champion (code bug); fixed and voided in history, nothing deleted |
+| 2 | SSL+Raw+LCNN, TitaNet (all-pairs impostor measurement) | rejected | impostor 1.006 % > 1 % guard |
+| 3 | **SSL+Raw, TitaNet** | **champion** | first bundle passing every guard |
+| 4 | SSL only | rejected | kNN-VC 5.3 → 7.9 %, noise genuine −6 pt |
+| 5–6 | AS-norm with SSL+Raw / SSL+Raw+LCNN | rejected | kNN-VC +0.5–0.7 pt |
+| 7–9 | SSL head seeds 21, 31, hard-negative (+Raw) | rejected | 5.3 → 5.1–5.3 %: within seed variance |
+| 10 | five-detector ensemble | rejected | impostor guard |
+
+Seed variance of the SSL head (calib EER over all windows): 6.8–7.4 %. The hard-negative run
+(20 % hardest train-fit windows, 30 % of each epoch, mined from train-fit only) reached 6.7 %:
+indistinguishable from seed noise.
+
+## Generation cost of the attacks (development generators, shared 4-core CPU)
+
+| Generator | Median seconds per clip | Median clip length | Real-time factor |
+|---|---|---|---|
+| Piper (VITS) | 0.24 | 3.7 s | 0.06 |
+| kNN-VC (any-to-any VC) | 3.1 | 8.0 s | **0.40** |
+| Kitten | 2.6 | 4.8 s | 0.54 |
+| Kokoro | 2.8 | 3.6 s | 0.86 |
+| Soft-VC | 6.6 | 5.0 s | 1.31 |
+| YourTTS | 8.2 | 5.2 s | 1.34 |
+| FreeVC | 22.6 | 5.1 s | 4.62 |
+
+Measured while other jobs shared the CPU, so these are upper bounds. kNN-VC converts faster
+than real time on two CPU threads: a live voice-conversion call is practical without a GPU.
+The challenge phrase does not stop it.
+
+## Final evaluation
+
+Pending: scored once after `kinvox_ml/FROZEN.json` is committed.
