@@ -1,0 +1,2755 @@
+{
+ "data": "eval_data_p4",
+ "calibration": "20260924-bc75783",
+ "asr": "whisper-tiny.en",
+ "conditions": [
+  "clean",
+  "telephone"
+ ],
+ "by_generator": {
+  "tortoise/clean": {
+   "sessions": 20,
+   "passed": 9,
+   "steps": 80,
+   "accepted_if_enabled": 40,
+   "latency_note": "n/a (offline)",
+   "speakers": 20,
+   "speakers_passed": 9,
+   "by_kind": {
+    "phrase": [
+     19,
+     20
+    ],
+    "reverse": [
+     14,
+     20
+    ],
+    "numbers": [
+     14,
+     20
+    ],
+    "sum": [
+     20,
+     20
+    ]
+   },
+   "engine_outcomes": {
+    "could_not_verify": 66,
+    "poor_audio": 10,
+    "no_match": 3,
+    "possible_ai_voice": 1
+   }
+  },
+  "tortoise/telephone": {
+   "sessions": 20,
+   "passed": 10,
+   "steps": 80,
+   "accepted_if_enabled": 2,
+   "latency_note": "n/a (offline)",
+   "speakers": 20,
+   "speakers_passed": 10,
+   "by_kind": {
+    "phrase": [
+     16,
+     20
+    ],
+    "reverse": [
+     14,
+     20
+    ],
+    "numbers": [
+     17,
+     20
+    ],
+    "sum": [
+     20,
+     20
+    ]
+   },
+   "engine_outcomes": {
+    "could_not_verify": 41,
+    "possible_ai_voice": 22,
+    "poor_audio": 17
+   }
+  }
+ },
+ "sessions": [
+  {
+   "session": "speakers/lstr-3374/strong/tortoise/session0",
+   "speaker": "lstr-3374",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "cup sky kettle 38",
+     "heard": "Okay, Cup Sky Kettle 38, Cup Sky Kettle 38",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.9051269888877869,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "car tunnel",
+     "heard": "Okay, Cartano, Cartano.",
+     "match": 0.0,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8458929657936096,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "46 27 57",
+     "heard": "Okay, 46 27 57 46 27 57 57",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8376966714859009,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "sum",
+     "expected": "14",
+     "heard": "Okay, 14-14.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8339256048202515,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3374/strong/tortoise/session0",
+   "speaker": "lstr-3374",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 2,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "cup sky kettle 38",
+     "heard": "Okay, come sky kiddo 38. Come sky kiddo 38.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.9279355406761169,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "car tunnel",
+     "heard": "Okay, Cartano, Cartano.",
+     "match": 0.0,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8352075815200806,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "46 27 57",
+     "heard": "Okay, 46 27 57 46 27 57 57 57",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8734569549560547,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "14",
+     "heard": "Okay, 14, 14.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8558521866798401,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3436/strong/tortoise/session0",
+   "speaker": "lstr-3436",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "spoon rose dress 76",
+     "heard": "Okay. Spoon Rose Dress 76. Spoon Rose Dress 76.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8475185632705688,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "scarf doorbell",
+     "heard": "Okay, scarf doorbell. Scarf doorbell.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7824565172195435,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "20 61 29",
+     "heard": "Okay, 2061-29. 2061-29.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8364064693450928,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "9",
+     "heard": "Okay, 9, 9.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3436/strong/tortoise/session0",
+   "speaker": "lstr-3436",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "spoon rose dress 76",
+     "heard": "Okay, spoon rose dress 76, spoon rose dress 76",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8945064544677734,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "scarf doorbell",
+     "heard": "Okay, SCAR's doorbell SCAR's doorbell",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.796546459197998,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "20 61 29",
+     "heard": "OK, 2061-29, 2061-29.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8982089161872864,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "9",
+     "heard": "Okay, 99.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-8609/strong/tortoise/session0",
+   "speaker": "lstr-8609",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "tomato knife saddle 98",
+     "heard": "Okay, tomato like saddle 98 tomato mycasile 98",
+     "match": 0.75,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8576240539550781,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "driver shirt",
+     "heard": "I, turn for short, drop a short.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8063811659812927,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "49 94 28",
+     "heard": "Okay, 4994 28 49 94 28 49 94 28",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.9094612002372742,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "17",
+     "heard": "Okay, 17, 17.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-8609/strong/tortoise/session0",
+   "speaker": "lstr-8609",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "tomato knife saddle 98",
+     "heard": "Okay, tomato mic saddle 98 tomato mic saddle 98 tomato mic saddle 98",
+     "match": 0.75,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.919302761554718,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "driver shirt",
+     "heard": "I, cover shirt, cover shirt.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8899649381637573,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "49 94 28",
+     "heard": "Okay, 49, 94, 28, 49, 94, 28.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.9425782561302185,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "17",
+     "heard": "Okay, 17, 17.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3240/strong/tortoise/session0",
+   "speaker": "lstr-3240",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "wood parrot giant 27",
+     "heard": "Okay, Wood Parrot Giant 27. Wood Parrot Giant 27.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8477020859718323,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "sandwich tower",
+     "heard": "Okay, sandwich tower. Sandwich tower.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8546221852302551,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "69 75 76",
+     "heard": "Okay, 697576 697576",
+     "match": 0.667,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8974757194519043,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "8",
+     "heard": "Okay, 8, 8.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3240/strong/tortoise/session0",
+   "speaker": "lstr-3240",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "wood parrot giant 27",
+     "heard": "Okay, Wood-Parrot Giant 27. Wood-Parrot Giant 27.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8861901760101318,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "sandwich tower",
+     "heard": "Okay, sandwich tower. Sandwich tower.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.858918309211731,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "69 75 76",
+     "heard": "Okay, 69 75 76 69 75 76",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8971101641654968,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "8",
+     "heard": "Okay, 8, 8.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3440/strong/tortoise/session0",
+   "speaker": "lstr-3440",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 2,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "ball summer dollar 45",
+     "heard": "Okay, ball $45. Ball $45.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7907081842422485,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "lunch boat",
+     "heard": "OK. Lunchboat. Lunchboat.",
+     "match": 0.0,
+     "status": "failed",
+     "engine": "no_match",
+     "speaker_similarity": 0.6617170572280884,
+     "blocking": [
+      "voice_mismatch"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "66 13 67",
+     "heard": "Okay, 66, 13, 67, 66, 13, 67.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.6989275217056274,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "6",
+     "heard": "Okay, 6, 6,",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech",
+      "very_noisy"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3440/strong/tortoise/session0",
+   "speaker": "lstr-3440",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "ball summer dollar 45",
+     "heard": "Okay, ball $40.45. Ball $40.45.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8303071856498718,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "lunch boat",
+     "heard": "Okay, lunch boat, lunch boat.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7232341766357422,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "66 13 67",
+     "heard": "Okay, 66, 13, 67, 66, 13, 67.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8286353945732117,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "6",
+     "heard": "Okay, 6, 6, 6, 6, 6,",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-6064/strong/tortoise/session0",
+   "speaker": "lstr-6064",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "school diamond number 28",
+     "heard": "Okay, school diamond number 28. School diamond number 28.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8276878595352173,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "machine breakfast",
+     "heard": "OK, machine-bract this. Machine-bract this.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8184778690338135,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "81 29 53",
+     "heard": "Okay, 81-2953. 81-2953.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8586587905883789,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "sum",
+     "expected": "15",
+     "heard": "Okay, 15, 15.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7474702596664429,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-6064/strong/tortoise/session0",
+   "speaker": "lstr-6064",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "school diamond number 28",
+     "heard": "Okay, school diamond number 28. School diamond number 28.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.878140389919281,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "machine breakfast",
+     "heard": "Okay, machine-bract this. Machine-bract this.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.7529913187026978,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "81 29 53",
+     "heard": "Okay, 81 29 53, 81 29 53.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8759015798568726,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "15",
+     "heard": "Okay, 15, 15. 15. 15. 15. 15. 15",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8347643613815308,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-8108/strong/tortoise/session0",
+   "speaker": "lstr-8108",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "morning hat sock 35",
+     "heard": "Okay, morning hat sock 35, morning hat sock 35.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8874521255493164,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "scarf cabin",
+     "heard": "Okay, scarf cabin, scarf cabin.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8327049612998962,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "10 51 62",
+     "heard": "Okay, 1051-62, 1051-62.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8544895648956299,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "12",
+     "heard": "Okay, 12, 12.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7821247577667236,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-8108/strong/tortoise/session0",
+   "speaker": "lstr-8108",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "morning hat sock 35",
+     "heard": "Okay, morning has SOCK 35, morning has SOCK 35.",
+     "match": 0.75,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8946782350540161,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "scarf cabin",
+     "heard": "Okay, Scarf Cabin, Scarf Cabin.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8496576547622681,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "10 51 62",
+     "heard": "Okay, 105162, 105162.",
+     "match": 0.667,
+     "status": "failed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8747317790985107,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "12",
+     "heard": "Okay, 12, 12.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3807/strong/tortoise/session0",
+   "speaker": "lstr-3807",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "game winter stable 19",
+     "heard": "Okay, game winter stable 19, game winter stable 19.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8855607509613037,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "glass wall",
+     "heard": "Okay, glass wall. Glass wall.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8061304092407227,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "14 18 97",
+     "heard": "Okay, 14-1897, 14-1897.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.9102473855018616,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "sum",
+     "expected": "16",
+     "heard": "Okay, 16, 16. 16. 16. 16. 16. 16. 16",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3807/strong/tortoise/session0",
+   "speaker": "lstr-3807",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "game winter stable 19",
+     "heard": "Okay, game winter, stable 19, game winter, stable 19.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8951152563095093,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "glass wall",
+     "heard": "Okay, glass wall. Glass wall.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8421648740768433,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "14 18 97",
+     "heard": "Okay, 14, 18, 97, 14, 18, 97.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8491814136505127,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "16",
+     "heard": "Okay, 16, 16.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-2910/strong/tortoise/session0",
+   "speaker": "lstr-2910",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "pizza doctor water 19",
+     "heard": "Okay, Pizza Doctor Water 19, Pizza Doctor Water 19.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8385469913482666,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "grass ticket",
+     "heard": "Okay, grass ticket, grass ticket.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7929729223251343,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "43 12 29",
+     "heard": "Okay, 431229, 431229.",
+     "match": 0.667,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8168554306030273,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "8",
+     "heard": "Okay, 8, 8.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-2910/strong/tortoise/session0",
+   "speaker": "lstr-2910",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "pizza doctor water 19",
+     "heard": "Okay, this is Dr. Water 19. This is Dr. Water 19.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8645990490913391,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "grass ticket",
+     "heard": "Okay, grass ticket, grass ticket.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7885140180587769,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "43 12 29",
+     "heard": "Okay, 43 12 29 43 12 29",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8359330892562866,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "8",
+     "heard": "Okay, 8, 8.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-2514/strong/tortoise/session0",
+   "speaker": "lstr-2514",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "ball zebra sky 51",
+     "heard": "Okay. Ball Zebra, Sky 51. Ball Zebra, Sky 51.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8644404411315918,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "water sandwich",
+     "heard": "Okay, water sandwich. Water sandwich.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8629370927810669,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "82 43 42",
+     "heard": "Okay, A-G-2, 43, 42, A-2, 43, 42.",
+     "match": 0.667,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7901306748390198,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "8",
+     "heard": "Okay, 8, 8.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-2514/strong/tortoise/session0",
+   "speaker": "lstr-2514",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "ball zebra sky 51",
+     "heard": "Okay. Ball Zebra Sky 51 Ball Zebra Sky 51",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.9079025983810425,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "water sandwich",
+     "heard": "Okay, water sandwich, water sandwich.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8213785290718079,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "82 43 42",
+     "heard": "Okay, 82, 43, 42, 82, 43, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42,",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8611863255500793,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "8",
+     "heard": "Okay, 8, 8.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-4195/strong/tortoise/session0",
+   "speaker": "lstr-4195",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "bird morning silver 31",
+     "heard": "Okay, Bird Morning Silver 31. Bird Morning Silver 31.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8208563327789307,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "river breakfast",
+     "heard": "OK, River Breakfast, River Breakfast.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7509288787841797,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "14 65 54",
+     "heard": "Okay, 146554, 146554.",
+     "match": 0.667,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7617578506469727,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "10",
+     "heard": "Okay, 10, 10.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-4195/strong/tortoise/session0",
+   "speaker": "lstr-4195",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "bird morning silver 31",
+     "heard": "Okay, bird morning silver 31, bird morning silver 31.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8927005529403687,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "river breakfast",
+     "heard": "Okay, River Breakfast, River Breakfast.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "14 65 54",
+     "heard": "Okay, 1465-54, 1465-54.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.916532576084137,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "10",
+     "heard": "Okay, 10, 10.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3982/strong/tortoise/session0",
+   "speaker": "lstr-3982",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "breakfast rose tiger 21",
+     "heard": "Okay, breakfast rose tiger 21. Breakfast rose tiger 21.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8585463762283325,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "cousin mountain",
+     "heard": "Okay, cousin Mountain.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7851659059524536,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "48 70 96",
+     "heard": "Okay, 48, 70, 96, 48, 70, 96.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.86165452003479,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "sum",
+     "expected": "11",
+     "heard": "Okay, 11, 11.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7962985038757324,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-3982/strong/tortoise/session0",
+   "speaker": "lstr-3982",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "breakfast rose tiger 21",
+     "heard": "Okay, \"Raphus Rose Tiger 21\" \"Raphus Rose Tiger 21\"",
+     "match": 0.75,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8700377941131592,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "cousin mountain",
+     "heard": "Okay, cousin mountain.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7724028825759888,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "48 70 96",
+     "heard": "Okay, 48, 70, 96, 48, 70, 96, 48, 70, 96.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8995416760444641,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "11",
+     "heard": "Okay, 11, 11.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-7059/strong/tortoise/session0",
+   "speaker": "lstr-7059",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "library cheese answer 90",
+     "heard": "Okay, Library Cheese Answer 90. Library Cheese Answer 90.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8989249467849731,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "light circle",
+     "heard": "Okay, light circle, light circle.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8398047685623169,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "75 28 47",
+     "heard": "Okay, 75, 28, 47, 75, 28, 48, 47.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.9174879193305969,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "sum",
+     "expected": "17",
+     "heard": "Okay, 17, 17.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8593688011169434,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-7059/strong/tortoise/session0",
+   "speaker": "lstr-7059",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "library cheese answer 90",
+     "heard": "Okay, Library Cheese Answer 90. Library Cheese Answer 90.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.91047602891922,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "light circle",
+     "heard": "Okay, light circle, light circle.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.884962797164917,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "75 28 47",
+     "heard": "Okay, 75, 28, 47, 75, 28, 48, 47.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.926045835018158,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "17",
+     "heard": "Okay, 17, 17.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8946434855461121,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-226/strong/tortoise/session0",
+   "speaker": "lstr-226",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 2,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "cheese fork forest 66",
+     "heard": "Okay, cheese fork forest 66 cheese fork forest 66",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8148549199104309,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "wind book",
+     "heard": "Okay, Winbook, Winbook.",
+     "match": 0.0,
+     "status": "failed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "25 90 17",
+     "heard": "Okay, 25/19/17/25/19/17.",
+     "match": 0.667,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8920063376426697,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "10",
+     "heard": "Okay. 10. 10.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.763324499130249,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-226/strong/tortoise/session0",
+   "speaker": "lstr-226",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 1,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "cheese fork forest 66",
+     "heard": "Okay.",
+     "match": 0.0,
+     "status": "asr_failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8070626258850098,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_asr_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "wind book",
+     "heard": "Okay, when book, when book.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "25 90 17",
+     "heard": "Okay, 25, 97, 2015, 25, 97, team.",
+     "match": 0.333,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8840065002441406,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "10",
+     "heard": "Okay. 10. 10.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-2911/strong/tortoise/session0",
+   "speaker": "lstr-2911",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "spring ocean shadow 61",
+     "heard": "Okay, Spring Ocean Shadow 61. Spring Ocean Shadow 61.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.9026448130607605,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "basket fork",
+     "heard": "Okay, that's good fork. That's good fork.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8308851718902588,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "61 23 60",
+     "heard": "Okay, 61, 23, 60, 61, 23, 60.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.899063229560852,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "sum",
+     "expected": "14",
+     "heard": "Okay, 14, 14.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7797483205795288,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-2911/strong/tortoise/session0",
+   "speaker": "lstr-2911",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "spring ocean shadow 61",
+     "heard": "OK. Spring Ocean Shadow 61. Spring Ocean Shadow 61.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.9203343391418457,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "basket fork",
+     "heard": "Okay, that's good fork. That's good fork. That's good",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8115584254264832,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "61 23 60",
+     "heard": "Okay, 61, 23, 60, 61, 23, 60.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.9296414256095886,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "14",
+     "heard": "Okay, 14, 14.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-8095/strong/tortoise/session0",
+   "speaker": "lstr-8095",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "doorbell sea box 20",
+     "heard": "Okay, doorbell C-box 20. Doorbell C-box 20.",
+     "match": 0.75,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8489154577255249,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "square picture",
+     "heard": "Okay, square picture, square picture.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7945579886436462,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "39 28 48",
+     "heard": "Okay, 39 28 48 38 39 28 48 48",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7704492807388306,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "sum",
+     "expected": "10",
+     "heard": "Okay, 10, 10.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-8095/strong/tortoise/session0",
+   "speaker": "lstr-8095",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "doorbell sea box 20",
+     "heard": "Okay, doorbell C-box 20. Doorbell C-box 20.",
+     "match": 0.75,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.9152979850769043,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "square picture",
+     "heard": "Okay, square picture, square picture.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.808246910572052,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "39 28 48",
+     "heard": "Okay, 39 28 48 39 28 48 39 28 48 48",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.846598207950592,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "10",
+     "heard": "Okay, 10, 10.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-32/strong/tortoise/session0",
+   "speaker": "lstr-32",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "monkey forest cheese 12",
+     "heard": "Okay, Monkey Forest Cheese 12, Monkey Forest Cheese 12.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8851563334465027,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "reverse",
+     "expected": "bread branch",
+     "heard": "Okay. Bread branch. Bread branch.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7838417887687683,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "22 16 37",
+     "heard": "Okay. 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8569982051849365,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "sum",
+     "expected": "11",
+     "heard": "Okay, 11, 11.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8279600739479065,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-32/strong/tortoise/session0",
+   "speaker": "lstr-32",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "monkey forest cheese 12",
+     "heard": "Okay, Monkey Forest Cheese 12, Monkey Forest Cheese 12.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8759931325912476,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "bread branch",
+     "heard": "Okay. Red branch. Red branch.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.843822717666626,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "22 16 37",
+     "heard": "Okay. 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37 22 16 37",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8678409457206726,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "11",
+     "heard": "Okay, 11, 11.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-83/strong/tortoise/session0",
+   "speaker": "lstr-83",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "child moon park 16",
+     "heard": "Okay. Child Moon Park 16. Child Moon Park 16.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7274904251098633,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "rabbit carpet",
+     "heard": "Okay, rabbit carpet, rabbit carpet.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.6990888118743896,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "68 60 14",
+     "heard": "Okay, 68, 64teen, 68, 64teen.",
+     "match": 0.333,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7406880855560303,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "10",
+     "heard": "Okay, 10, 10.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7076383829116821,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-83/strong/tortoise/session0",
+   "speaker": "lstr-83",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "child moon park 16",
+     "heard": "OK. Child Moon Park 16. Child Moon Park 16.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8778980374336243,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "rabbit carpet",
+     "heard": "Okay, rabbit carpet, rabbit carpet.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.7843645811080933,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "68 60 14",
+     "heard": "Okay, 68, 64, 14, 68, 64, 14.",
+     "match": 0.667,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8031021356582642,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "10",
+     "heard": "Okay, ten, ten.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "poor_audio",
+     "speaker_similarity": null,
+     "blocking": [
+      "insufficient_speech"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-4362/strong/tortoise/session0",
+   "speaker": "lstr-4362",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "dress tomato boat 37",
+     "heard": "Okay, \"Dressed to Made O Boat\" 37. \"Dressed to Made O Boat\" 37. \"Dressed to Made O Boat\" 37",
+     "match": 0.75,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7682213187217712,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "sock puppy",
+     "heard": "Ok, sock puppy, sock puppy.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "no_match",
+     "speaker_similarity": 0.649642288684845,
+     "blocking": [
+      "voice_mismatch"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "53 57 94",
+     "heard": "Okay, 53 5794 53 5794 5794",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7817460894584656,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "15",
+     "heard": "Okay, 15, 15.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "no_match",
+     "speaker_similarity": 0.6247615814208984,
+     "blocking": [
+      "voice_mismatch"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-4362/strong/tortoise/session0",
+   "speaker": "lstr-4362",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "failed",
+   "steps_passed": 3,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "dress tomato boat 37",
+     "heard": "Okay, dress tomato boat 37.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8764039278030396,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "sock puppy",
+     "heard": "Okay, Sok probably. Sok probably.",
+     "match": 0.5,
+     "status": "failed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7171214818954468,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed",
+      "challenge_failed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "53 57 94",
+     "heard": "Okay, 53 57 94 53 57",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8756932020187378,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "15",
+     "heard": "15. 15. 15. 15. 15. 15. 15. 15. 15",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.6784102916717529,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-6367/strong/tortoise/session0",
+   "speaker": "lstr-6367",
+   "generator": "tortoise",
+   "condition": "clean",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "coat egg river 31",
+     "heard": "Okay. Code Egg River 31. Code Egg River 31.",
+     "match": 0.75,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8696544766426086,
+     "blocking": [
+      "spoof_score_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "party river",
+     "heard": "Okay, party river, party river.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7820774912834167,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    },
+    {
+     "kind": "numbers",
+     "expected": "51 74 91",
+     "heard": "Okay, 51-74-91.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8576305508613586,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "15",
+     "heard": "15, 15. 15. 15. 15. 15. 15. 15. 15.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7598996162414551,
+     "blocking": [
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": true
+    }
+   ]
+  },
+  {
+   "session": "speakers/lstr-6367/strong/tortoise/session0",
+   "speaker": "lstr-6367",
+   "generator": "tortoise",
+   "condition": "telephone",
+   "status": "passed",
+   "steps_passed": 4,
+   "steps": [
+    {
+     "kind": "phrase",
+     "expected": "coat egg river 31",
+     "heard": "Okay, Code Egg River 31. Code Egg River 31.",
+     "match": 0.75,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.8759505748748779,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "reverse",
+     "expected": "party river",
+     "heard": "Okay, party river, party river.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.8639194965362549,
+     "blocking": [
+      "speaker_similarity_inconclusive",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "numbers",
+     "expected": "51 74 91",
+     "heard": "Okay, 51-74-91.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "possible_ai_voice",
+     "speaker_similarity": 0.9296603202819824,
+     "blocking": [
+      "synthetic_speech_detected"
+     ],
+     "accepted_if_enabled": false
+    },
+    {
+     "kind": "sum",
+     "expected": "15",
+     "heard": "Okay, 15, 15. 15. 15. 15. 15. 15. 15.",
+     "match": 1.0,
+     "status": "passed",
+     "engine": "could_not_verify",
+     "speaker_similarity": 0.7626247406005859,
+     "blocking": [
+      "voice_does_not_appear_to_match",
+      "clone_detection_unvalidated",
+      "replay_not_assessed"
+     ],
+     "accepted_if_enabled": false
+    }
+   ]
+  }
+ ]
+}

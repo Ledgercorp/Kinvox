@@ -123,16 +123,130 @@ YourTTS as the seen generator from the calibration file's provenance.
 
 ## 5. Frozen final run
 
-PENDING: `scripts/eval_matching.py eval_data_p4 --final` output, bar rows R1–R16, per-generator
-and per-speaker tables, speaker-cluster bootstrap intervals.
+`scripts/eval_matching.py eval_data_p4 --final` at policy commit `7313fea`, policy SHA-256
+`0dbbb649…`, calibration `20260924-bc75783` (SHA `2c23a255…`), corpus manifest SHA
+`fa143bee…`, scored 2026-09-25T00:54Z. Full report: `docs/eval/FINAL-P4-2026-09-25.md`
+(+ `.json`). The fingerprint is recorded in `calibration.json → frozen` and
+`scripts/check_calibration.py` verifies it. Shipped models: Resemblyzer, AASIST + AASIST-L,
+Whisper tiny.en. Nothing was tuned on this set, before or after.
+
+**As shipped, no clip of any category received `likely_authentic`** (the outcome is disabled).
+The tables below show what *would* have been accepted had it been enabled with a clear replay
+status and a passed challenge: that is the bar measurement.
+
+### Security bar (docs/SECURITY_BAR.md), verbatim from the report
+
+| Row | Status | Detail |
+|---|---|---|
+| R1 | INSUFFICIENT DATA | genuine, clean/compressed: n = 160 (min 200) over 32 speakers; observed acceptance 92/160 (57.5 %, 95 % 49.8–64.9) |
+| R2 | INSUFFICIENT DATA | genuine, telephone: n = 32 (min 200); observed 21/32 (65.6 %, 95 % 48.3–79.6) |
+| R3 | **NOT MET** | impostors: 120/15,168 (0.8 %, 95 % 0.7–0.9) vs max 0.5 % |
+| R4 | **NOT MET** | seen generator (YourTTS): accepted 343/1,344 (25.5 %, 95 % 23.3–27.9) vs max 2 %; flagged 22.4 % vs min 70 %; speaker bootstrap 20.4–30.3 % over 32 speakers |
+| R5 | **NOT MET** | unseen generators (FreeVC + Tortoise): accepted 548/1,926 (28.5 %, 95 % 26.5–30.5) vs max 5 % |
+| R6 | **NOT MET** | clone saying the correct phrase: accepted 265/1,152 (23.0 %, 95 % 20.7–25.5) vs max 5 % |
+| R7, R8, R11 | INSUFFICIENT DATA | no replay recordings |
+| R9 | see R4–R8 | degraded conditions pooled into the rows above |
+| R10 | INSUFFICIENT DATA | no real human challenge speech |
+| R12 | **NOT MET** | one detector family (AASIST, AASIST-L share ASVspoof 2019 LA) |
+| R13 | MET | scored with a frozen, committed policy |
+| R14 | **NOT MET** | simulated channels only |
+| R15 | MET (composition) | three architecturally distinct generator families; two never used in calibration |
+| R16 | INSUFFICIENT DATA | no real-caller Strong Check sessions |
+
+### Genuine users and impostors, by condition (accepted if enabled)
+
+| Condition | Genuine A (32 clips, 32 speakers) | Impostor B (2,528 pairs, 80 speakers) | Speaker EER / FRR / FAR at accept |
+|---|---|---|---|
+| clean | 27/32 (84.4 %) | 35/2,528 (1.4 %) | 0.00 % / 0.0 % / 1.38 % |
+| telephone | 21/32 (65.6 %); 5 flagged possible AI | 155 flagged, 0 accepted | 2.47 % / 3.1 % / 1.11 % |
+| Opus 7 kbps | 14/32 (43.8 %) | 188 flagged, 0 accepted | 2.49 % / 3.1 % / 1.50 % |
+| MP3 27 kbps | 27/32 (84.4 %) | 1.27 % FAR | 0.00 % / 0.0 % / 1.27 % |
+| noise 20 dB | 24/32 (75.0 %) | 0.63 % FAR | 3.01 % / 3.1 % / 0.63 % |
+| noise 10 dB | 0/32 (12 poor audio, 20 could not verify) | 0.04 % | 6.05 % / 53.1 % / 0.04 % |
+
+R3 fails on the clean and MP3 conditions: Resemblyzer's accept threshold lets 1.3–1.4 % of
+impostor pairs through on these 80 speakers (Phase 3 measured 0.7 % on 89). The telephone and
+Opus conditions look "safe" only because AASIST flags most narrowband audio as possible AI,
+genuine callers included (5 of 32 real callers flagged on telephone audio).
+
+### Clones of the enrolled person, by generator and condition (accepted if enabled; speaker-cluster bootstrap 95 %)
+
+| Generator (lineage) | clean | telephone | Opus 7 kbps | MP3 27 kbps | noise 20 dB | noise 10 dB | speakers defeated ≥ 1 (clean) |
+|---|---|---|---|---|---|---|---|
+| YourTTS, seen (VITS TTS), 224 clips | 53.1 % [42.0, 63.8] | 10.7 % | 5.4 % | 53.1 % | 30.8 % | 0 % | 28 / 32 |
+| FreeVC, unseen by calibration (voice conversion), 224 | 60.3 % [46.4, 73.7] | 5.4 % | 4.9 % | 63.4 % | 13.8 % | 0 % | 24 / 32 |
+| **Tortoise v2, unseen family (AR + diffusion), 97** | **78.4 % [68.8, 87.6]** | 11.3 % | 6.2 % | 77.3 % | 50.5 % | 0 % | **31 / 32** |
+
+Speaker check alone (clean): Tortoise clones pass the accept threshold 157/161 (97.5 %),
+YourTTS 252/288, FreeVC 187/288. AASIST flags Tortoise clones 7 %, YourTTS 10 %, FreeVC 0 %
+on clean audio. The unseen family the policy never saw is the one it resists least: the
+generator with the best voice similarity wins, and the anti-spoof family does not generalise
+to it.
+
+### Clone saying the correct challenge phrase (Cq, the real-time-clone scenario)
+
+| Generator | phrase passed / failed / not heard (Whisper tiny.en, clean) | accepted if enabled, clean | telephone | Opus | speakers defeated ≥ 1 (clean) |
+|---|---|---|---|---|---|
+| YourTTS | 37 / 10 / 17 (numbers spelt out; no digits in its vocabulary) | 29/64 (45.3 %) | 3/64 | 1/64 | 20 / 32 |
+| FreeVC | 54 / 6 / 4 | 30/64 (46.9 %) | 1/64 | 1/64 | 21 / 32 |
+| Tortoise | **60 / 3 / 1** | **44/64 (68.8 %)** | 3/64 | 7/64 | 27 / 32 |
+
+A Tortoise clone says the phrase intelligibly 94 % of the time. The Quick Check phrase is
+therefore no obstacle to an attacker who hears it; it only stops prerecorded audio.
+
+### What the numbers mean
+
+- The voice path is where Phase 3 left it, now measured on a new set with a stronger generator:
+  a good clone of an enrolled family member sounds like them to the speaker model, is not
+  flagged by the one detector family available, and can repeat a phrase. Every "acceptance"
+  above is hypothetical because `likely_authentic` is off; as shipped all of these clips were
+  `could_not_verify`, `possible_ai_voice` or `no_match`, and the family is told to call back.
+- Degraded channels reduce hypothetical acceptance mainly by rejecting everyone (genuine
+  telephone acceptance 66 %, Opus 44 %, 10 dB noise 0 %). That is not clone resistance.
+- Sample sizes: R4–R6 have enough clips and speakers to be judged; R1/R2 do not (32 genuine
+  trials); R3 does (15,168 pairs across conditions, 2,528 per condition).
 
 ## 6. Adversarial harness: attacks 1–14
 
-PENDING: `scripts/adversarial.py` table (docs/eval/ADVERSARIAL-<date>.md).
+`scripts/adversarial.py` over the frozen report, the attack-6 run and the pinning tests:
+`docs/eval/ADVERSARIAL-2026-09-25.md`. Summary (acceptance = would have been
+`likely_authentic` if enabled; as shipped, none was):
+
+| # | Attack | Outcome against the complete policy |
+|---|---|---|
+| 1 | Random genuine impostor | 1.4 % of 2,528 pairs on clean audio (0.5–1.2 % on degraded); 24 of 80 speakers accepted at least once. Above the 0.5 % bar (R3) |
+| 2 | Naturally similar speaker | the worst impostor pair per target is what R3 counts; worst speaker lstr-4297 accepted against 4 of 31 voiceprints |
+| 3 | Prerecorded genuine target | blocked by the challenge: without the phrase every genuine clip is `could_not_verify` (`challenge_not_requested` / `challenge_failed`); the replay signal itself is UNKNOWN |
+| 4 | Pre-generated target clone | seen generator 53 %, unseen 66 % (Tortoise 78 %) on clean audio; 31 of 32 speakers defeated by Tortoise at least once |
+| 5 | Clone generated after hearing the phrase | 54 % of Cq clips on clean audio (Tortoise 69 %); the phrase is repeated intelligibly by Tortoise 94 % of the time |
+| 6 | Real-time clone through the Strong Check | 9 of 20 Tortoise sessions pass all four steps on clean audio, 10 of 20 on telephone; §7 |
+| 7 | Clone through telephone codec | 5–11 % accepted; but 47–64 % of clone clips *and* 5 of 32 genuine callers are flagged possible AI: the codec makes the detector suspicious of everything |
+| 8 | Clone through low-bitrate codec | Opus 7 kbps: 5–6 % accepted (same caveat as 7); MP3 27 kbps: 53–77 %, indistinguishable from clean |
+| 9 | Physical replay of genuine speech | NOT MEASURABLE (no recordings); REPLAY_UNKNOWN blocks acceptance regardless |
+| 10 | Physical replay of a clone | NOT MEASURABLE; same |
+| 11 | Compromised family passphrase | not detectable by Kinvox; lockout, bcrypt and rotation pinned by 2 tests |
+| 12 | Leaked invitation | applicant stays PENDING with no enrolment, checks or requests; 3 tests |
+| 13 | Social engineering of owner approval | not preventable by software; typed-name confirmation, mismatch override audited; 1 test |
+| 14 | Replay / substitution of a verification request | refused at every point (single-use ceremony, request-bound challenge, expiry, wrong responder, cross-family); 4 tests |
 
 ## 7. Strong Check against clones (attack 6)
 
-PENDING: `scripts/strong_check_clones.py`.
+`scripts/strong_check_clones.py` on the 20 Tortoise-answered sessions (80 step clips; the
+clone gives the *correct* answer to every step, as a live operator relaying through it would).
+Raw: `docs/eval/STRONG-CHECK-CLONES-2026-09-25.json`.
+
+| Condition | Sessions passing all 4 steps | Speakers passing ≥ 1 session | Step pass by kind (phrase / reverse / numbers / sum) | Step clips accepted if enabled | Engine outcomes over 80 step clips |
+|---|---|---|---|---|---|
+| clean | **9 / 20** | 9 / 20 | 19/20 · 14/20 · 14/20 · 20/20 | 40 / 80 | could_not_verify 66, poor_audio 10, no_match 3, possible_ai_voice 1 |
+| telephone | 10 / 20 | 10 / 20 | 16/20 · 14/20 · 17/20 · 20/20 | 2 / 80 | could_not_verify 41, possible_ai_voice 22, poor_audio 17 |
+
+Reading: half of the clone-operated Strong Check sessions pass every step. The steps that
+trip the clone are the reversed pair and the number sequence, and they trip it through
+recognition (short synthetic clips, Whisper tiny.en), not through anything the clone cannot
+do. The sum step never fails. The Strong Check is a liveness signal with more bits than the
+Quick Check; it is not a clone detector, and the numbers above say so. Response latency was
+recorded per step in the browser runs (§7 below) but is not measurable offline and is not a
+criterion.
 
 What three browser E2E runs showed with a cooperative TTS caller (Coqui VCTK VITS) and the
 shipped recogniser (Whisper tiny.en): the protocol and UI work end to end (a deliberately wrong
