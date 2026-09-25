@@ -80,5 +80,42 @@
   "reasons": [
    "primary knnvc clone acceptance 0.053 -> 0.058; worst family 0.043 -> 0.054"
   ]
+ },
+ {
+  "at": "2026-09-25T08:49:35Z",
+  "challenger": "83838bfd3fbc",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.051; worst family 0.043 -> 0.043"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:49:35Z",
+  "challenger": "152469589798",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.053; worst family 0.043 -> 0.043"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:49:35Z",
+  "challenger": "2dac6db4fce2",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.051; worst family 0.043 -> 0.046"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:49:35Z",
+  "challenger": "4d3241626f62",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.053; worst family 0.043 -> 0.039",
+   "guard: impostor acceptance 0.0101 > 0.01"
+  ]
  }
 ]

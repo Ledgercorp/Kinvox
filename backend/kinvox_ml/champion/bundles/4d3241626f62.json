@@ -1,0 +1,145 @@
+{
+ "detectors": {
+  "rawresnet": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/rawresnet-20260925T065845-s13",
+   "experiment_id": "rawresnet-20260925T065845-s13",
+   "architecture": "rawresnet",
+   "model_family": {
+    "model_family": "raw-resnet-se",
+    "representation_family": "raw-waveform-learned",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "82f9da50d889ffe0f7fdd01e153aab5c1d847814647d084e0941adb3f8ed98ab",
+   "git_commit": "9604d5e0698b630fee6db19b78bff2f1ad7a27bd"
+  },
+  "ssl_hn": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T084212-s11",
+   "experiment_id": "sslhead-20260925T084212-s11",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "65496fe8481c897bba78681fdfda74c1f408d3be9d7b5a7c8e0e88824a537fa6",
+   "git_commit": "75218d2ef92ecb865eef5774832b8db7d4996a32"
+  },
+  "ssl_s21": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T083851-s21",
+   "experiment_id": "sslhead-20260925T083851-s21",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "f76724819eac8867f6fed59241ecfa5051fd5b1feeb387590f9dd26a6dd5668b",
+   "git_commit": "fd1ec6da0e6e214232f205ce12b39bd29de4980a"
+  },
+  "ssl_s31": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T084003-s31",
+   "experiment_id": "sslhead-20260925T084003-s31",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "d9f06b2cadfc801639e23c8c9248006433c6868b44d3b61c4bbf5ba9d94b84fb",
+   "git_commit": "75218d2ef92ecb865eef5774832b8db7d4996a32"
+  },
+  "sslhead": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T082635-s11",
+   "experiment_id": "sslhead-20260925T082635-s11",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "17f2e37e72bfe96071a0047add99c676390913df0cee937b4bcdab7290a83a49",
+   "git_commit": "b780420076dac34046224ad48d6ea22e0d8169bf"
+  }
+ },
+ "fusion": {
+  "names": [
+   "rawresnet",
+   "ssl_hn",
+   "ssl_s21",
+   "ssl_s31",
+   "sslhead"
+  ],
+  "mean": [
+   -1.5679785709439789,
+   -1.7434702267100797,
+   -1.7579913158818332,
+   -1.8931813263989976,
+   -1.3564339424944944
+  ],
+  "std": [
+   2.217250574235097,
+   7.046783310910339,
+   7.566819864410271,
+   7.94524693506841,
+   6.724224154331524
+  ],
+  "weights": [
+   0.5238402327915045,
+   1.0589544513275984,
+   1.0514214078950954,
+   1.014279965606456,
+   1.0113037081797556
+  ],
+  "missing_offsets": [
+   0.08891333073701473,
+   -0.17971998429678668,
+   -0.25748866984090707,
+   -0.12773033968763525,
+   0.10765725415479459
+  ],
+  "bias": 0.6253939162291378,
+  "l2": 0.01,
+  "fitted_on": {
+   "bank": "calib",
+   "sub_split": "calib-b",
+   "clips": 3885
+  }
+ },
+ "thresholds": {
+  "tau_cm": -0.5584559672725709,
+  "tau_spk": 0.4531031847000122,
+  "tau_cm_rule": "5 % bona fide rejection, calib-b, all conditions pooled, clip level",
+  "tau_spk_rule": "0.5 % impostor acceptance, calib-b clean"
+ },
+ "speaker_model": "titanet",
+ "speaker_norm": null,
+ "dev_metrics": {
+  "knnvc_clone_acceptance": 0.053304904051172705,
+  "worst_family_acceptance": 0.039309683604985615,
+  "worst_family": "vc-knn-retrieval",
+  "impostor_acceptance": 0.01006036217303823,
+  "genuine_acceptance": {
+   "clean": 0.9704142011834319,
+   "telephone": 0.727810650887574,
+   "codec": 0.9506903353057199,
+   "noise": 0.9171597633136095
+  },
+  "target_clones": {
+   "knnvc": 0.053304904051172705
+  },
+  "fused_eer_calib_a": 0.051231576822128005
+ },
+ "dev_report": {
+  "path": "../docs/eval/phase5/dev_v2_ssl_challengers.json",
+  "sha256": "da1ee14d25fd43398ce52bfaef29b0bd11bec84884c4d5652bd57169a8047710",
+  "bank_index_sha256": "c3fe2cf62075d430ab2f04ef47476a022c0feb0200663b4454e1dfade65438a2"
+ },
+ "created_at": "2026-09-25T08:49:35Z",
+ "note": "v2: SSL head challengers, fusion set kinvox_cm",
+ "bundle_id": "4d3241626f62"
+}

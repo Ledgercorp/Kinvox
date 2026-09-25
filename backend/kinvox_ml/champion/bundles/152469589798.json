@@ -1,0 +1,91 @@
+{
+ "detectors": {
+  "ssl_s31": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T084003-s31",
+   "experiment_id": "sslhead-20260925T084003-s31",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "d9f06b2cadfc801639e23c8c9248006433c6868b44d3b61c4bbf5ba9d94b84fb",
+   "git_commit": "75218d2ef92ecb865eef5774832b8db7d4996a32"
+  },
+  "rawresnet": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/rawresnet-20260925T065845-s13",
+   "experiment_id": "rawresnet-20260925T065845-s13",
+   "architecture": "rawresnet",
+   "model_family": {
+    "model_family": "raw-resnet-se",
+    "representation_family": "raw-waveform-learned",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "82f9da50d889ffe0f7fdd01e153aab5c1d847814647d084e0941adb3f8ed98ab",
+   "git_commit": "9604d5e0698b630fee6db19b78bff2f1ad7a27bd"
+  }
+ },
+ "fusion": {
+  "names": [
+   "ssl_s31",
+   "rawresnet"
+  ],
+  "mean": [
+   -1.8931813263989976,
+   -1.5679785709439789
+  ],
+  "std": [
+   7.94524693506841,
+   2.217250574235097
+  ],
+  "weights": [
+   2.532595028997764,
+   0.7079368647049319
+  ],
+  "missing_offsets": [
+   -0.39445907284037074,
+   -0.006691235541179469
+  ],
+  "bias": 0.35923236941997183,
+  "l2": 0.01,
+  "fitted_on": {
+   "bank": "calib",
+   "sub_split": "calib-b",
+   "clips": 3885
+  }
+ },
+ "thresholds": {
+  "tau_cm": -0.23693693995654808,
+  "tau_spk": 0.4531031847000122,
+  "tau_cm_rule": "5 % bona fide rejection, calib-b, all conditions pooled, clip level",
+  "tau_spk_rule": "0.5 % impostor acceptance, calib-b clean"
+ },
+ "speaker_model": "titanet",
+ "speaker_norm": null,
+ "dev_metrics": {
+  "knnvc_clone_acceptance": 0.053304904051172705,
+  "worst_family_acceptance": 0.04314477468839885,
+  "worst_family": "vc-knn-retrieval",
+  "impostor_acceptance": 0.009836798569192935,
+  "genuine_acceptance": {
+   "clean": 0.9763313609467456,
+   "telephone": 0.727810650887574,
+   "codec": 0.960552268244576,
+   "noise": 0.9408284023668639
+  },
+  "target_clones": {
+   "knnvc": 0.053304904051172705
+  },
+  "fused_eer_calib_a": 0.052404507128916575
+ },
+ "dev_report": {
+  "path": "../docs/eval/phase5/dev_v2_ssl_challengers.json",
+  "sha256": "da1ee14d25fd43398ce52bfaef29b0bd11bec84884c4d5652bd57169a8047710",
+  "bank_index_sha256": "c3fe2cf62075d430ab2f04ef47476a022c0feb0200663b4454e1dfade65438a2"
+ },
+ "created_at": "2026-09-25T08:49:35Z",
+ "note": "v2: SSL head challengers, fusion set s31+raw",
+ "bundle_id": "152469589798"
+}
