@@ -243,3 +243,18 @@ is an offline (pre-recorded) threat on this hardware, while kNN-VC is fast enoug
 - One final set, one bundle, one freeze. The intervals above are Wilson intervals on
   clip-condition trials, which share clips; the speaker-bootstrap intervals (K9) are the honest
   ones for "how many families would be defeated".
+
+## Verification (Phase 5 head)
+
+| Check | Result |
+|---|---|
+| `backend/tests` on SQLite (includes 39 Kinvox-CM tests) | 148 passed |
+| `backend/tests` on Postgres 16 | 148 passed |
+| migrations from empty + `alembic check` (in `test_migrations.py`) | pass |
+| `scripts/check_calibration.py` against the Phase 4 frozen fingerprint | OK, "likely-authentic enabled on: none" (Phase 4 policy untouched) |
+| frontend build | pass |
+| `frontend/e2e/passkey.cjs` (Chromium virtual authenticator) | all assertions pass: confirmed, cancelled, thief cannot answer, passkey login, removal |
+| `frontend/e2e/product_matrix.cjs` (real models, Postgres) | every step as expected; a YourTTS clone saying the correct phrase is still `could_not_verify` (AASIST "cleared" it; blocked by `clone_detection_unvalidated`) |
+| Kinvox-CM tests: holdout, leakage, deterministic partitions, artifact and checkpoint hashes, corrupted / wrong checkpoint, augmentation reproducibility, training smoke run, hard-negative provenance, fusion monotonic with missing signals, monotonic SASV, champion guards, final-set freeze guards, final-row computation, replay kit, app adapter fail-closed | pass |
+| repository secret scan (key/token patterns over all tracked files, tracked binaries, env files) | no findings; only `backend/.env.example` |
+| CI (GitHub Actions) | still BLOCKED — OWNER ACTION REQUIRED: every job ends in seconds with no steps (docs/CI_STATUS.md) |
