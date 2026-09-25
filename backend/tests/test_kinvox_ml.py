@@ -460,3 +460,19 @@ def test_hard_negative_run_mines_train_fit_only_and_records_provenance(tiny_bank
     b = data.Bank("tiny")
     fit = set(b.select(sub_split="train-fit").tolist())
     assert exp["hard_negative"]["pool"] == max(1, int(len(fit) * 0.25))
+
+
+def test_monotonic_sasv_respects_signs_even_when_data_disagree():
+    from kinvox_ml.sasv.prototype import fit_monotonic_lr
+
+    rng = np.random.default_rng(0)
+    n = 400
+    y = rng.integers(0, 2, n)
+    spk = y + 0.3 * rng.normal(size=n)
+    cm = -y + 0.3 * rng.normal(size=n)
+    bad = y + 0.3 * rng.normal(size=n)  # a CM whose spoof logit correlates with *acceptance*
+    m = fit_monotonic_lr(np.column_stack([spk, cm, bad]), y, signs=[1, -1, -1])
+    c = m.coef_[0]
+    assert c[0] > 0 and c[1] < 0 and c[2] <= 1e-12
+    acc = (m.decision_function(np.column_stack([spk, cm, bad])) > 0) == (y == 1)
+    assert acc.mean() > 0.9

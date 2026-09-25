@@ -81,6 +81,7 @@ def main() -> None:
     ap.add_argument("--train-bank", default="train")
     ap.add_argument("--run", action="append", default=[], help="name=run_dir")
     ap.add_argument("--baselines", default="aasist,aasist-l")
+    ap.add_argument("--fusion", action="append", default=[], help="name=det1,det2 (added to the default sets)")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
 
@@ -112,10 +113,15 @@ def main() -> None:
 
     # ---- fusion: fitted on calib-b, reported on calib-a
     fusion_sets = {"kinvox_cm": [n for n in names if n in runs], "kinvox_cm+aasist": [n for n in names]}
+    for spec in args.fusion:
+        k, v = spec.split("=", 1)
+        fusion_sets[k] = [x for x in v.split(",") if x in S]
     fused_scores = {}
+    seen_members = set()
     for fname, members in fusion_sets.items():
-        if not members:
-            continue
+        if not members or tuple(members) in seen_members:
+            continue  # empty, or identical to a set already fitted
+        seen_members.add(tuple(members))
         X = np.stack([S[n] for n in members], 1)
         f = fit_fusion(members, X[bb], y[bb].astype(int), fitted_on={"bank": args.bank, "sub_split": "calib-b", "clips": int(bb.sum())})
         z = np.array([f.logit(dict(zip(members, row))) for row in X])
@@ -183,7 +189,8 @@ def policy_and_sasv(b: Bank, tb: Bank, recs, rows, S, fused, report, runs) -> di
         blk["eer_clean_calib_a"] = eer_
         res["speaker_models"][spk_model] = blk
         # ---- cascade with the fused CM
-        for cm_name in ([fused_name] if fused_name else []) + [n for n in S if n.startswith("aasist")][:1]:
+        cm_list = list(fused) if spk_model == "titanet" else ([fused_name] if fused_name else [])
+        for cm_name in cm_list + [n for n in S if n.startswith("aasist")][:1]:
             z = fused[cm_name] if cm_name in fused else S[cm_name]
             tau_cm = report["fusion"][cm_name]["threshold_calib_b"] if cm_name in fused else report["detectors"][cm_name]["threshold_calib_b"]
             zc = z[ta["clip"]]
@@ -211,8 +218,6 @@ def policy_and_sasv(b: Bank, tb: Bank, recs, rows, S, fused, report, runs) -> di
 def sasv_compare(b, tb, recs, rows, S, fused, out, runs, report) -> dict:
     """Cascade vs score-level SASV vs embedding-level SASV on calib-a trials.
     Learned systems are fitted on TRAIN train-val trials, where no detector was trained."""
-    from sklearn.linear_model import LogisticRegression
-
     cm_names = [n for n in S if n in runs]
     if not cm_names or not (tb.dir / "titanet.npy").exists():
         return {"skipped": "needs Kinvox-CM runs and train-bank speaker embeddings"}
@@ -225,7 +230,8 @@ def sasv_compare(b, tb, recs, rows, S, fused, out, runs, report) -> dict:
     ytr = np.array([k == sv.POS for k in t_tr.kind], dtype=int)
     cos_tr = sv.cosine_scores(t_emb, t_enr, t_tr)
     Xtr = np.column_stack([cos_tr] + [np.array([cm_val[n][int(r)] for r in t_tr.row]) for n in cm_names])
-    lr = LogisticRegression(C=1.0, class_weight="balanced", max_iter=1000).fit(Xtr, ytr)
+    # monotonic: speaker similarity may only raise acceptance, CM spoof logits may only lower it
+    lr = sv.fit_monotonic_lr(Xtr, ytr, signs=[1] + [-1] * len(cm_names))
     # ---- calib-a trials (clip level, same as the cascade)
     ta = out["calib-a"]
     ka = np.array(ta["trials"].kind)

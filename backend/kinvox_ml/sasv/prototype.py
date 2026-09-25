@@ -94,3 +94,38 @@ def fit_embedding_sasv(e_test, e_enrol, ssl, y, epochs: int = 30, seed: int = 0)
             opt.step()
     m.eval()
     return m
+
+
+class MonotonicLR:
+    """Logistic regression whose coefficients have fixed signs (L-BFGS-B bounds), class-balanced.
+    Exposes coef_, intercept_ and decision_function like scikit-learn's estimator."""
+
+    def __init__(self, coef, intercept, mean, std):
+        self.mean, self.std = mean, std
+        self.coef_ = np.array([coef / std])
+        self.intercept_ = np.array([intercept - float((coef * mean / std).sum())])
+
+    def decision_function(self, X):
+        return np.asarray(X, float) @ self.coef_[0] + self.intercept_[0]
+
+
+def fit_monotonic_lr(X, y, signs, l2: float = 1e-2) -> MonotonicLR:
+    from scipy.optimize import minimize
+
+    X, y = np.asarray(X, float), np.asarray(y, float)
+    mean, std = X.mean(0), X.std(0) + 1e-9
+    Z = (X - mean) / std
+    pos = y.mean()
+    w = np.where(y == 1, 0.5 / max(pos, 1e-9), 0.5 / max(1 - pos, 1e-9))
+
+    def f(theta):
+        c, b = theta[:-1], theta[-1]
+        z = Z @ c + b
+        p = 1 / (1 + np.exp(-z))
+        loss = float((w * (np.logaddexp(0, z) - y * z)).sum() / w.sum() + l2 * (c ** 2).sum())
+        g = w * (p - y) / w.sum()
+        return loss, np.concatenate([Z.T @ g + 2 * l2 * c, [g.sum()]])
+
+    bounds = [(0, None) if s > 0 else (None, 0) for s in signs] + [(None, None)]
+    r = minimize(f, np.zeros(X.shape[1] + 1), jac=True, method="L-BFGS-B", bounds=bounds)
+    return MonotonicLR(r.x[:-1], r.x[-1], mean, std)
