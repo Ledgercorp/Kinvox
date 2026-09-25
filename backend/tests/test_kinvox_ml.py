@@ -401,3 +401,43 @@ def test_final_eval_rows_policy_and_insufficient_data(tmp_path, monkeypatch):
     assert rows["K6"]["result"]["k"] == 0  # yourtts clones all flagged
     assert rows["K12"]["result"]["n"] == len(speakers)  # one synthetic clip vs every voiceprint
     assert res["breakdown"]["cm_only_spoof_acceptance"]["pocket"]["k"] == 2
+
+
+# --------------------------------------------------------------------------- replay collection kit
+
+
+def test_replay_kit_refuses_copies_unlabelled_rows_and_changed_sources(tmp_path):
+    import soundfile as sf
+
+    from kinvox_ml import replay_kit as rk
+
+    kit, recs, root = tmp_path / "kit", tmp_path / "rec", tmp_path / "root"
+    (kit / "playlist").mkdir(parents=True)
+    recs.mkdir()
+    src = kit / "playlist" / "000.wav"
+    x = harmonic(2.0, f0=150, seed=1)
+    sf.write(src, x, SR)
+    good = recs / "a.wav"
+    sf.write(good, (0.5 * x + 0.01 * np.random.default_rng(0).normal(size=len(x))).astype(np.float32), SR)
+    import shutil
+
+    shutil.copyfile(src, recs / "copy.wav")
+    base = {"playlist_file": "000.wav", "source_kind": "genuine", "speaker": "librispeech:1", "source_sha256": rk._sha(src),
+            "chain_id": "A", "playback_device": "phone", "room": "kitchen", "capture_device": "phone2", "distance_cm": "50", "notes": ""}
+    rows = [{**base, "row": 0, "recording_file": "a.wav"}, {**base, "row": 1, "recording_file": "copy.wav"},
+            {**base, "row": 2, "recording_file": "a.wav", "room": ""}]
+    import csv
+
+    with open(kit / "sheet.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, rk.SHEET_FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    res = rk.ingest(kit, recs, root)
+    assert res["ingested"] == 1
+    assert any("byte copy" in e for e in res["errors"]) and any("room not filled" in e for e in res["errors"])
+    man = json.loads((root / "MANIFEST.json").read_text())
+    (entry,) = man["files"].values()
+    assert entry["category"] == "E" and entry["replay"]["chain_id"] == "A"
+    sf.write(src, x * 0.3, SR)  # source changed after the sheet was written
+    with pytest.raises(rk.IngestError, match="playlist file changed"):
+        rk.check_row(rows[0], kit, recs)
