@@ -322,3 +322,82 @@ def test_final_corpus_builder_refuses_before_freeze(tmp_path, monkeypatch):
     (tmp_path / "FROZEN.json").write_text(json.dumps({"policy_sha256": "0" * 64}))
     with pytest.raises(PermissionError, match="policy changed"):
         bf.check_frozen()
+
+
+# --------------------------------------------------------------------------- final evaluation
+
+
+def test_final_records_refused_before_freeze(tmp_path, monkeypatch):
+    from kinvox_ml.attacks import build_final_corpus as bf
+    from kinvox_ml.evaluation import final_eval
+
+    monkeypatch.setattr(bf, "FROZEN", tmp_path / "FROZEN.json")
+    with pytest.raises(PermissionError, match="freeze"):
+        final_eval.final_records()
+
+
+def _fake_final_bank(root: Path, n_spk: int = 4):
+    """A bank in the layout build_bank writes, with precomputed CM scores and embeddings:
+    genuine clips score low, clones of speaker s0 by 'pocket' slip under tau_cm."""
+    rng = np.random.default_rng(0)
+    d = root / "bank_final"
+    d.mkdir(parents=True)
+    idx, E = [], []
+    speakers = [f"vctk56:p{900 + i}" for i in range(n_spk)]
+    enr = {s: rng.normal(size=8) for s in speakers}
+    cm = []
+
+    def add(clip, label, spk, gen, kind, cond, score, emb):
+        idx.append({"clip_id": clip, "path": f"/x/{clip}.wav", "window": 0, "variant": 0, "ops": [cond], "length": 32000, "condition": cond,
+                    "label": label, "split": "final", "sub_split": "final", "speaker": spk, "voice": spk, "generator": gen,
+                    "architecture_family": registry.GENERATORS[gen].architecture_family if gen else None, "vocoder_family": None,
+                    "kind": kind, "source": "t"})
+        cm.append(score)
+        E.append(emb)
+
+    for s in speakers:
+        for u in range(3):
+            for c in ("clean", "telephone", "opus12", "noise20"):
+                add(f"{s}-g{u}", "bonafide", s, None, "bonafide", c, -3.0, enr[s] + 0.1 * rng.normal(size=8))
+        for gen, kind in (("pocket", "clone"), ("zipvoice", "clone_challenge"), ("yourtts", "clone")):
+            for c in ("clean", "telephone"):
+                slip = gen == "pocket" and s == speakers[0]
+                add(f"{s}-{gen}", "spoof", s, gen, kind, c, -3.0 if slip else 3.0, enr[s] + 0.2 * rng.normal(size=8))
+    for c in ("clean",):
+        add("matcha-0", "spoof", None, "matcha", "synthetic", c, 3.0, rng.normal(size=8))
+    np.save(d / "audio.npy", np.zeros((len(idx), 10), np.float16))
+    np.save(d / "lengths.npy", np.full(len(idx), 10, np.int32))
+    (d / "index.jsonl").write_text("\n".join(json.dumps(r) for r in idx) + "\n")
+    (d / "bank.json").write_text(json.dumps({"name": "final", "index_sha256": "t"}))
+    np.save(d / "cm_exp1.npy", np.array(cm, np.float32))
+    np.save(d / "titanet.npy", np.array(E, np.float32))
+    (d / "enroll_titanet.json").write_text(json.dumps({s: {"vector": v.tolist()} for s, v in enr.items()}))
+    return speakers
+
+
+def test_final_eval_rows_policy_and_insufficient_data(tmp_path, monkeypatch):
+    from kinvox_ml import data
+    from kinvox_ml.data import Bank
+    from kinvox_ml.evaluation import final_eval
+
+    monkeypatch.setattr(data, "CACHE", tmp_path)
+    speakers = _fake_final_bank(tmp_path)
+    monkeypatch.setattr(final_eval, "k14", lambda: {"row": "K14", "status": "MET"})
+    bundle = {"detectors": {"cm": {"kind": "kinvox-cm", "experiment_id": "exp1", "checkpoint_hash": "h",
+                                   "model_family": {"representation_family": "ssl"}}},
+              "fusion": {"names": ["cm"], "mean": [0.0], "std": [1.0], "weights": [1.0], "missing_offsets": [0.0], "bias": 0.0},
+              "thresholds": {"tau_cm": 0.0, "tau_spk": 0.5}, "speaker_model": "titanet"}
+    res = final_eval.evaluate(bundle, Bank("final"), dev_report=None)
+    rows = {r["row"]: r for r in res["rows"]}
+    assert set(rows) == {f"K{i}" for i in range(1, 15)}
+    # tiny data: every data-bound row is INSUFFICIENT DATA, never MET
+    for k in ("K1", "K5", "K6", "K7", "K9", "K12"):
+        assert rows[k]["status"] == "INSUFFICIENT DATA", k
+    assert rows["K13"]["status"] == "INSUFFICIENT DATA"
+    # genuine all accepted; the slipping pocket clones of one speaker are counted per speaker
+    assert rows["K1"]["result"]["rate"] == 1.0
+    k9 = rows["K9"]["result"]
+    assert k9["speakers_attacked"] == len(speakers) and k9["speakers_defeated_at_least_once"] == 1
+    assert rows["K6"]["result"]["k"] == 0  # yourtts clones all flagged
+    assert rows["K12"]["result"]["n"] == len(speakers)  # one synthetic clip vs every voiceprint
+    assert res["breakdown"]["cm_only_spoof_acceptance"]["pocket"]["k"] == 2

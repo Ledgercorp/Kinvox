@@ -12,6 +12,8 @@ import json
 import sys
 import time
 
+import os
+
 import numpy as np
 import torch
 
@@ -21,7 +23,7 @@ from .ssl import DIM, N_LAYERS, load_wavlm, pooled_layers
 
 
 def main(name: str) -> None:
-    torch.set_num_threads(4)
+    torch.set_num_threads(int(os.environ.get("KINVOX_SSL_THREADS", "2")))
     b = Bank(name)
     part = b.dir / "ssl.partial.npy"
     done_path = b.dir / "ssl.done"
@@ -34,7 +36,7 @@ def main(name: str) -> None:
         arr[i] = pooled_layers(b.wav(i), m)
         if i % 100 == 0:
             arr.flush()
-            done_path.write_text(str(i))
+            done_path.write_text(str(i))  # windows < i are complete
             el = time.time() - t0
             print(f"  ssl {name}: {i}/{n} ({el / max(1, i - start + 1):.2f}s/window)", flush=True)
     arr.flush()

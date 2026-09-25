@@ -24,10 +24,11 @@ def main(which: list[str]) -> None:
     check_no_leakage(dev, {"train", "calib"})
     for name in which:
         if name == "final":
-            from .attacks.build_final_corpus import check_frozen
+            from .evaluation.final_eval import final_records
 
-            check_frozen()
-        sel = [r for r in recs if r["split"] == name]
+            sel = final_records()  # refuses before the freeze
+        else:
+            sel = [r for r in recs if r["split"] == name]
         if name == "train":
             build_bank("train", sel, variants=3)
         else:
