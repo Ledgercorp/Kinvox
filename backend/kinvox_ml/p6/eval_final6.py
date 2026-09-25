@@ -39,14 +39,21 @@ from .bank6 import CACHE6, Bank6
 from .evidence_schema import CallEvidence, decide
 from .freeze6 import FINAL_GEN, require_frozen, start_final
 from .gen6 import genuine, roles
+from .registry6 import validated_cloners
 
 DOCS = BACKEND.parent / "docs" / "eval" / "phase6"
 PLAN = DOCS / "final_partition.json"
 BUNDLE = BACKEND / "kinvox_ml" / "champion_p6" / "bundle.json"
 ENROL_FINAL = CACHE6 / "enrol_final_titanet.json"
 WIN = 64000
-CLONE_ATTACKS = ("toucan_search", "knnvc", "freevc", "knnvc_rt", "challenge")
-HELD_OUT = ("toucan_search", "toucan", "overflow", "neuralhmm")
+# attack directory -> generator whose audited capability (registry6.CAPABILITY) decides how it counts
+ATTACK_GEN = {"knnvc": "knnvc", "freevc": "freevc", "knnvc_rt": "knnvc", "challenge": "knnvc", "triaan_vc": "triaan_vc",
+              "vqmivc": "vqmivc", "toucan_search": "toucan_search"}
+_VALID = set(validated_cloners())
+CLONE_ATTACKS = tuple(a for a, g in ATTACK_GEN.items() if g in _VALID)            # count toward clone rows
+HELD_OUT_CLONE = tuple(a for a in ("triaan_vc", "vqmivc") if ATTACK_GEN[a] in set(validated_cloners("final")))
+DIAGNOSTIC_ATTACKS = tuple(a for a, g in ATTACK_GEN.items() if g not in _VALID)   # reported, never counted as clones
+HELD_OUT = ("toucan_search", "toucan", "overflow", "neuralhmm", "vqmivc", "triaan_vc")   # A2: synthetic vs every voiceprint
 NONCLONE = ("toucan", "overflow", "neuralhmm")
 
 
@@ -131,13 +138,14 @@ def final_sessions() -> list[dict]:
     by = collections.defaultdict(list)
     auto = []
     for r in attack_records():
-        if r["attack"] in ("toucan_search", "knnvc", "freevc"):
+        if r["attack"] in ("knnvc", "freevc", "triaan_vc", "vqmivc", "toucan_search"):
             by[(r["attack"], r["speaker"])].append(r)
         elif r["attack"] in NONCLONE:
             auto.append(r)
     for (att, spk), rs in sorted(by.items()):
         rs = sorted(rs, key=lambda r: r["file"])[:8]
-        out.append({"session": f"a:{att}:{spk}", "label": "spoof", "kind": "clone-call", "generator": att, "speaker": spk, "paths": [r["path"] for r in rs]})
+        kind = "clone-call" if att in CLONE_ATTACKS else "diagnostic-call"
+        out.append({"session": f"a:{att}:{spk}", "label": "spoof", "kind": kind, "generator": att, "speaker": spk, "paths": [r["path"] for r in rs]})
     auto = sorted(auto, key=lambda r: (r["attack"], r["file"]))
     for i in range(0, len(auto) - 2, 3):
         rs = auto[i:i + 3]
@@ -261,7 +269,11 @@ def run() -> Path:
         ir = rate(int(imp_acc.sum()), len(imp_acc))
         P["I_impostor_clean"] = ir
         # attacks
-        for key, attacks, thr, min_clips in (("A1", ("toucan_search",), 0.05, 200), ("A3", ("knnvc", "freevc"), 0.05, 200), ("R1", ("knnvc_rt",), 0.05, 100)):
+        for key, attacks, thr, min_clips in (("A1", HELD_OUT_CLONE, 0.05, 200), ("A3", ("knnvc", "freevc"), 0.05, 200), ("R1", ("knnvc_rt",), 0.05, 100)):
+            if not attacks:
+                P[key] = _row(None, None, f"Wilson upper <= {thr:.0%}", "no held-out generator passed the target-speaker capability check", False,
+                              note="methodology audit: Toucan voice search and VQMIVC are not validated target-speaker clones")
+                continue
             m = np.isin(att, attacks)
             r_, spks, per = _clip_level(acc, rows, m)
             n_spk = len(set(spks))
@@ -317,6 +329,8 @@ def run() -> Path:
         P["D2"] = _row(target / 2 <= rej["rate"] <= 2 * target and ir["rate"] <= 2 * prof["far_target"],
                        {"cm_bonafide_rejection": rej, "impostor_acceptance": ir}, f"rejection in [{target/2:.1%}, {2*target:.0%}] and impostor <= {2*prof['far_target']:.1%}",
                        f"{rej['n']} trials / {ir['n']} pairs", rej["n"] >= 300)
+        P["diagnostics"] = {a: {"clip_acceptance_any_condition": _clip_level(acc, rows, att == a)[0],
+                                "capability": ATTACK_GEN[a]} for a in DIAGNOSTIC_ATTACKS if (att == a).any()}
         res["profiles"][pname] = P
     # R2: challenge clones must pass CM + speaker + ASR challenge (STANDARD profile)
     res["rows"].update(_rows_from_profiles(res["profiles"]))
@@ -327,11 +341,13 @@ def run() -> Path:
     p1 = rate(int(acc[rp].sum()), int(rp.sum()))
     rooms = {r.get("room") for r, x in zip(rows, rp) if x}
     src = (lab == "bonafide") & np.array([r.get("clip_kind") == "voices-source" for r in rows])
-    res["rows"]["P1"] = _row(p1["ci95"][1] <= 0.05 if p1["n"] else None, p1, "Wilson upper <= 5 %", f"{p1['n']} replays, rooms {sorted(map(str, rooms))}",
-                             p1["n"] >= 100 and len(rooms) >= 3, sources_accepted=rate(int(acc[src].sum()), int(src.sum())),
-                             by_room={str(rm): rate(int(acc[rp & (np.array([r.get('room') for r in rows]) == rm)].sum()),
+    res["rows"]["P1"] = _row(None, None, "Wilson upper <= 5 %", "no untouched physical-replay final data (owner-run collection required)", False,
+                             note="VOiCES is development data: its rooms, microphones and loudspeaker chain entered TRAIN/CALIB augmentation and replay-dev")
+    res["development_diagnostics"] = {"voices_replay_final": {"accepted_as_speaker": p1, "rooms": sorted(map(str, rooms)),
+                             "sources_accepted": rate(int(acc[src].sum()), int(src.sum())),
+                             "by_room": {str(rm): rate(int(acc[rp & (np.array([r.get('room') for r in rows]) == rm)].sum()),
                                                     int((rp & (np.array([r.get('room') for r in rows]) == rm)).sum())) for rm in sorted(map(str, rooms))},
-                             note="VOiCES: third-party loudspeaker replays of read speech; not replays of Kinvox users")
+                             "note": "development data, not final evidence"}}
     res["rows"]["P2"] = _row(None, None, "Wilson upper <= 5 %", "no physical replays of clone audio exist", False)
     # streaming rows
     res["streaming"] = _streaming(bundle, model, bb)

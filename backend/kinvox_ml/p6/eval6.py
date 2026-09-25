@@ -21,7 +21,8 @@ import json
 import numpy as np
 
 from ..evaluation.metrics import rate
-from .heads import eer, score
+from .heads import cap_constructed, eer, score
+from .registry6 import MAX_CONSTRUCTED_SHARE, construction
 
 BPCER = 0.05
 
@@ -84,7 +85,9 @@ def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
     sub = np.array([r["sub_split"] for r in idx])
     y = lab != "bonafide"
     a, bb = sub == "calib-a", sub == "calib-b"
-    thr = threshold(s[bb & ~y])
+    # operating point on a calib-b bona fide pool with at most MAX_CONSTRUCTED_SHARE constructed speech
+    pool = cap_constructed(list(np.where(bb & ~y)[0]), idx, MAX_CONSTRUCTED_SHARE)
+    thr = threshold(s[pool])
     corpus = np.array([r.get("corpus") or "" for r in idx])
     group = np.array([r.get("group") or "" for r in idx])
     fam = np.array([r.get("architecture_family") or "" for r in idx])
@@ -94,6 +97,8 @@ def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
            "spoof_acceptance_by_family": {}, "spoof_acceptance_by_group": {}}
     for c in sorted(set(corpus[a & ~y])):
         res["bonafide_rejection_by_corpus"][c] = _rej(s[a & ~y & (corpus == c)], thr)
+    cons = np.array([construction(r.get("corpus")) or "" for r in idx])
+    res["bonafide_rejection_by_construction"] = {k: _rej(s[a & ~y & (cons == k)], thr) for k in ("natural-utterance", "constructed-isolated-clips")}
     for g in sorted(set(group[a])):
         res["bonafide_rejection_by_group"][g] = _rej(s[a & ~y & (group == g)], thr)
         if (a & y & (group == g)).any():
@@ -134,9 +139,13 @@ def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
     res["corpus_probe_embedding"] = probe(E[bona], list(corpus[bona]))
     raw = np.asarray(cf, np.float32).mean(1)
     res["corpus_probe_backbone"] = probe(raw[bona], list(corpus[bona]))
+    # constructed (isolated clips joined) vs natural utterances: can the detector's representation tell them apart?
+    res["construction_probe_embedding"] = probe(E[bona], list(cons[bona]))
+    res["construction_probe_backbone"] = probe(raw[bona], list(cons[bona]))
     res["separability"] = silhouettes(E, {"label": lab, "corpus_bonafide": np.where(bona, corpus, None),
                                           "speaker_bonafide": np.array([r.get("speaker") if r["label"] == "bonafide" else None for r in idx], dtype=object),
-                                          "channel_group": group, "generator_spoof": np.where(y, gen, None)})
+                                          "channel_group": group, "generator_spoof": np.where(y, gen, None),
+                                          "construction_bonafide": np.where(bona, cons, None)})
     wc = max(v["rate"] for v in res["bonafide_rejection_by_corpus"].values()) if res["bonafide_rejection_by_corpus"] else float("nan")
     res["dev_metrics"] = {"unseen_family_acceptance": max(unseen.values()) if unseen else float("nan"),
                           "worst_corpus_bonafide_rejection": wc,

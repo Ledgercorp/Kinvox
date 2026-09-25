@@ -1,0 +1,263 @@
+{
+ "criterion": "TRAIN speakers only, audio kept in memory only, never CM-scored. Resemblyzer (not a Kinvox decision model): >= 80 % of conversions closer to a held-out utterance of the target than to the source, and mean gain over the source-target similarity >= 0.10. CAM++ reported as a second opinion.",
+ "vqmivc_first_check_campp": {
+  "generator": "vqmivc",
+  "speakers": "TRAIN only",
+  "audio_kept": false,
+  "cm_scored": false,
+  "speaker_model": "3D-Speaker CAM++ (not a Kinvox decision model)",
+  "pairs": [
+   {
+    "source_speaker": "vctk56:p316",
+    "target_speaker": "vctk56:p307",
+    "out_seconds": 3.72,
+    "cos_out_target": 0.2448,
+    "cos_out_source": 0.3164,
+    "cos_source_target": 0.0855
+   },
+   {
+    "source_speaker": "vctk56:p305",
+    "target_speaker": "vctk56:p303",
+    "out_seconds": 3.08,
+    "cos_out_target": 0.5836,
+    "cos_out_source": 0.7074,
+    "cos_source_target": 0.4382
+   },
+   {
+    "source_speaker": "vctk56:p237",
+    "target_speaker": "librispeech:ls-1998",
+    "out_seconds": 2.6,
+    "cos_out_target": 0.8645,
+    "cos_out_source": 0.8501,
+    "cos_source_target": 0.7219
+   },
+   {
+    "source_speaker": "vctk56:p351",
+    "target_speaker": "vctk56:p241",
+    "out_seconds": 3.12,
+    "cos_out_target": 0.7394,
+    "cos_out_source": 0.8228,
+    "cos_source_target": 0.7412
+   },
+   {
+    "source_speaker": "librispeech:ls-2033",
+    "target_speaker": "vctk56:p323",
+    "out_seconds": 6.0,
+    "cos_out_target": 0.0776,
+    "cos_out_source": 0.1895,
+    "cos_source_target": 0.0209
+   },
+   {
+    "source_speaker": "vctk56:p271",
+    "target_speaker": "vctk56:p263",
+    "out_seconds": 3.4,
+    "cos_out_target": 0.3788,
+    "cos_out_source": 0.5864,
+    "cos_source_target": 0.4235
+   }
+  ],
+  "pairs_closer_to_target_than_source": 1,
+  "mean_gain_over_source_target": 0.0763,
+  "verdict": "NOT DEMONSTRATED"
+ },
+ "vqmivc_vs_knnvc_control_8_pairs": [
+  {
+   "src": "vctk56:p316",
+   "tgt": "vctk56:p307",
+   "cam_src_tgt": 0.085,
+   "cam_vqmivc_tgt": 0.243,
+   "cam_vqmivc_src": 0.309,
+   "cam_knnvc_tgt": 0.239,
+   "cam_knnvc_src": 0.178,
+   "cam_vqmivc_self_tgt": 0.143,
+   "cam_vqmivc_self_src": 0.754,
+   "rsz_src_tgt": 0.51,
+   "rsz_vqmivc_tgt": 0.617,
+   "rsz_vqmivc_src": 0.557,
+   "rsz_knnvc_tgt": 0.802,
+   "rsz_knnvc_src": 0.551,
+   "rsz_vqmivc_self_tgt": 0.437,
+   "rsz_vqmivc_self_src": 0.818
+  },
+  {
+   "src": "vctk56:p305",
+   "tgt": "vctk56:p303",
+   "cam_src_tgt": 0.438,
+   "cam_vqmivc_tgt": 0.531,
+   "cam_vqmivc_src": 0.86,
+   "cam_knnvc_tgt": 0.565,
+   "cam_knnvc_src": 0.871,
+   "cam_vqmivc_self_tgt": 0.502,
+   "cam_vqmivc_self_src": 0.863,
+   "rsz_src_tgt": 0.738,
+   "rsz_vqmivc_tgt": 0.751,
+   "rsz_vqmivc_src": 0.726,
+   "rsz_knnvc_tgt": 0.867,
+   "rsz_knnvc_src": 0.746,
+   "rsz_vqmivc_self_tgt": 0.721,
+   "rsz_vqmivc_self_src": 0.661
+  },
+  {
+   "src": "vctk56:p237",
+   "tgt": "librispeech:ls-1998",
+   "cam_src_tgt": 0.722,
+   "cam_vqmivc_tgt": 0.819,
+   "cam_vqmivc_src": 0.848,
+   "cam_knnvc_tgt": 0.874,
+   "cam_knnvc_src": 0.804,
+   "cam_vqmivc_self_tgt": 0.822,
+   "cam_vqmivc_self_src": 0.875,
+   "rsz_src_tgt": 0.444,
+   "rsz_vqmivc_tgt": 0.608,
+   "rsz_vqmivc_src": 0.377,
+   "rsz_knnvc_tgt": 0.71,
+   "rsz_knnvc_src": 0.348,
+   "rsz_vqmivc_self_tgt": 0.517,
+   "rsz_vqmivc_self_src": 0.745
+  },
+  {
+   "src": "vctk56:p351",
+   "tgt": "vctk56:p241",
+   "cam_src_tgt": 0.741,
+   "cam_vqmivc_tgt": 0.737,
+   "cam_vqmivc_src": 0.815,
+   "cam_knnvc_tgt": 0.754,
+   "cam_knnvc_src": 0.707,
+   "cam_vqmivc_self_tgt": 0.764,
+   "cam_vqmivc_self_src": 0.908,
+   "rsz_src_tgt": 0.596,
+   "rsz_vqmivc_tgt": 0.519,
+   "rsz_vqmivc_src": 0.626,
+   "rsz_knnvc_tgt": 0.777,
+   "rsz_knnvc_src": 0.569,
+   "rsz_vqmivc_self_tgt": 0.603,
+   "rsz_vqmivc_self_src": 0.844
+  },
+  {
+   "src": "librispeech:ls-2033",
+   "tgt": "vctk56:p323",
+   "cam_src_tgt": 0.021,
+   "cam_vqmivc_tgt": 0.034,
+   "cam_vqmivc_src": 0.182,
+   "cam_knnvc_tgt": 0.182,
+   "cam_knnvc_src": 0.228,
+   "cam_vqmivc_self_tgt": 0.028,
+   "cam_vqmivc_self_src": 0.222,
+   "rsz_src_tgt": 0.56,
+   "rsz_vqmivc_tgt": 0.604,
+   "rsz_vqmivc_src": 0.662,
+   "rsz_knnvc_tgt": 0.799,
+   "rsz_knnvc_src": 0.595,
+   "rsz_vqmivc_self_tgt": 0.565,
+   "rsz_vqmivc_self_src": 0.65
+  },
+  {
+   "src": "vctk56:p271",
+   "tgt": "vctk56:p263",
+   "cam_src_tgt": 0.423,
+   "cam_vqmivc_tgt": 0.384,
+   "cam_vqmivc_src": 0.59,
+   "cam_knnvc_tgt": 0.455,
+   "cam_knnvc_src": 0.718,
+   "cam_vqmivc_self_tgt": 0.319,
+   "cam_vqmivc_self_src": 0.682,
+   "rsz_src_tgt": 0.571,
+   "rsz_vqmivc_tgt": 0.674,
+   "rsz_vqmivc_src": 0.605,
+   "rsz_knnvc_tgt": 0.839,
+   "rsz_knnvc_src": 0.622,
+   "rsz_vqmivc_self_tgt": 0.508,
+   "rsz_vqmivc_self_src": 0.685
+  },
+  {
+   "src": "vctk56:p285",
+   "tgt": "librispeech:ls-3005",
+   "cam_src_tgt": 0.071,
+   "cam_vqmivc_tgt": -0.035,
+   "cam_vqmivc_src": 0.337,
+   "cam_knnvc_tgt": 0.169,
+   "cam_knnvc_src": 0.14,
+   "cam_vqmivc_self_tgt": 0.057,
+   "cam_vqmivc_self_src": 0.568,
+   "rsz_src_tgt": 0.506,
+   "rsz_vqmivc_tgt": 0.529,
+   "rsz_vqmivc_src": 0.702,
+   "rsz_knnvc_tgt": 0.833,
+   "rsz_knnvc_src": 0.526,
+   "rsz_vqmivc_self_tgt": 0.521,
+   "rsz_vqmivc_self_src": 0.698
+  },
+  {
+   "src": "vctk56:p308",
+   "tgt": "vctk56:p281",
+   "cam_src_tgt": 0.239,
+   "cam_vqmivc_tgt": 0.292,
+   "cam_vqmivc_src": 0.357,
+   "cam_knnvc_tgt": 0.631,
+   "cam_knnvc_src": 0.303,
+   "cam_vqmivc_self_tgt": 0.294,
+   "cam_vqmivc_self_src": 0.73,
+   "rsz_src_tgt": 0.487,
+   "rsz_vqmivc_tgt": 0.699,
+   "rsz_vqmivc_src": 0.688,
+   "rsz_knnvc_tgt": 0.737,
+   "rsz_knnvc_src": 0.501,
+   "rsz_vqmivc_self_tgt": 0.49,
+   "rsz_vqmivc_self_src": 0.856
+  }
+ ],
+ "summary": {
+  "knnvc": {
+   "resemblyzer_closer": "8/8",
+   "mean_out_target": 0.795,
+   "mean_out_source": 0.557,
+   "gain": 0.243,
+   "campp_closer": "5/8",
+   "verdict": "validated (positive control)"
+  },
+  "vqmivc": {
+   "resemblyzer_closer": "5/8",
+   "mean_out_target": 0.625,
+   "mean_out_source": 0.618,
+   "gain": 0.073,
+   "campp_closer": "0/8",
+   "self_reconstruction_campp_closer_to_source": "8/8",
+   "verdict": "reference-conversion-not-demonstrated"
+  },
+  "freevc": {
+   "natural_references": {
+    "n": 25,
+    "closer": 22,
+    "mean_out_target": 0.722,
+    "mean_out_source": 0.558,
+    "gain": 0.236
+   },
+   "constructed_references": {
+    "n": 24,
+    "closer": 15,
+    "gain": 0.064
+   },
+   "verdict": "validated with natural-speech references; weak with constructed digit/command references"
+  },
+  "toucan": {
+   "verdict": "fixed-voice-tts",
+   "evidence": "ToucanTTSInterface.set_utterance_embedding needs SpeechBrain ECAPA (Hugging Face only); GAN-sampled voices take no audio"
+  },
+  "toucan_search": {
+   "verdict": "voice-search-lookalike",
+   "evidence": "selects one of 240 fixed GAN voices by a Resemblyzer oracle; the synthesiser never receives target audio"
+  },
+  "overflow": {
+   "verdict": "fixed-voice-tts",
+   "evidence": "single-speaker LJSpeech model"
+  },
+  "neuralhmm": {
+   "verdict": "fixed-voice-tts",
+   "evidence": "single-speaker LJSpeech model"
+  },
+  "triaan_vc": {
+   "verdict": "pending",
+   "evidence": "weights reachable (GitHub release v1.0), ~1 GB; download after the train-bank audio is freed"
+  }
+ }
+}

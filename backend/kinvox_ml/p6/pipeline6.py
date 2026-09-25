@@ -29,7 +29,8 @@ from ..registry import BACKEND
 from . import streaming
 from .bank6 import Bank6
 from .eval6 import threshold
-from .heads import load_head, score
+from .heads import cap_constructed, load_head, score
+from .registry6 import MAX_CONSTRUCTED_SHARE, construction
 from .speaker6 import FAR_TARGETS, half, load_enrol, scores as spk_scores, trials as spk_trials
 
 DOCS = BACKEND.parent / "docs" / "eval" / "phase6"
@@ -68,7 +69,10 @@ def _call_half(meta: dict) -> str:
 
 
 def fit_stream(calls: dict, budget: float, fit_half: str = "calib-a") -> tuple[streaming.StreamParams, dict]:
-    gen = [np.array(c["llr"]) for c in calls.values() if c["meta"]["kind"] == "genuine" and _call_half(c["meta"]) == fit_half]
+    # the false-warning budget is fitted on NATURAL genuine calls (constructed digit/command strings are
+    # reported separately, never presented as conversation)
+    gen = [np.array(c["llr"]) for c in calls.values() if c["meta"]["kind"] == "genuine" and _call_half(c["meta"]) == fit_half
+           and construction(c["meta"].get("corpus")) != "constructed-isolated-clips"]
     att = [np.array(c["llr"]) for c in calls.values() if c["meta"]["kind"] == "clone-call" and _call_half(c["meta"]) == fit_half]
     return streaming.fit_params(gen, att, budget)
 
@@ -81,10 +85,15 @@ def stream_report(calls: dict, p: streaming.StreamParams, test_half: str | None 
         kind = c["meta"]["kind"]
         m = streaming.call_metrics(streaming.run(c["llr"], p).states, p, attack=kind == "clone-call")
         m.update({"session": c["meta"]["session"], "group": c["meta"].get("group"), "generator": c["meta"].get("generator"),
-                  "speaker": c["meta"].get("speaker")})
+                  "speaker": c["meta"].get("speaker"), "corpus": c["meta"].get("corpus")})
         by[kind].append(m)
     out = {}
-    g = by.get("genuine", [])
+    allg = by.get("genuine", [])
+    g = [m for m in allg if construction(m.get("corpus")) != "constructed-isolated-clips"]
+    gc = [m for m in allg if construction(m.get("corpus")) == "constructed-isolated-clips"]
+    if gc:
+        out["genuine_constructed"] = {"calls": len(gc), "calls_with_warning": rate(sum(m["warning_events"] > 0 for m in gc), len(gc)),
+                                      "note": "constructed digit/command strings: challenge-domain, not conversation"}
     if g:
         warned = sum(m["warning_events"] > 0 for m in g)
         mins = sum(m["duration_s"] for m in g) / 60
@@ -136,7 +145,8 @@ def fit(run_dir: str) -> dict:
     profiles = {}
     calls = session_llrs(model, bb, cal) if (BACKEND / "p6_cache" / "sess_dev" / f"feat_{bb}.npy").exists() else None
     for name, pr in PROFILES.items():
-        tau_cm = threshold(llr[b & ~y], pr["bpcer"])
+        pool = cap_constructed(list(np.where(b & ~y)[0]), cb.index, MAX_CONSTRUCTED_SHARE)
+        tau_cm = threshold(llr[pool], pr["bpcer"])
         tau_spk = float(np.quantile(neg, 1 - pr["far"], method="higher"))
         prof = {"tau_cm_llr": tau_cm, "tau_spk_asnorm": tau_spk, "bpcer_target": pr["bpcer"], "far_target": pr["far"],
                 "stream_budget_warnings_per_call": pr["budget"], "impostor_trials_for_tau_spk": int(len(neg))}

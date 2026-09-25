@@ -172,3 +172,16 @@ Phase 7 option with an estimate, not purchased.
 
 These are engineering judgements from the licence texts, not legal advice. Every source's
 reason is in `kinvox_ml/p6/provenance.py` so counsel can review it line by line.
+
+## Methodology audit additions (held-out cloners, replay corpora)
+
+The full receipts are in `docs/eval/phase6/METHODOLOGY_AUDIT.md`.
+
+| Item | Repo / commit | Code licence | Weights licence | Architecture | Weights | Training code | From scratch | Fine-tune | Compute | Mobile | Reused | Limitations | Decision |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| VQMIVC | Wendison/VQMIVC tag v0.0 `a47d293` | MIT | MIT, trained on VCTK (CC BY 4.0) | VQ-CPC content encoder, log-F0 encoder, speaker encoder, MI disentanglement; ParallelWaveGAN (vendored, MIT) | GitHub release v0.0 (model c61ee7a2…, vocoder ee25e084…) | yes | CPU-infeasible (VCTK, days of GPU) | not needed | ~1 s CPU per utterance | n/a (attack) | wrapper `p6/vqmivc6.py`; SciPy `kaiser` shim and keyword `librosa.filters.mel` (no third-party edits) | identity transfer not demonstrated (Resemblyzer 5/8, gain 0.07) | FINAL diagnostic only |
+| TriAAN-VC | winddori2002/TriAAN-VC v1.0 | MIT | MIT, VCTK + CPC on LibriSpeech | CPC features, triple adaptive attention normalisation, ParallelWaveGAN | GitHub release v1.0 (model-cpc-split.pth 798 MB, cpc.pt, vocoder.pkl) | yes | no | not needed | CPU inference | n/a | pending | about 1 GB of disk | candidate held-out cloner, check pending |
+| FragmentVC / S2VC | yistLin/FragmentVC, howard1337/S2VC | MIT | MIT | wav2vec 2.0 + attention fragment fusion | GitHub releases, but fairseq wav2vec_small.pt is on dl.fbaipublicfiles and download.pytorch.org (both blocked) | yes | no | — | — | — | — | dependency CKPT-UNAVAILABLE | rejected (dependency unreachable) |
+| QuickVC, DDDM-VC, control-vc, AGAIN-VC | respective GitHub repos | MIT | MIT | various | Google Drive | yes | no | — | — | — | — | CKPT-UNAVAILABLE | rejected (host unreachable) |
+| AdaIN-VC | jjery2243542/adaptive_voice_conversion | Apache-2.0 | — | AdaIN autoencoder | speech.ee.ntu.edu.tw (403) | yes | no | — | — | — | — | CKPT-UNAVAILABLE | rejected |
+| ReplayDF / EchoFake / ASVspoof 2017 v2 / ASVspoof 2021 PA | datasets | — | NC research / ODC-By | physical replay corpora | Hugging Face / DataShare / Zenodo | — | — | — | — | — | — | hosts unreachable | not obtained; P1/P2 need an owner-run collection |

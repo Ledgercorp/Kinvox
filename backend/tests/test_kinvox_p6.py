@@ -39,7 +39,7 @@ def test_phase6_generator_holdout():
 
     r.check_holdout()
     final = [g for g in r.GENERATORS6.values() if g.split == r.FINAL]
-    assert {g.architecture_family for g in final} == {"neural-hmm", "conformer-cfm"}
+    assert {g.architecture_family for g in final} == {"neural-hmm", "conformer-cfm", "vq-mi-disentanglement", "triple-adaptive-attention-vc"}
     # Phase 5 FINAL generators are development information now, never Phase 6 final
     for name in ("zipvoice", "pocket", "matcha", "supertonic"):
         assert r.GENERATORS6[name].split != r.FINAL
@@ -128,7 +128,7 @@ class _FakeBank:
         for i in range(n):
             spoof = i % 2 == 1
             corpus = ["vctk56", "speech_commands", "audiomnist"][i % 3]
-            self.index.append({"label": "spoof" if spoof else "bonafide", "corpus": None if spoof else corpus, "target_corpus": corpus if spoof else None,
+            self.index.append({"clip_id": f"c{i}", "label": "spoof" if spoof else "bonafide", "corpus": None if spoof else corpus, "target_corpus": corpus if spoof else None,
                                "sub_split": "train-val" if i % 5 == 0 else "train-fit",
                                "commercial_safe": "false" if (spoof and i % 7 == 0) else "true", "generator": "g" if spoof else None})
         self.meta = {"index_sha256": "fake"}
@@ -378,3 +378,53 @@ def test_council_agents_cannot_change_the_decision_or_run_in_the_cloud():
     assert r.disagreements and "overclaims" in r.disagreements[0]
     with pytest.raises(PermissionError, match="on-device"):
         Council(Cloud(), TemplateAgent())
+
+
+# --------------------------------------------------------------------------- methodology audit
+
+
+def test_only_validated_reference_cloners_count_as_clones():
+    from kinvox_ml.p6 import eval_final6 as ef
+    from kinvox_ml.p6 import registry6 as r
+
+    for g in ("overflow", "neuralhmm", "toucan"):
+        assert r.CAPABILITY[g][0] == "fixed-voice-tts"
+    assert r.CAPABILITY["toucan_search"][0] == "voice-search-lookalike" and not r.GENERATORS6["toucan_search"].cloning
+    assert "toucan_search" not in ef.CLONE_ATTACKS and "toucan_search" in ef.DIAGNOSTIC_ATTACKS
+    assert "vqmivc" not in ef.CLONE_ATTACKS                        # identity transfer not demonstrated
+    for a in ef.CLONE_ATTACKS:
+        assert r.CAPABILITY[ef.ATTACK_GEN[a]][0] == "reference-conversion-validated"
+    for g in r.GENERATORS6.values():
+        if g.split == r.FINAL:
+            assert g.name in r.CAPABILITY
+    if not r.validated_cloners("final"):
+        assert ef.HELD_OUT_CLONE == ()                              # A1 becomes INSUFFICIENT DATA, never silently filled
+
+
+def test_constructed_speech_is_capped_and_balanced():
+    from kinvox_ml.p6.heads import balanced_weights, cap_constructed
+    from kinvox_ml.p6.registry6 import construction
+
+    idx = [{"clip_id": f"n{i}", "label": "bonafide", "corpus": "vctk56"} for i in range(30)]
+    idx += [{"clip_id": f"c{i}", "label": "bonafide", "corpus": ["speech_commands", "audiomnist"][i % 2]} for i in range(90)]
+    idx += [{"clip_id": f"s{i}", "label": "spoof", "corpus": None, "target_corpus": "vctk56"} for i in range(40)]
+    keep = cap_constructed(list(range(len(idx))), idx, 0.25)
+    bona = [i for i in keep if idx[i]["label"] == "bonafide"]
+    con = [i for i in bona if construction(idx[i]["corpus"]) == "constructed-isolated-clips"]
+    assert len(con) / len(bona) <= 0.25 + 1e-9 and sum(idx[i]["label"] == "spoof" for i in keep) == 40
+    assert list(keep) == list(cap_constructed(list(range(len(idx))), idx, 0.25))   # deterministic
+    import numpy as np
+
+    grp = np.array([(r["corpus"] if r["label"] == "bonafide" else r["target_corpus"]) + "|" + r["label"] for r in idx])
+    fit = np.arange(len(idx))
+    p = balanced_weights(fit, grp, idx, 0.25)
+    mass_con = p[[i for i in fit if idx[i]["label"] == "bonafide" and construction(idx[i]["corpus"]) != "natural-utterance"]].sum()
+    mass_nat = p[[i for i in fit if idx[i]["label"] == "bonafide" and construction(idx[i]["corpus"]) == "natural-utterance"]].sum()
+    assert abs(mass_con - 0.125) < 1e-9 and abs(mass_nat - 0.375) < 1e-9
+
+
+def test_voices_is_not_final_replay_evidence():
+    plan = json.loads((Path(__file__).resolve().parents[2] / "docs" / "eval" / "phase6" / "final_partition.json").read_text())
+    assert "replay_final" not in plan and "development" in plan["replay_final_development_diagnostic"]["status"]
+    src = (Path(__file__).resolve().parents[1] / "kinvox_ml" / "p6" / "eval_final6.py").read_text()
+    assert 'res["rows"]["P1"] = _row(None, None' in src    # P1 stays INSUFFICIENT DATA without an owner-run collection

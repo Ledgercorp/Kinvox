@@ -71,6 +71,8 @@ SOURCES: dict[str, Source] = {s.name: s for s in [
     S("tortoise", "generator", "Apache-2.0 weights; training data undisclosed", TRUE, "weights licence is explicit"),
     S("urhythmic", "generator", "MIT (bshall)", TRUE, "permissive"),
     S("dac", "generator", "MIT (descript-audio-codec weights)", TRUE, "permissive"),
+    S("vqmivc", "generator", "MIT (Wendison/VQMIVC code and GitHub-released weights), trained on VCTK (CC BY 4.0); ParallelWaveGAN MIT", TRUE, "permissive"),
+    S("triaan_vc", "generator", "MIT (winddori2002/TriAAN-VC code and GitHub-released weights), VCTK (CC BY 4.0); CPC / ParallelWaveGAN MIT", TRUE, "permissive"),
     S("toucan", "generator", "Apache-2.0 (IMS-Toucan code and GitHub-released weights)", TRUE, "permissive"),
     S("coqui:tacotron2-DDC", "generator", "Apache-2.0, LJSpeech", TRUE, "permissive"),
     S("coqui:glow-tts", "generator", "MPL-2.0, LJSpeech", TRUE, "weak copyleft on code, not on outputs"),

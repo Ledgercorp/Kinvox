@@ -63,9 +63,28 @@ GENERATORS6: dict[str, Gen] = {g.name: g for g in [
     Gen("overflow", "neural-hmm", "wavegrad", False, FINAL, "coqui:overflow", "Coqui GitHub release + WaveGrad vocoder"),
     Gen("neuralhmm", "neural-hmm", "wavegrad", False, FINAL, "coqui:neural_hmm", "Coqui GitHub release + WaveGrad vocoder"),
     Gen("toucan", "conformer-cfm", "toucan-gan-vocoder", False, FINAL, "toucan", "IMS-Toucan v3.0 GitHub release assets (tag v3.0 = 53742f8), GAN-sampled voices"),
-    Gen("toucan_search", "conformer-cfm", "toucan-gan-vocoder", True, FINAL, "toucan",
-        "IMS-Toucan v3.0 voices chosen by black-box search to resemble the target under a speaker model Kinvox does not use (Resemblyzer)"),
+    Gen("toucan_search", "conformer-cfm", "toucan-gan-vocoder", False, FINAL, "toucan",
+        "IMS-Toucan v3.0 voices chosen by black-box search to resemble the target under a speaker model Kinvox does not use (Resemblyzer). "
+        "NOT a clone: the generator never receives target audio (lookalike diagnostic only)"),
+    Gen("vqmivc", "vq-mi-disentanglement", "parallel-wavegan", True, FINAL, "vqmivc",
+        "Wendison/VQMIVC v0.0 GitHub release (MIT), one-shot any-to-any VC; target identity transfer NOT demonstrated (see CAPABILITY)"),
+    Gen("triaan_vc", "triple-adaptive-attention-vc", "parallel-wavegan", True, FINAL, "triaan_vc",
+        "winddori2002/TriAAN-VC v1.0 GitHub release (MIT), any-to-any VC with CPC features; capability check pending"),
 ]}
+
+# Genuine corpora whose "utterances" are CONSTRUCTED by concatenating isolated single-word / digit
+# recordings (gen6/genuine._group). They are challenge-domain speech (digits, commands), not
+# conversation or telephone speech: labelled separately, capped in training and calibration
+# (MAX_CONSTRUCTED_SHARE of genuine mass) and reported apart from natural speech.
+CONSTRUCTED_CORPORA = frozenset({"speech_commands", "audiomnist", "fsdd"})
+MAX_CONSTRUCTED_SHARE = 0.25
+
+
+def construction(corpus: str | None) -> str | None:
+    if corpus is None:
+        return None
+    return "constructed-isolated-clips" if corpus in CONSTRUCTED_CORPORA else "natural-utterance"
+
 
 # Seen-family controls allowed on FINAL speakers (they measure "new speaker / new domain" apart from "new generator")
 FINAL_SEEN_CONTROLS = ("knnvc", "freevc", "zipvoice")
@@ -114,10 +133,35 @@ def vocoders(split: str) -> set[str]:
     return {g.vocoder_family for g in GENERATORS6.values() if g.split == split}
 
 
+# Audited capability of every FINAL attack generator (methodology audit, before any final audio).
+# Only "validated" generators count toward target-speaker clone rows (A1, A3, A4, A5, T1-T3, R1, R2).
+# Criterion (docs/eval/phase6/generator_capability.json): on TRAIN speakers, with Resemblyzer (a speaker
+# model Kinvox does not use), >= 80 % of conversions closer to a held-out utterance of the target than
+# to the source, and mean gain over the source-target similarity >= 0.10. Positive control: kNN-VC.
+CAPABILITY = {
+    "overflow": ("fixed-voice-tts", "single LJSpeech voice; takes no reference audio"),
+    "neuralhmm": ("fixed-voice-tts", "single LJSpeech voice; takes no reference audio"),
+    "toucan": ("fixed-voice-tts", "GAN-sampled voices; zero-shot cloning needs SpeechBrain ECAPA (Hugging Face only, unreachable)"),
+    "toucan_search": ("voice-search-lookalike", "picks among fixed GAN voices using a speaker oracle; the synthesiser never receives target audio"),
+    "vqmivc": ("reference-conversion-not-demonstrated", "takes reference audio; capability check 5/8 closer to target (Resemblyzer), gain 0.07; CAM++ 0/8"),
+    "triaan_vc": ("pending", "not yet downloaded or checked"),
+    "knnvc": ("reference-conversion-validated", "positive control: 8/8 closer to target (Resemblyzer), gain 0.24"),
+    "freevc": ("reference-conversion-validated", "natural-speech references: 22/25 closer to target (Resemblyzer), gain 0.24; with constructed digit/command references 15/24, gain 0.06 (fails)"),
+    "zipvoice": ("reference-cloning-seen-family", "Phase 5 FINAL family, now development; not downloaded (disk)"),
+}
+
+
+def validated_cloners(split: str | None = None) -> list[str]:
+    return sorted(g for g, (c, _) in CAPABILITY.items() if c == "reference-conversion-validated" and (split is None or GENERATORS6[g].split == split))
+
+
 def check_holdout() -> None:
     dev = set().union(*(families(s) for s in SPLITS if s != FINAL))
     dev_voc = set().union(*(vocoders(s) for s in SPLITS if s != FINAL))
     assert not families(FINAL) & dev, f"final architecture family leaked: {families(FINAL) & dev}"
     assert not vocoders(FINAL) & dev_voc, f"final vocoder family leaked: {vocoders(FINAL) & dev_voc}"
     assert not families(CALIB) & (families(TRAIN) | families(TRAIN_RESEARCH)), "calib family used in training"
-    assert any(g.cloning for g in GENERATORS6.values() if g.split == FINAL), "no held-out cloning attack"
+    for g in GENERATORS6.values():
+        if g.split == FINAL:
+            assert g.name in CAPABILITY, f"final generator {g.name} has no audited capability"
+    # A held-out VALIDATED cloner may not exist: then the held-out clone rows are INSUFFICIENT DATA (not assumed).

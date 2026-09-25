@@ -103,3 +103,44 @@ Per-profile rows (evaluated in addition, same data):
 - Any row after a change to thresholds, models, features, augmentation, calibration or policy
   made after the final set was scored: that set becomes development data and a new one is needed.
 - EER or window counts alone.
+
+## Amendment 1: specification bugs found by the methodology audit
+
+This amendment was made before any final audio existed and before any Phase 6 model was
+trained. Every threshold and minimum sample size above is unchanged. The amendment only removes
+evidence that did not measure what its row claims. A row that loses its evidence becomes
+**INSUFFICIENT DATA**, which counts as not met. Details are in
+`docs/eval/phase6/METHODOLOGY_AUDIT.md`.
+
+1. **Target-speaker clone rows count only validated cloners.** Some generators are not
+   target-speaker impersonation attacks, and the bar wrongly named one as the A1 attack:
+   - "Toucan voice search" selects one of the generator's fixed voices. The synthesiser never
+     receives the target's audio.
+   - Toucan (GAN voices), Overflow and Neural-HMM are fixed-voice TTS.
+   - VQMIVC takes reference audio but did not demonstrably transfer identity.
+
+   A1, A3, A4, A5, T1–T3, R1, R2, X1 and X2 count only generators whose capability check passed
+   (`registry6.CAPABILITY`). The check uses TRAIN speakers and a speaker model Kinvox does not use
+   for decisions. A generator passes when at least 80 % of conversions are closer to the target
+   than to the source, with a mean gain of at least 0.10.
+
+   Today the validated generators are kNN-VC and FreeVC, both seen families. A1 (and X1, X2) needs
+   a held-out validated cloner. TriAAN-VC is the one remaining candidate; if it fails, A1 is
+   INSUFFICIENT DATA. Toucan voice search and VQMIVC are still generated and reported as
+   diagnostics, never as clones. A2 is unaffected, because it tests non-target synthetic speech
+   against every voiceprint.
+2. **R2 challenge clones** are the issued phrase spoken by a fixed-voice TTS and converted into
+   the target voice by kNN-VC. Toucan voice search no longer supplies them.
+3. **P1 physical replay.** VOiCES `replay-final` is not an untouched partition:
+   - its four rooms and the mc01 microphone are the same as in `replay-dev`;
+   - measured room responses (mc01 and mc06) and distractor noise from the same rooms entered
+     TRAIN and CALIB augmentation.
+
+   VOiCES is therefore development data. P1 and P2 require the owner-run physical collection
+   (docs/REPLAY.md) and are INSUFFICIENT DATA until it exists. The VOiCES `replay-final` numbers
+   are reported as a development diagnostic only.
+4. **Constructed genuine speech.** Speech Commands, AudioMNIST and FSDD utterances are isolated
+   clips joined together. They are labelled `constructed-isolated-clips`, limited to at most
+   25 % of genuine mass in training and in the calibration pools that set `tau_cm` and the
+   streaming budget, and reported separately. They are never presented as conversation or
+   telephone speech. The final genuine corpora, CREMA-D and EARS, are natural speech.

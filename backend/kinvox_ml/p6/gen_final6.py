@@ -109,6 +109,57 @@ def _search_table(t, enc) -> np.ndarray:
     return E
 
 
+def challenge() -> None:
+    """R2: the issued challenge phrase, synthesised by a fixed-voice TTS (Matcha, TRAIN family) and
+    converted into the target's voice by kNN-VC (validated) from the target's `ref` clips."""
+    from ..attacks.zoo import KnnVC, load_sherpa
+
+    p, ro = _plan(), _roles()
+    targets = p["attack_targets"]["challenge"]
+    n_per = int(np.ceil(p["attack_plan"]["challenge"] / len(targets)))
+    w, vc, tts = FinalWriter("challenge"), KnnVC(), load_sherpa("matcha")
+    for tgt in targets:
+        mf = None
+        for j in range(n_per):
+            name = f"{tgt.replace(':', '_')}_{j:02d}.wav"
+            if name in w.done:
+                continue
+            if mf is None:
+                mf = vc.match_features([trim_silence(load(r["path"])) for r in ro[tgt]["ref"]])
+            phrase, spoken = challenge_text(f"p6:final:chal:{tgt}", j)
+            src = tts.synthesize(spoken, sid=0).wav
+            w.write(name, vc.synthesize(src, match_feats=mf).wav,
+                    {"clip_kind": "challenge-clone", "speaker": tgt, "cloning": True, "text": phrase, "spoken_text": spoken,
+                     "content_tts": "matcha", "references": [r["path"] for r in ro[tgt]["ref"]],
+                     **_meta("knnvc", [ro[tgt]["ref"][0]["corpus"], "matcha", "kinvox_text"])})
+
+
+def vqmivc() -> None:
+    """Diagnostic only (identity transfer not demonstrated): VQMIVC conversion of other final speakers'
+    `ref` speech into each target, references = the target's `ref` clips."""
+    from .vqmivc6 import VQMIVC
+
+    p, ro = _plan(), _roles()
+    w, vc = FinalWriter("vqmivc"), VQMIVC()
+    speakers = sorted(ro)
+    rng = np.random.default_rng(6603)
+    for tgt in p["attack_targets"]["vqmivc"]:
+        refs = None
+        for j in range(p["attack_plan"]["vqmivc"]):
+            name = f"{tgt.replace(':', '_')}_{j:02d}.wav"
+            src_spk = speakers[int(rng.integers(len(speakers)))]
+            if src_spk == tgt:
+                src_spk = speakers[(speakers.index(tgt) + 1) % len(speakers)]
+            src = ro[src_spk]["ref"][int(rng.integers(len(ro[src_spk]["ref"])))]
+            if name in w.done:
+                continue
+            refs = refs or [trim_silence(load(r["path"])) for r in ro[tgt]["ref"]]
+            w.write(name, vc.convert(trim_silence(load(src["path"]))[: 8 * SR], refs),
+                    {"clip_kind": "clone-attempt", "speaker": tgt, "cloning": True, "capability": "reference-conversion-not-demonstrated",
+                     "content_from": src_spk, "references": [r["path"] for r in ro[tgt]["ref"]],
+                     **_meta("vqmivc", [ro[tgt]["ref"][0]["corpus"], src["corpus"]])})
+
+
 def toucan_search(generator: str = "toucan_search", texts=None) -> None:
     from resemblyzer import VoiceEncoder, preprocess_wav
 
@@ -118,8 +169,8 @@ def toucan_search(generator: str = "toucan_search", texts=None) -> None:
     t, enc = Toucan(), VoiceEncoder("cpu")
     E = _search_table(t, enc)
     w = FinalWriter(generator)
-    targets = p["attack_targets"]["toucan_search" if generator == "toucan_search" else "challenge"]
-    n_per = p["attack_plan"]["toucan_search"] if generator == "toucan_search" else int(np.ceil(p["attack_plan"]["challenge"] / len(targets)))
+    targets = p["attack_targets"]["toucan_search"]
+    n_per = p["attack_plan"]["toucan_search"]
     for tgt in targets:
         refs = ro[tgt]["ref"]
         e_ref = enc.embed_speaker([preprocess_wav(trim_silence(load(r["path"])), source_sr=SR) for r in refs])
@@ -129,14 +180,11 @@ def toucan_search(generator: str = "toucan_search", texts=None) -> None:
             name = f"{tgt.replace(':', '_')}_{j:02d}.wav"
             if name in w.done:
                 continue
-            if generator == "toucan_search":
-                text, spoken = _lines(f"p6:final:ts:{tgt}", n_per)[j], None
-            else:
-                text, spoken = challenge_text(f"p6:final:chal:{tgt}", j)
-            y = _to16(t.synthesize(spoken or text, seed), t.sr)
-            w.write(name, y, {"clip_kind": "clone" if generator == "toucan_search" else "challenge-clone", "speaker": tgt, "cloning": True,
+            text = _lines(f"p6:final:ts:{tgt}", n_per)[j]
+            y = _to16(t.synthesize(text, seed), t.sr)
+            w.write(name, y, {"clip_kind": "lookalike", "speaker": tgt, "cloning": False, "capability": "voice-search-lookalike",
                               "voice": f"toucan:{seed}", "oracle": "resemblyzer", "oracle_similarity": round(float(sims[seed]), 4),
-                              "text": text, "spoken_text": spoken, "references": [r["path"] for r in refs],
+                              "text": text, "references": [r["path"] for r in refs],
                               **_meta("toucan_search", [refs[0]["corpus"], "kinvox_text"])})
 
 
@@ -209,7 +257,9 @@ if __name__ == "__main__":
     elif cmd == "toucan_search":
         toucan_search()
     elif cmd == "challenge":
-        toucan_search("challenge")
+        challenge()
+    elif cmd == "vqmivc":
+        vqmivc()
     elif cmd == "knnvc":
         knnvc()
     elif cmd == "knnvc_rt":

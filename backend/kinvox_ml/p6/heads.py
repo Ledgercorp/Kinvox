@@ -23,6 +23,7 @@ import torch
 import torch.nn as nn
 
 from ..registry import BACKEND
+from .registry6 import MAX_CONSTRUCTED_SHARE, construction
 
 RUNS6 = BACKEND / "kinvox_ml" / "runs_p6"
 
@@ -79,6 +80,35 @@ def eer(bona, spoof) -> float:
     return float((frr[i] + far[i]) / 2)
 
 
+def cap_constructed(rows: list[int], idx: list[dict], share: float) -> np.ndarray:
+    """Drop constructed-utterance bona fide rows (deterministically, by clip hash) until they are at
+    most `share` of the bona fide rows. Spoof rows are untouched."""
+    bona = [i for i in rows if idx[i]["label"] == "bonafide"]
+    con = [i for i in bona if construction(idx[i].get("corpus")) == "constructed-isolated-clips"]
+    nat = len(bona) - len(con)
+    keep_con = int(np.floor(share / (1 - share) * nat)) if share < 1 else len(con)
+    if len(con) <= keep_con:
+        return np.array(rows, dtype=np.int64)
+    rank = sorted(con, key=lambda i: hashlib.sha256(f"kinvox-p6-capcon:{idx[i]['clip_id']}:{idx[i].get('condition')}".encode()).hexdigest())
+    drop = set(rank[keep_con:])
+    return np.array([i for i in rows if i not in drop], dtype=np.int64)
+
+
+def balanced_weights(fit: np.ndarray, grp: np.ndarray, idx: list[dict], share: float) -> np.ndarray:
+    """Sampling weights: half the mass on bona fide, half on spoofs. Bona fide mass is split
+    natural (1 - share) / constructed (share), equally across corpora inside each domain; spoof
+    mass equally across spoof groups. No corpus (and no construction domain) dominates."""
+    bona = {g for g in set(grp[fit]) if g.endswith("|bonafide")}
+    nat = sorted(g for g in bona if construction(g.split("|")[0]) != "constructed-isolated-clips")
+    con = sorted(bona - set(nat))
+    spf = sorted(set(grp[fit]) - bona)
+    counts = {g: int((grp[fit] == g).sum()) for g in set(grp[fit])}
+    s = share if (nat and con) else (1.0 if con else 0.0)
+    mass = {**{g: 0.5 * (1 - s) / len(nat) for g in nat}, **{g: 0.5 * s / len(con) for g in con}, **{g: 0.5 / len(spf) for g in spf}}
+    p = np.array([mass[grp[i]] / counts[grp[i]] for i in fit])
+    return p / p.sum()
+
+
 def train_head(bank, feats: np.ndarray, cfg: dict) -> tuple[Path, Head]:
     """bank: Bank6 (index rows), feats: (N, L, 2D) memmap. Returns run dir and trained model."""
     t0 = time.time()
@@ -100,8 +130,8 @@ def train_head(bank, feats: np.ndarray, cfg: dict) -> tuple[Path, Head]:
             return False
         return True
 
-    fit = np.array([i for i, r in enumerate(idx) if r["sub_split"] == "train-fit" and ok(r)])
-    val = np.array([i for i, r in enumerate(idx) if r["sub_split"] == "train-val" and ok(r)])
+    fit = cap_constructed([i for i, r in enumerate(idx) if r["sub_split"] == "train-fit" and ok(r)], idx, cfg.get("max_constructed_share", MAX_CONSTRUCTED_SHARE))
+    val = cap_constructed([i for i, r in enumerate(idx) if r["sub_split"] == "train-val" and ok(r)], idx, cfg.get("max_constructed_share", MAX_CONSTRUCTED_SHARE))
     corpora = sorted({(r.get("corpus") if r["label"] == "bonafide" else "synthetic") for r in idx})
     cid = np.array([corpora.index(r.get("corpus") if r["label"] == "bonafide" else "synthetic") for r in idx])
     # genuine corpus groups for balancing / DRO; spoofs grouped by the corpus they imitate when known
@@ -116,9 +146,7 @@ def train_head(bank, feats: np.ndarray, cfg: dict) -> tuple[Path, Head]:
     bs, epochs, patience = int(cfg.get("batch_size", 64)), int(cfg.get("max_epochs", 40)), int(cfg.get("patience", 6))
     groups = sorted(set(grp[fit]))
     if mode in ("balanced", "dann", "groupdro"):
-        counts = {g: int((grp[fit] == g).sum()) for g in groups}
-        p = np.array([1.0 / counts[grp[i]] for i in fit])
-        p /= p.sum()
+        p = balanced_weights(fit, grp, idx, cfg.get("max_constructed_share", MAX_CONSTRUCTED_SHARE))
     else:
         p = None
     q = np.ones(len(groups)) / len(groups)  # group DRO weights
@@ -170,6 +198,8 @@ def train_head(bank, feats: np.ndarray, cfg: dict) -> tuple[Path, Head]:
     rec = {"experiment_id": cfg["experiment_id"], "backbone": cfg["backbone"], "mode": mode, "config": cfg, "seed": seed,
            "initialization": {"type": "torch default", "state_sha256": init_hash}, "train_windows": int(len(fit)), "val_windows": int(len(val)),
            "train_spoof_windows": int(y[fit].sum()), "corpora": corpora, "groups": groups,
+           "bonafide_windows_by_construction": {k: int(sum(1 for i in fit if idx[i]["label"] == "bonafide" and construction(idx[i].get("corpus")) == k))
+                                                for k in ("natural-utterance", "constructed-isolated-clips")},
            "trained_generators": sorted({idx[i].get("generator") for i in fit if idx[i]["label"] != "bonafide" and idx[i].get("generator")}),
            "trained_bonafide_corpora": sorted({idx[i].get("corpus") for i in fit if idx[i]["label"] == "bonafide"}),
            "training_commercial_safe": "true" if set(fit_states) == {"true"} else ("false" if "false" in fit_states else "unknown"),
