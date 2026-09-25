@@ -112,3 +112,59 @@ librosa, webrtcvad, torch (BSD-style). No GPL/AGPL dependency is in the shipped 
 2. SpeechBrain ECAPA weights (Hugging Face). CAM++ stands in as the modern challenger.
 3. ASVspoof 2019/2021 corpora for a standard-benchmark comparison.
 4. Any real replay recordings (docs/REPLAY.md): physical collection, not a download.
+
+---
+
+# Phase 5 ingestion pass (Kinvox-CM)
+
+Audit date 2026-09-25. Full per-repository notes with quoted licence lines, exact weight URLs
+and import paths: `docs/eval/oss_audit_p5.md`. Every repository was shallow-cloned at the
+commit listed and read, not run, before any decision.
+
+## Availability is not one thing
+
+Phase 4 wrote "BLOCKED" for anything it could not download. Phase 5 separates the reasons,
+because only some of them stop us:
+
+| Code | Meaning | Consequence |
+|---|---|---|
+| **ARCH-UNAVAILABLE** | the architecture is not documented or its code is not published | cannot build it |
+| **CKPT-UNAVAILABLE** | pretrained weights are on a blocked host | train it ourselves if the other three hold |
+| **DATA-UNAVAILABLE** | the training data it needs cannot be obtained or licensed | train on Kinvox data instead, or cannot train |
+| **COMPUTE-INSUFFICIENT** | training needs more than 4 CPU cores / 15 GB RAM in reasonable time | smaller variant, frozen encoder, or STOP and report |
+| **LICENSE-BLOCKED** | licence forbids the use (e.g. non-commercial weights in a shippable model) | evaluation-only at most |
+
+## Projects
+
+| Project | Commit | Code licence | Weights | Status for Kinvox | What Kinvox takes |
+|---|---|---|---|---|---|
+| DeepFense (`Yaselley/deepfense-framework`, PyPI `deepfense` 0.2.2) | `a00e76b` | Apache-2.0 | HF only (455 models) | CKPT-UNAVAILABLE; **not used as a dependency** | Its modular split (frontend / backend / loss / augmentation / dataset / trainer / evaluator registries, OmegaConf configs) is the pattern `kinvox_ml` follows. Not installed: it pins `torch<=2.9`, `numpy<2.2`, `scipy<1.16`, which would downgrade the whole app stack, its WavLM wrapper returns only the last layer, it has no LFCC front end, and its DDP path is NCCL/CUDA-only. |
+| ASVspoof 5 baselines (`asvspoof-challenge/asvspoof5`) | `fe23d30` | no top-level licence; AASIST MIT, `a_dcf.py` MIT, fusion tool Apache-2.0, rest not stated | AASIST `best.pth` in the tree | reference only | Methodology: minDCF/actDCF/CLLR/EER for track 1, a-DCF / min t-DCF / t-EER for SASV, attack-wise breakdowns. Kinvox already runs AASIST; RawNet2 not reproduced (same sinc lineage). Metric code not copied (unlicensed). |
+| SASV2 baseline (`sasv-challenge/SASV2_Baseline`) | `032f2e8` | MIT | Google Drive only | CKPT-UNAVAILABLE, DATA-UNAVAILABLE (VoxCeleb2 + ASVspoof), CUDA-only code | The idea: a single spoof-aware speaker embedding (AAM-softmax with spoof as an extra class) scored by cosine. Kinvox prototypes the same principle on frozen TitaNet + WavLM features (kinvox_ml/sasv). ECAPA-TDNN / MFA-Conformer / SKA-TDNN not trained: no VoxCeleb here. |
+| SSL anti-spoofing (`TakHemlata/SSL_Anti-spoofing`, XLS-R + AASIST) | `4acaa61` | MIT | CM on Drive; XLS-R on fbaipublicfiles | CKPT-UNAVAILABLE for both | The approach (SSL front end + small back end). Kinvox uses WavLM-Large instead of XLS-R because WavLM is the SSL encoder whose weights are on a reachable host. RawBoost not copied (Kinvox has its own channel augmentation). |
+| RawNet2 (`eurecom-asp/rawnet2-antispoofing`) | `e259c53` | MIT | none published | architecture available | Not reused: its sinc front end is the AASIST lineage. The Kinvox raw detector uses an unconstrained learned front end instead. |
+| NII project-NN (`nii-yamagishilab/project-NN-Pytorch-scripts`) | `b529705` | BSD-3, except `sandbox/eval_asvspoof.py` t-DCF part: CC BY-NC-SA 4.0 | Zenodo | CKPT-UNAVAILABLE | LFCC and LCNN/MFM are re-implemented from the papers (kinvox_ml/features/lfcc.py, models/cm.py); nothing copied, to stay clear of the NC file next to them. |
+| AASIST (`clovaai/aasist`) | `a04c986` | MIT | in repo | in production since Phase 2 | Baseline detector. |
+| kNN-VC (`bshall/knn-vc`) | `c616845` | MIT; `wavlm/*.py` MIT (Microsoft) | **GitHub release v0.1** | available | WavLM-Large weights (SSL detector encoder) and the prematched HiFi-GAN (kNN-VC attack). `wavlm/WavLM.py`, `modules.py` vendored unchanged in `kinvox_ml/third_party/wavlm` with the MIT notice. |
+| HuBERT-soft / acoustic model / HiFi-GAN (`bshall/*`) | `c01819f` / `8036861` / `49c16c9` | MIT | **GitHub releases** | available | Soft-VC attack generator (train family). `hubert/model.py` vendored with its MIT licence. |
+| ZipVoice (`k2-fsa/ZipVoice`) | `2f7326f` | Apache-2.0 | upstream HF; **ONNX export in the sherpa-onnx `tts-models` release** | available (weights licence not stated) | Final-set zero-shot cloning generator (flow matching + Vocos). |
+| sherpa-onnx TTS releases (`k2-fsa/sherpa-onnx`, `tts-models`) | release assets, hashes in `kinvox_ml/artifacts.json` | Apache-2.0 (runtime) | GitHub release | available | Piper voices (VITS), Kokoro (StyleTTS2), Kitten, Matcha (flow matching), Supertonic 3 (MIT), Pocket TTS (Kyutai; ONNX export licence **non-commercial**, evaluation-only), ZipVoice. |
+| SpeechBrain ECAPA | – | Apache-2.0 | HF only | CKPT-UNAVAILABLE, DATA-UNAVAILABLE (VoxCeleb) | TitaNet-large (NeMo ONNX via sherpa-onnx) remains the modern speaker model. |
+| NVIDIA NeMo TitaNet-large | release asset | CC-BY-4.0 | sherpa-onnx GitHub release | available | Speaker-identity challenger; calibrated in Phase 5 on development data. |
+| wav2vec 2.0 / XLS-R / HuBERT-large (fairseq) | – | MIT (code) | fbaipublicfiles / HF | CKPT-UNAVAILABLE; training an SSL encoder from scratch is COMPUTE-INSUFFICIENT (tens of thousands of GPU-hours) and DATA-UNAVAILABLE (LibriLight etc.) | WavLM-Large (reachable) stands in for the SSL family. |
+| ElevenLabs / Resemble / Pindrop-class APIs | – | proprietary | – | **not used** (Phase 5 rule: no paid detection API as the core) | – |
+
+## What changed in the verdicts since Phase 4
+
+- **SSL anti-spoofing is no longer blocked.** Phase 4 looked for SSL *countermeasure* checkpoints
+  and found none. Phase 5 separated "encoder weights" from "classifier weights": WavLM-Large is
+  on a reachable GitHub release (bshall/knn-vc v0.1, SHA-256 pinned), and the classifier head is
+  trained here on Kinvox data. Status: CKPT-UNAVAILABLE for the published CMs, resolved by training.
+- **Generator coverage roughly doubled**, all from GitHub releases: kNN-VC, Soft-VC, Piper,
+  Kokoro, Kitten, Matcha, Supertonic, ZipVoice, Pocket TTS.
+- **Real speakers never seen before** are available: 58 VCTK speakers inside the MS-SNSD
+  repository (CC BY 4.0), 40 utterances each fetched. Noise for augmentation from the same
+  repository (Freesound CC0 and DEMAND CC BY-SA 3.0).
+- Still unavailable: ASVspoof 2019/2021/5, In-the-Wild, MLAAD, VoxCeleb (Zenodo, HF, Oxford hosts);
+  XTTS, F5-TTS, CosyVoice, Fish Speech, OpenVoice, Bark (HF / S3 / ModelScope hosts). Physical
+  replay recordings need physical collection.
