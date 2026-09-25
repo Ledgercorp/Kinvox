@@ -11,3 +11,6 @@ dist/
 /backend/eval_data*/
 /backend/eval_cache*/
 /backend/eval_reports/
+/backend/p5_data/
+/backend/p5_cache/
+/backend/kinvox_ml/runs/*/checkpoint*
