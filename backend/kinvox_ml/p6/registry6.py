@@ -62,9 +62,9 @@ GENERATORS6: dict[str, Gen] = {g.name: g for g in [
     # ---------------- FINAL (held out; generated only after the Phase 6 freeze)
     Gen("overflow", "neural-hmm", "wavegrad", False, FINAL, "coqui:overflow", "Coqui GitHub release + WaveGrad vocoder"),
     Gen("neuralhmm", "neural-hmm", "wavegrad", False, FINAL, "coqui:neural_hmm", "Coqui GitHub release + WaveGrad vocoder"),
-    Gen("toucan", "conformer-cfm", "toucan-gan-vocoder", False, FINAL, "toucan", "IMS-Toucan v3.1 GitHub release, GAN-sampled voices"),
+    Gen("toucan", "conformer-cfm", "toucan-gan-vocoder", False, FINAL, "toucan", "IMS-Toucan v3.0 GitHub release assets (tag v3.0 = 53742f8), GAN-sampled voices"),
     Gen("toucan_search", "conformer-cfm", "toucan-gan-vocoder", True, FINAL, "toucan",
-        "IMS-Toucan v3.1 voices chosen by black-box search to resemble the target under a speaker model Kinvox does not use (Resemblyzer)"),
+        "IMS-Toucan v3.0 voices chosen by black-box search to resemble the target under a speaker model Kinvox does not use (Resemblyzer)"),
 ]}
 
 # Seen-family controls allowed on FINAL speakers (they measure "new speaker / new domain" apart from "new generator")

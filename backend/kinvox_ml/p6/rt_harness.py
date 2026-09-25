@@ -74,7 +74,7 @@ import json, os, sys, time
 os.environ.setdefault("COQUI_TOS_AGREED", "1")
 from TTS.api import TTS
 texts = json.loads(sys.argv[1]); out = {}
-for model, spk in (("tts_models/en/ljspeech/glow-tts", None), ("tts_models/en/vctk/vits", "p225")):
+for model, spk in (("tts_models/en/ljspeech/glow-tts", None), ("tts_models/en/ljspeech/fast_pitch", None)):
     t0 = time.perf_counter(); m = TTS(model_name=model, progress_bar=False); load = time.perf_counter() - t0
     m.tts("warm up", **({"speaker": spk} if spk else {}))
     res = {}

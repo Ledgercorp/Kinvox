@@ -24,16 +24,31 @@ jobs_path, root = Path(sys.argv[1]), Path(sys.argv[2])
 jobs = json.loads(jobs_path.read_text())
 os.environ.setdefault("COQUI_TOS_AGREED", "1")
 
+if "final_gen" in str(root):  # Phase 6 FINAL: refuse before the freeze (freeze6 is stdlib-only)
+    import importlib.util
+
+    _spec = importlib.util.spec_from_file_location("freeze6", Path(__file__).with_name("freeze6.py"))
+    _f6 = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_f6)
+    _f6.require_frozen()
+
 from TTS.api import TTS  # noqa: E402
 
 _models: dict[str, object] = {}
 
 
-def model(name: str):
-    if name not in _models:
+def model(name: str, vocoder: str | None = None):
+    key = f"{name}|{vocoder}"
+    if key not in _models:
         _models.clear()  # one model in memory at a time
-        _models[name] = TTS(model_name=name, progress_bar=False)
-    return _models[name]
+        if vocoder:  # local model directory + a non-default vocoder (FINAL: WaveGrad)
+            ck = next(p for p in Path(name).glob("*.pth") if "model" in p.name)
+            _models[key] = TTS(model_path=str(ck), config_path=str(Path(name) / "config.json"),
+                               vocoder_path=str(Path(vocoder) / "model.pth"), vocoder_config_path=str(Path(vocoder) / "config.json"),
+                               progress_bar=False)
+        else:
+            _models[key] = TTS(model_name=name, progress_bar=False)
+    return _models[key]
 
 
 def to16(x, sr):
@@ -53,7 +68,7 @@ for j in jobs:
     t0 = time.perf_counter()
     try:
         if j["kind"] == "tts":
-            m = model(j["model"])
+            m = model(j["model"], j.get("vocoder"))
             kw = {}
             if j.get("speaker") is not None:
                 kw["speaker"] = j["speaker"]

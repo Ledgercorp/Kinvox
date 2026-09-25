@@ -53,7 +53,7 @@ def policy_hash() -> str:
 
 
 def final_outputs_exist() -> list[str]:
-    return sorted(str(p.relative_to(BACKEND)) for p in FINAL_GEN.rglob("*.wav"))[:5] if FINAL_GEN.exists() else []
+    return sorted(str(p) for p in FINAL_GEN.rglob("*.wav"))[:5] if FINAL_GEN.exists() else []
 
 
 def write() -> Path:

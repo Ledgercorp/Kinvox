@@ -216,3 +216,138 @@ def test_no_policy_path_ends_a_call_and_agents_cannot_decide():
     v = agent_view(decide(_ev(claimed_identity="dad", spoof_evidence="STRONG", risk_state="HIGH_RISK")))
     assert v["authority"] == "deterministic-policy" and "end the call" in v["agent_may_not"]
     assert "audio" not in v and "transcript" not in v
+
+
+# --------------------------------------------------------------------------- freeze / one-shot / final guards
+
+
+@pytest.fixture
+def frozen_tmp(tmp_path, monkeypatch):
+    from kinvox_ml.p6 import freeze6
+
+    monkeypatch.setattr(freeze6, "FROZEN", tmp_path / "FROZEN6.json")
+    monkeypatch.setattr(freeze6, "STARTED", tmp_path / "FINAL_STARTED.json")
+    monkeypatch.setattr(freeze6, "FINAL_GEN", tmp_path / "final_gen")
+    return freeze6
+
+
+def test_final_generation_and_evaluation_refused_before_freeze(frozen_tmp, monkeypatch):
+    from kinvox_ml.p6 import gen_final6
+
+    monkeypatch.setattr(gen_final6, "FINAL_GEN", frozen_tmp.FINAL_GEN)
+    monkeypatch.setattr(gen_final6, "require_frozen", frozen_tmp.require_frozen)
+    with pytest.raises(PermissionError, match="not frozen"):
+        frozen_tmp.require_frozen()
+    with pytest.raises(PermissionError):
+        gen_final6.FinalWriter("toucan_search")
+    with pytest.raises(PermissionError):
+        frozen_tmp.start_final()
+
+
+def test_final_is_one_shot_and_policy_change_invalidates_it(frozen_tmp):
+    frozen_tmp.FROZEN.write_text(json.dumps({"policy_sha256": frozen_tmp.policy_hash()}))
+    s = frozen_tmp.start_final()
+    assert s["policy_sha256"] == frozen_tmp.policy_hash()
+    with pytest.raises(PermissionError, match="already started"):
+        frozen_tmp.start_final()
+    frozen_tmp.FROZEN.write_text(json.dumps({"policy_sha256": "0" * 64}))
+    with pytest.raises(PermissionError, match="policy changed"):
+        frozen_tmp.require_frozen()
+
+
+def test_freeze_refused_when_final_audio_already_exists(frozen_tmp, monkeypatch):
+    import subprocess
+
+    (frozen_tmp.FINAL_GEN / "toucan").mkdir(parents=True)
+    (frozen_tmp.FINAL_GEN / "toucan" / "x.wav").write_bytes(b"RIFF")
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: type("R", (), {"stdout": ""})())
+    with pytest.raises(SystemExit, match="must precede"):
+        frozen_tmp.write()
+
+
+def test_policy_hash_covers_the_bar_the_bundle_and_the_final_partition_code():
+    from kinvox_ml.p6 import freeze6
+
+    names = set(freeze6.POLICY_FILES) | set(freeze6.DOC_FILES)
+    for f in ("p6/eval_final6.py", "p6/final_set6.py", "p6/pipeline6.py", "p6/streaming.py", "p6/registry6.py", "champion_p6/bundle.json",
+              "docs/KINVOX_CM_SECURITY_BAR_PHASE6.md"):
+        assert f in names
+
+
+def test_toucan_synthesis_refused_before_freeze(frozen_tmp, monkeypatch):
+    from kinvox_ml.p6 import toucan6
+
+    t = toucan6.Toucan.__new__(toucan6.Toucan)       # no weights needed: the guard runs first
+    monkeypatch.setattr("kinvox_ml.p6.freeze6.FROZEN", frozen_tmp.FROZEN)
+    with pytest.raises(PermissionError):
+        t.synthesize("hello", 0)
+
+
+# --------------------------------------------------------------------------- final partition / leakage
+
+
+def test_final_partition_is_committed_and_disjoint_from_development():
+    from kinvox_ml.p6.registry6 import CORPORA6
+
+    plan_p = Path(__file__).resolve().parents[2] / "docs" / "eval" / "phase6" / "final_partition.json"
+    plan = json.loads(plan_p.read_text())
+    body = {k: v for k, v in plan.items() if k != "partition_sha256"}
+    import hashlib
+
+    assert hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest() == plan["partition_sha256"]
+    speakers = {s for v in plan["speakers"].values() for s in v}
+    assert all(s.split(":")[0] in ("crema_d", "ears") for s in speakers)
+    assert all(CORPORA6[c][0] == "final" for c in plan["corpora"])
+    for s, r in plan["roles"].items():   # enrolment, attacker references and trials never overlap
+        assert not (set(r["enrol"]) & set(r["ref"])) and not (set(r["enrol"]) & set(r["trial"])) and not (set(r["ref"]) & set(r["trial"]))
+    for t in plan["attack_targets"]["toucan_search"]:
+        assert t in speakers
+    assert len(plan["attack_targets"]["toucan_search"]) >= 30
+
+
+def test_no_development_bank_contains_final_corpora_or_families():
+    from kinvox_ml.p6.registry6 import FINAL, GENERATORS6
+
+    final_gens = {g for g, v in GENERATORS6.items() if v.split == FINAL}
+    cache = Path(__file__).resolve().parents[1] / "p6_cache"
+    for bank in ("bank_train", "bank_calib", "bank_deveval", "bank_replay"):
+        idx = cache / bank / "index.jsonl"
+        if not idx.exists():
+            continue
+        for l in idx.read_text().splitlines():
+            r = json.loads(l)
+            assert r.get("corpus") not in ("crema_d", "ears"), (bank, r.get("clip_id"))
+            assert r.get("generator") not in final_gens, (bank, r.get("generator"))
+            assert r.get("split") not in ("final", "replay-final"), bank
+
+
+# --------------------------------------------------------------------------- decision monotonicity / calibration isolation
+
+
+def test_clip_decision_is_monotonic_and_fails_closed():
+    from kinvox_ml.p6.pipeline6 import decide_clip
+
+    prof = {"tau_cm_llr": 0.0, "tau_spk_asnorm": 2.0}
+    assert decide_clip(prof, -1.0, 3.0) == "ACCEPT"
+    assert decide_clip(prof, 0.5, 99.0) == "REJECT_SPOOF"          # a perfect voice match never cancels spoof evidence
+    assert decide_clip(prof, -1.0, 1.0) == "REJECT_SPEAKER"
+    for bad in ((None, 3.0), (-1.0, None), (float("nan"), 3.0), (-1.0, float("inf") * 0)):
+        assert decide_clip(prof, *bad) == "REJECT_UNAVAILABLE"
+    assert decide_clip(prof, -1.0, 3.0, available=False) == "REJECT_UNAVAILABLE"
+    rng = np.random.default_rng(0)
+    for _ in range(200):   # raising either score towards 'spoof' / lowering speaker never turns a reject into an accept
+        cm, sp = rng.normal(0, 2), rng.normal(2, 2)
+        if decide_clip(prof, cm, sp) != "ACCEPT":
+            assert decide_clip(prof, cm + abs(rng.normal()), sp - abs(rng.normal())) != "ACCEPT"
+
+
+def test_speaker_cohort_is_train_only():
+    from kinvox_ml.p6 import speaker6
+
+    if not speaker6.ENROL.exists():
+        pytest.skip("enrolments not built in this checkout")
+    en = json.loads(speaker6.ENROL.read_text())
+    _, coh, _ = speaker6.load_enrol()
+    assert len(coh) == sum(1 for v in en.values() if v["split"] == "train")
+    assert not any(v["split"] not in ("train", "calib") for v in en.values())
+    assert not any(k.startswith(("crema_d:", "ears:", "voices:")) for k in en)
