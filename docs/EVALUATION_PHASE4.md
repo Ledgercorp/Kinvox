@@ -308,7 +308,30 @@ docs/CRYPTOGRAPHIC_IDENTITY.md).
 
 ## 10. Performance (idle CPU)
 
-PENDING: `scripts/benchmark.py` per subsystem after all generation and evaluation finished.
+`scripts/benchmark.py --clip bob_genuine.wav --repeat 3` on 4 CPU cores, run after every
+generation and evaluation job had finished (load average 1.2 at start). Latency is the median
+of three warm runs on an 8 s clip; "peak RSS" is cumulative as models are added. No GPU.
+
+| Subsystem | Load | Warm inference | Peak RSS after |
+|---|---|---|---|
+| Resemblyzer (shipped speaker model) | 0.14 s | 0.14 s | 749 MB |
+| Audio quality (VAD, SNR, bandwidth) | – | 2 ms | |
+| AASIST | 0.05 s | 0.72 s (3 windows) | 984 MB |
+| AASIST-L | 0.04 s | 0.63 s | 985 MB |
+| Whisper tiny.en (shipped ASR) | 0.88 s | 0.51 s transcribe + match | 1,054 MB |
+| Whisper base.en (recommended for Strong Check) | 2.2 s | 0.75 s | 1,459 MB |
+| SSL anti-spoof detector | BLOCKED | – | – |
+| Replay detector | none deployed | 0 | – |
+| **Quick Check step = one /verify pass** (speaker + quality + 2 detectors + ASR) | | **1.9 s** | 1,685 MB |
+| **Strong Check** (4 passes, sequential) | | **7.8 s** of compute, plus the caller's four answers | |
+| TitaNet-large (challenger) | 0.58 s | 0.15 s | +0 MB (ONNX) |
+| CAM++ (rejected) | 0.47 s | 0.08 s | 1,701 MB |
+| WebAuthn registration verify (py_webauthn, ES256) | – | < 1 ms | |
+| WebAuthn assertion verify (one verification request) | – | < 1 ms | |
+
+Baseline RSS before any model: 707 MB (torch). Path A costs nothing measurable on the
+server; its latency is the human tapping the device (2–4 s in the browser runs). TitaNet is
+as fast as Resemblyzer and needs no torch at inference.
 
 ## 11. Tests
 
