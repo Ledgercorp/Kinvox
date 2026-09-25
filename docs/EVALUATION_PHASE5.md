@@ -34,7 +34,7 @@ clip-condition trials (1,778 spoof, 1,638 bona fide) from 10 VCTK and ~45 LibriS
 | **SSL head** | frozen WavLM-Large, 13 layers mean+std, learned layer weights + MLP | 0.53 M (+316 M frozen) | **5.9 %** | 56 / 1,043 | 1 / 420 | 0 / 315 | 56 s (features: ~2 h per bank) |
 | RawResNet | learned stride-16 conv front end, SE-ResNet | 0.33 M | 27.5 % | 730 / 1,043 | 238 / 420 | 244 / 315 | 16 min |
 | LCNN | own LFCC + max-feature-map CNN | 0.20 M | 31.7 % | 71 % | 86 % | 53 % | 28 min |
-| AASIST (Phase 2 baseline) | sinc filterbank, graph attention (ASVspoof 2019 LA) | 0.30 M | pending | | | | – |
+| AASIST (Phase 2-4 baseline) | sinc filterbank, graph attention (ASVspoof 2019 LA) | 0.30 M | 23.9 % | 62 % | 33 % | 60 % | – (pretrained) |
 
 All three CALIB families are unseen by every Kinvox-CM detector. The SSL head generalises to
 them; the two small models trained from scratch on ~9,400 windows do not. Both stopped at
@@ -52,6 +52,8 @@ clean 3.1 / 3.8 / 3.1 %, telephone 5.5 / 7.7 / 3.5 %, codecs 4.7 / 9.1 / 2.9 %, 
 | LCNN / RawResNet | 1,266 | 1,212 | 829 | 34.5 % | 31.6 % | −0.06 |
 | LCNN / SSL head | 1,266 | 57 | 41 | 96.8 % | 28.1 % | 0.23 |
 | RawResNet / SSL head | 1,212 | 57 | 44 | 96.4 % | 22.8 % | −0.04 |
+| AASIST / SSL head | 981 | 57 | 46 | 95.3 % | 19.3 % | 0.07 |
+| AASIST / RawResNet | 981 | 1,212 | 700 | 28.6 % | 42.2 % | 0.19 |
 
 The detectors do make different errors (low score correlation), but the weak detectors catch
 only a quarter of what the SSL head misses, at the cost of their own false alarms. Row K13 of
@@ -130,6 +132,13 @@ any model existed. The app's production speaker policy is unchanged.
 | 5–6 | AS-norm with SSL+Raw / SSL+Raw+LCNN | rejected | kNN-VC +0.5–0.7 pt |
 | 7–9 | SSL head seeds 21, 31, hard-negative (+Raw) | rejected | 5.3 → 5.1–5.3 %: within seed variance |
 | 10 | five-detector ensemble | rejected | impostor guard |
+| 11 | RawResNet, lower learning rate (+SSL) | rejected | kNN-VC 5.3 → 7.5 % (overfits TRAIN families) |
+| 12 | SSL+Raw+AASIST | rejected | kNN-VC 5.3 → 7.7 %, 6 of 10 speakers defeated |
+
+AASIST is the one detector with fully independent lineage (other representation, other
+training data), and it still catches only 19 % of the SSL head's misses. With TitaNet alone in
+front of it (the Phase 4-style decision) 70.6 % of kNN-VC clones pass and all 10 calibration
+speakers are defeated; the Kinvox-CM champion brings that to 5.3 % and 4 of 10.
 
 Seed variance of the SSL head (calib EER over all windows): 6.8–7.4 %. The hard-negative run
 (20 % hardest train-fit windows, 30 % of each epoch, mined from train-fit only) reached 6.7 %:
