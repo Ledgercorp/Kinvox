@@ -181,6 +181,7 @@ def run(cfg: dict) -> Path:
     metrics = {"history": history, "best_epoch": best_ep}
     sv = score(model, dval, val)
     np.save(out / "scores_train-val.npy", sv)
+    np.save(out / "idx_train-val.npy", val)
     metrics["train_val_eer"] = eer(sv[y[val] == 0], sv[y[val] == 1])[0]
     for bank_name in cfg.get("score_banks", []):
         b = Bank(bank_name)

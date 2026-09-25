@@ -204,6 +204,79 @@ def policy_and_sasv(b: Bank, tb: Bank, recs, rows, S, fused, report, runs) -> di
                 if mm.sum():
                     blk2.setdefault("target_clones_by_group", {})[g] = rate(int(accept[mm].sum()), int(mm.sum()))
             res["cascade"][f"{spk_model}+{cm_name}"] = blk2
+    res["sasv"] = sasv_compare(b, tb, recs, rows, S, fused, out, runs, report)
+    return res
+
+
+def sasv_compare(b, tb, recs, rows, S, fused, out, runs, report) -> dict:
+    """Cascade vs score-level SASV vs embedding-level SASV on calib-a trials.
+    Learned systems are fitted on TRAIN train-val trials, where no detector was trained."""
+    from sklearn.linear_model import LogisticRegression
+
+    cm_names = [n for n in S if n in runs]
+    if not cm_names or not (tb.dir / "titanet.npy").exists():
+        return {"skipped": "needs Kinvox-CM runs and train-bank speaker embeddings"}
+    # ---- train-val trials (window level)
+    val_idx = np.load(Path(runs[cm_names[0]]) / "idx_train-val.npy")
+    cm_val = {n: dict(zip(np.load(Path(runs[n]) / "idx_train-val.npy").tolist(), np.load(Path(runs[n]) / "scores_train-val.npy").tolist())) for n in cm_names}
+    t_emb = np.load(tb.dir / "titanet.npy")
+    t_enr = _enroll(tb, "titanet")
+    t_tr = sv.build_trials(tb.index, set(t_enr), val_idx, json.loads((tb.dir / "enroll_files.json").read_text()), nontarget_per_row=2, seed=1)
+    ytr = np.array([k == sv.POS for k in t_tr.kind], dtype=int)
+    cos_tr = sv.cosine_scores(t_emb, t_enr, t_tr)
+    Xtr = np.column_stack([cos_tr] + [np.array([cm_val[n][int(r)] for r in t_tr.row]) for n in cm_names])
+    lr = LogisticRegression(C=1.0, class_weight="balanced", max_iter=1000).fit(Xtr, ytr)
+    # ---- calib-a trials (clip level, same as the cascade)
+    ta = out["calib-a"]
+    ka = np.array(ta["trials"].kind)
+    Xa = np.column_stack([ta["cos"]["titanet"]] + [S[n][ta["clip"]] for n in cm_names])
+    s_score = lr.decision_function(Xa)
+    res = {"score_level": {"features": ["titanet_cos"] + cm_names, "coef": lr.coef_[0].tolist(), "intercept": float(lr.intercept_[0])}}
+    # ---- embedding-level (TitaNet pair features + PCA-reduced SSL statistics of the test window)
+    if (tb.dir / "ssl.npy").exists() and (b.dir / "ssl.npy").exists():
+        from sklearn.decomposition import PCA
+
+        ssl_tr = np.asarray(np.load(tb.dir / "ssl.npy", mmap_mode="r")[t_tr.row], np.float32).mean(1)
+        pca = PCA(64, random_state=0).fit(ssl_tr)
+        E_enr_tr = np.stack([t_enr[c] for c in t_tr.claimed])
+        m = sv.fit_embedding_sasv(t_emb[t_tr.row], E_enr_tr, pca.transform(ssl_tr), ytr)
+        import torch
+
+        first = np.array([rows[i][0] for i in ta["clip"]])
+        ssl_a = np.asarray(np.load(b.dir / "ssl.npy", mmap_mode="r")[first], np.float32).mean(1)
+        enr_a = _enroll(b, "titanet")
+        with torch.inference_mode():
+            s_emb = m(torch.from_numpy(np.load(b.dir / "titanet.npy")[first]), torch.from_numpy(np.stack([enr_a[c] for c in ta["trials"].claimed])),
+                      torch.from_numpy(pca.transform(ssl_a).astype(np.float32))).numpy()
+    else:
+        s_emb = None
+    # ---- compare at a common operating point: 90 % acceptance of clean target bona fide
+    cond = np.array([recs[i]["condition"] for i in ta["clip"]])
+    gens = np.array([recs[i]["generator"] for i in ta["clip"]])
+    pos_clean = (ka == sv.POS) & (cond == "clean")
+
+    def at_op(score_accept):  # higher = more likely accepted
+        thr = np.quantile(score_accept[pos_clean], 0.10)
+        acc = score_accept >= thr
+        o = {"threshold": float(thr), "genuine_clean": rate(int(acc[pos_clean].sum()), int(pos_clean.sum())),
+             "impostor_clean": rate(int(acc[(ka == sv.NT_BONA) & (cond == "clean")].sum()), int(((ka == sv.NT_BONA) & (cond == "clean")).sum())),
+             "target_spoof_by_generator": {}}
+        for g in sorted(set(gens[ka == sv.T_SPOOF])):
+            mm = (ka == sv.T_SPOOF) & (gens == g)
+            o["target_spoof_by_generator"][g] = rate(int(acc[mm].sum()), int(mm.sum()))
+        return o
+
+    fz = fused.get("kinvox_cm")
+    systems = {"score_level": s_score}
+    if s_emb is not None:
+        systems["embedding_level"] = s_emb
+    if fz is not None:  # the cascade expressed as one score: min of the two margins
+        tau_spk = report["policy_speaker_tau"] if "policy_speaker_tau" in report else None
+        c = ta["cos"]["titanet"]
+        z = fz[ta["clip"]]
+        systems["cascade_minmargin"] = np.minimum((c - np.median(c[pos_clean])) / (np.std(c[pos_clean]) + 1e-6), -(z - np.median(z[pos_clean])) / (np.std(z[pos_clean]) + 1e-6))
+    for name, sc in systems.items():
+        res[name] = {**res.get(name, {}), **at_op(np.asarray(sc, float))}
     return res
 
 
