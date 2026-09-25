@@ -1,0 +1,268 @@
+"""Kinvox-CM (Phase 5) guards: partitions, leakage, provenance, augmentation, models, training,
+checkpoint integrity, fusion with missing signals, lineage and the final-set guard."""
+
+import dataclasses
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+from kinvox_ml import augment, partition, registry
+from kinvox_ml.audio import SR, windows
+from kinvox_ml.partition import LeakageError, check_no_leakage, clip_split
+
+MANIFEST = Path(__file__).resolve().parents[1] / "p5_data" / "manifest_v1.jsonl"
+
+
+def harmonic(seconds=3.0, f0=140.0, seed=0):
+    t = np.arange(int(seconds * SR)) / SR
+    x = sum((1 / k) * np.sin(2 * np.pi * f0 * k * t) for k in range(1, 25)) * (0.5 + 0.5 * np.sin(2 * np.pi * 3 * t))
+    return (0.3 * x / np.max(np.abs(x)) + 0.002 * np.random.default_rng(seed).standard_normal(len(t))).astype(np.float32)
+
+
+# --------------------------------------------------------------------------- generators and partitions
+
+
+def test_generator_holdout_holds_and_is_enforced(monkeypatch):
+    registry.check_generator_holdout()
+    assert registry.families(registry.FINAL) & (registry.families(registry.TRAIN) | registry.families(registry.CALIB)) == set()
+    bad = dict(registry.GENERATORS)
+    bad["x"] = dataclasses.replace(bad["piper"], name="x", split=registry.FINAL)  # a VITS model in FINAL
+    monkeypatch.setattr(registry, "GENERATORS", bad)
+    with pytest.raises(ValueError, match="final architecture"):
+        registry.check_generator_holdout()
+
+
+def test_final_generators_refused_before_freeze():
+    from kinvox_ml.attacks.build_dev_corpus import Writer
+
+    for g in ("zipvoice", "pocket", "matcha", "supertonic"):
+        with pytest.raises(PermissionError):
+            Writer(g)
+
+
+def test_speaker_partition_is_deterministic_and_matches_committed_file():
+    committed = json.loads(partition.SPEAKER_FILE.read_text())
+    rebuilt = partition.build_speaker_partition(committed["vctk56_ids"], committed["librispeech_ids"])
+    assert rebuilt == committed["speakers"]
+    finals = [k for k, v in rebuilt.items() if v == "final"]
+    assert len(finals) == 30 and all(k.startswith("vctk56:") for k in finals)
+    assert not any(v == "final" for k, v in rebuilt.items() if k.startswith("librispeech:"))
+    # order of input does not matter
+    assert partition.build_speaker_partition(committed["vctk56_ids"][::-1], committed["librispeech_ids"][::-1]) == rebuilt
+
+
+def test_clip_split_rules():
+    spk = {"vctk56:p1": "final", "vctk56:p2": "train", "librispeech:ls-1": "calib"}
+    assert clip_split("bonafide", None, "vctk56:p1", spk) == "final"
+    assert clip_split("bonafide", None, None, spk) is None
+    # a TRAIN generator cloning a FINAL speaker: dropped (the final voice must not reach training)
+    assert clip_split("spoof", "yourtts", "vctk56:p1", spk) is None
+    assert clip_split("spoof", "yourtts", "vctk56:p2", spk) == "train"
+    # a CALIB generator cloning a TRAIN speaker: dropped
+    assert clip_split("spoof", "knnvc", "vctk56:p2", spk) is None
+    assert clip_split("spoof", "knnvc", "librispeech:ls-1", spk) == "calib"
+    assert clip_split("spoof", "zipvoice", "vctk56:p1", spk) == "final"
+    assert clip_split("spoof", "kokoro", None, spk) == "calib"
+    for excluded in ("espeak", "manual", "nonexistent"):
+        assert clip_split("spoof", excluded, None, spk) is None
+
+
+def _rec(i, split, label="spoof", speaker=None, fam="vits"):
+    return {"clip_id": str(i), "split": split, "label": label, "speaker": speaker, "architecture_family": fam if label == "spoof" else None}
+
+
+def test_leakage_guard():
+    ok = [_rec(1, "train", speaker="a"), _rec(2, "train", "bonafide", "a"), _rec(3, "calib", fam="styletts2", speaker="b")]
+    check_no_leakage(ok, {"train", "calib"})
+    with pytest.raises(LeakageError, match="allowed"):
+        check_no_leakage(ok + [_rec(4, "final", fam="flow-matching")], {"train", "calib"})
+    with pytest.raises(LeakageError, match="speaker|appears"):
+        check_no_leakage(ok + [_rec(5, "calib", "bonafide", "a")], {"train", "calib"})
+    with pytest.raises(LeakageError, match="vits"):
+        check_no_leakage(ok + [_rec(6, "calib", fam="vits", speaker="c")], {"train", "calib"})
+
+
+@pytest.mark.skipif(not MANIFEST.exists(), reason="Phase 5 manifest not built on this machine")
+def test_built_manifest_has_no_leakage_and_no_final_in_development():
+    from kinvox_ml import manifest
+
+    recs = manifest.load(MANIFEST)
+    dev = [r for r in recs if r["split"] in ("train", "calib")]
+    check_no_leakage(dev, {"train", "calib"})
+    final_speakers = {k for k, v in partition.load_speaker_partition().items() if v == "final"}
+    assert not any(r.get("speaker") in final_speakers for r in dev)
+    assert not any(r.get("architecture_family") in registry.families(registry.FINAL) for r in dev)
+    assert manifest.manifest_hash(MANIFEST) == MANIFEST.with_suffix(".sha256").read_text().strip()
+    for r in recs:  # provenance fields on every record
+        assert r["license"] and r["clip_id"] and r["split"] in registry.SPLITS
+
+
+# --------------------------------------------------------------------------- artifacts
+
+
+def test_artifact_hash_verification(tmp_path, monkeypatch):
+    name = "prematch_g_02500000.pt"
+    monkeypatch.setattr(registry, "MODELS", tmp_path)
+    with pytest.raises(FileNotFoundError):
+        registry.verify_artifact(name)
+    (tmp_path / name).write_bytes(b"not the vocoder")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        registry.verify_artifact(name)
+    with pytest.raises(KeyError):
+        registry.verify_artifact("unknown.pt")
+
+
+def test_artifacts_registry_is_complete():
+    for name, a in registry.ARTIFACTS.items():
+        assert len(a["sha256"]) == 64 and a["size_bytes"] > 0 and a["url"]
+
+
+# --------------------------------------------------------------------------- audio and augmentation
+
+
+def test_windows_never_tile_or_pad():
+    x = harmonic(9.0)
+    ws = windows(x)
+    assert [len(w) for w in ws] == [64000, 64000]  # 1 s remainder (< 2 s) dropped
+    assert windows(harmonic(1.5)) == []
+    assert len(windows(harmonic(3.0))[0]) == 48000
+
+
+@pytest.mark.parametrize("op", augment.OPS)
+def test_augmentation_ops_are_reproducible(op):
+    x = harmonic(2.0)
+    a, b = augment.apply_named(x, op, "key"), augment.apply_named(x, op, "key")
+    assert np.array_equal(a, b) and len(a) == len(x) and np.isfinite(a).all()
+
+
+def test_augmentation_chains_are_reproducible_and_ordered():
+    for k in range(20):
+        c1, c2 = augment.sample_chain(f"c{k}"), augment.sample_chain(f"c{k}")
+        assert c1 == c2 and 1 <= len(c1.ops) <= 3
+        assert sum(o in augment.CODEC_OPS for o in c1.ops) <= 1
+
+
+# --------------------------------------------------------------------------- models, training, checkpoints
+
+
+def test_models_forward_and_lineage():
+    from kinvox_ml.models.cm import ARCHS
+
+    from app.authn.antispoof import Lineage
+
+    x, L = torch.randn(2, 32000) * 0.1, torch.tensor([32000, 20000])
+    assert ARCHS["lcnn"]()(x, L).shape == (2,)
+    assert ARCHS["rawresnet"]()(x, L).shape == (2,)
+    assert ARCHS["sslhead"]()(torch.randn(3, 13, 2048)).shape == (3,)
+    aasist = Lineage("aasist", "raw-waveform-sinc", "asvspoof2019-la")
+    fams = [ARCHS[a].family for a in ("lcnn", "rawresnet", "sslhead")]
+    for f in fams:
+        assert Lineage(f["model_family"], f["representation_family"], f["training_dataset_family"]).independent_of(aasist)
+    assert len({f["representation_family"] for f in fams}) == 3
+
+
+@pytest.fixture
+def tiny_bank(tmp_path, monkeypatch):
+    from kinvox_ml import data
+
+    monkeypatch.setattr(data, "CACHE", tmp_path)
+    recs = []
+    for i in range(24):
+        spoof = i % 2 == 1
+        f = tmp_path / f"c{i}.wav"
+        x = harmonic(4.5, f0=120 + 7 * i, seed=i)
+        if spoof:  # a crude "vocoder" artefact: a steady 6 kHz tone
+            x = x + 0.02 * np.sin(2 * np.pi * 6000 * np.arange(len(x)) / SR).astype(np.float32)
+        import soundfile as sf
+
+        sf.write(f, x, SR)
+        recs.append({"path": str(f), "clip_id": f"c{i}", "label": "spoof" if spoof else "bonafide", "split": "train",
+                     "speaker": f"s{i // 2}", "generator": "piper" if spoof else None, "architecture_family": "vits" if spoof else None})
+    data.build_bank("tiny", recs, variants=2, max_windows=1, progress_every=0)
+    return tmp_path
+
+
+def test_training_smoke_run_writes_complete_experiment_and_checkpoint(tiny_bank, monkeypatch):
+    from kinvox_ml import data
+    from kinvox_ml.runtime import CheckpointError, load_run
+    from kinvox_ml.training import run as runmod
+
+    monkeypatch.setattr(runmod, "RUNS", tiny_bank / "runs")
+    monkeypatch.setattr(runmod, "manifest_hash", lambda *a, **k: "test")
+    # every sub-split must be non-empty for the smoke run: put half the speakers in train-val
+    monkeypatch.setattr(data, "sub_split", lambda r: "train-val" if int(r["speaker"][1:]) % 2 else "train-fit")
+    data.build_bank("tiny", [json.loads(l) | {"path": str(tiny_bank / f"{json.loads(l)['clip_id']}.wav")}
+                             for l in []] or _tiny_records(tiny_bank), variants=2, max_windows=1, progress_every=0)
+    out = runmod.run({"architecture": "lcnn", "train_bank": "tiny", "max_epochs": 2, "batch_size": 8, "patience": 5,
+                      "crop_seconds": 2.0, "experiment_id": "smoke", "seed": 3})
+    exp = json.loads((out / "experiment.json").read_text())
+    for field in runmod.EXPERIMENT_FIELDS:
+        assert field in exp, field
+    model, exp2 = load_run(out)
+    assert exp2["checkpoint_hash"] == exp["checkpoint_hash"]
+    # determinism: same seed -> same initial state
+    assert exp["initialization"]["state_sha256"] == runmod._state_hash(torch.manual_seed(3) and __import__("kinvox_ml.models.cm", fromlist=["ARCHS"]).ARCHS["lcnn"]())
+    # corrupted checkpoint -> refused
+    ck = out / "checkpoint.pt"
+    raw = ck.read_bytes()
+    ck.write_bytes(raw[:-100])
+    with pytest.raises(CheckpointError, match="hash mismatch"):
+        load_run(out)
+    # hash updated but file truncated -> unreadable, still refused
+    e = json.loads((out / "experiment.json").read_text())
+    import hashlib
+
+    e["checkpoint_hash"] = hashlib.sha256(ck.read_bytes()).hexdigest()
+    (out / "experiment.json").write_text(json.dumps(e))
+    with pytest.raises(CheckpointError, match="unreadable"):
+        load_run(out)
+    ck.unlink()
+    with pytest.raises(CheckpointError, match="missing"):
+        load_run(out)
+
+
+def _tiny_records(root):
+    recs = []
+    for i in range(24):
+        spoof = i % 2 == 1
+        recs.append({"path": str(root / f"c{i}.wav"), "clip_id": f"c{i}", "label": "spoof" if spoof else "bonafide", "split": "train",
+                     "speaker": f"s{i // 2}", "generator": "piper" if spoof else None, "architecture_family": "vits" if spoof else None})
+    return recs
+
+
+# --------------------------------------------------------------------------- fusion
+
+
+def test_fusion_is_monotonic_and_handles_missing_signals():
+    from kinvox_ml.fusion.fuse import Fusion, fit
+
+    rng = np.random.default_rng(0)
+    n = 400
+    y = rng.integers(0, 2, n)
+    a = y * 2.0 + rng.normal(0, 1, n)          # informative
+    b = rng.normal(0, 1, n)                    # useless
+    c = -(y * 1.0) + rng.normal(0, 1, n)       # anti-informative: must not get a negative weight
+    X = np.stack([a, b, c], 1)
+    X[rng.random(n) < 0.1, 1] = np.nan
+    f = fit(["a", "b", "c"], X, y)
+    assert all(w >= 0 for w in f.weights) and f.weights[0] > 0.5 and f.weights[2] < 1e-6
+    p_full = f.prob_spoof({"a": 3.0, "b": 0.0, "c": 0.0})
+    p_missing = f.prob_spoof({"a": None, "b": 0.0, "c": 0.0})
+    assert 0 < p_missing < 1 and p_full > 0.5
+    assert f.missing({"a": None, "b": 1.0}) == ["a", "c"]
+    # monotonic in each detector
+    assert f.prob_spoof({"a": 2.0, "b": 0, "c": 0}) >= f.prob_spoof({"a": 1.0, "b": 0, "c": 0})
+    assert Fusion.from_json(f.to_json()).logit({"a": 1.0}) == pytest.approx(f.logit({"a": 1.0}))
+
+
+def test_speaker_compromise_counts_speakers_not_clips():
+    from kinvox_ml.evaluation.metrics import speaker_compromise
+
+    acc = np.array([1, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+    spk = ["a"] * 5 + ["b"] * 5
+    r = speaker_compromise(acc, spk, n_boot=200)
+    assert r["speakers_attacked"] == 2 and r["speakers_defeated_at_least_once"] == 2 and r["fraction_defeated"] == 1.0
+    assert r["clip_acceptance"]["rate"] == pytest.approx(0.2)

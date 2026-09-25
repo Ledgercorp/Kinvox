@@ -169,18 +169,23 @@ class KnnVC:
             f = self.wavlm.extract_features(x, output_layer=6, ret_layer_results=False)[0]
         return f.squeeze(0)  # (T, 1024)
 
-    def synthesize(self, source: np.ndarray, matching_set: list[np.ndarray]) -> Output:
+    def match_features(self, matching_set: list[np.ndarray]):
+        return self.torch.cat([self._feats(w) for w in matching_set], 0)
+
+    def synthesize(self, source: np.ndarray, matching_set: list[np.ndarray] | None = None, match_feats=None) -> Output:
+        """Latency note: gen_seconds covers the query features, matching and vocoding; the
+        matching-set features are a one-off cost per target (an attacker computes them once)."""
         t = self.torch
+        m = match_feats if match_feats is not None else self.match_features(matching_set)
         t0 = time.perf_counter()
         q = self._feats(source)
-        m = t.cat([self._feats(w) for w in matching_set], 0)
         with t.inference_mode():
             sim = t.nn.functional.normalize(q, dim=-1) @ t.nn.functional.normalize(m, dim=-1).T
             idx = sim.topk(k=min(self.k, m.shape[0]), dim=-1).indices
             out = m[idx].mean(1)
             wav = self.hifigan(out[None]).squeeze().cpu().numpy()
         dt = time.perf_counter() - t0
-        return Output(wav.astype(np.float32), {"generator": "knnvc", "k": self.k, "matching_seconds": round(sum(len(w) for w in matching_set) / SR, 1),
+        return Output(wav.astype(np.float32), {"generator": "knnvc", "k": self.k, "matching_frames": int(m.shape[0]),
                                                "gen_seconds": round(dt, 3), "audio_seconds": round(len(wav) / SR, 3)})
 
 
