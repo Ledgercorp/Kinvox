@@ -1,33 +1,34 @@
 {
  "backbone": "whisper",
- "run": "kinvox_ml/runs_p6/whisper-matched-commercial-s61",
- "checkpoint_hash": "569cf8ff077a4b7fadb9d8156a59690ec7ee72cd6235d4eab692d9dfe6d17a98",
- "mode": "matched",
+ "run": "kinvox_ml/runs_p6/whisper-matched_plus-commercial-s61",
+ "checkpoint_hash": "7d814cfdaafe92dd90f67b0447d49488a586b9967443c76e5a7404bee702219e",
+ "mode": "matched_plus",
  "training_commercial_safe": "true",
  "calibration": {
-  "a": 0.7933889031410217,
-  "b": 0.9145959615707397,
+  "a": 0.5240453481674194,
+  "b": 1.0700552463531494,
   "fitted_on": "calib-a windows"
  },
  "profiles": {
   "STANDARD": {
-   "tau_cm_llr": 1.60060365778034,
+   "tau_cm_llr": 1.2141952543484535,
    "tau_spk_asnorm": 2.1519899368286133,
    "bpcer_target": 0.05,
    "far_target": 0.01,
    "stream_budget_warnings_per_call": 0.05,
    "impostor_trials_for_tau_spk": 2537,
    "stream": {
-    "drift": 1.0,
-    "a_watch": 1.0,
-    "a_susp": 2.0,
-    "a_high": 4.0,
+    "drift": 0.5,
+    "a_watch": 6.0,
+    "a_susp": 12.0,
+    "a_high": 24.0,
     "hysteresis": 1.0,
     "persist": 2,
     "min_high_windows": 3,
     "hop_seconds": 1.0,
     "window_seconds": 2.0,
-    "llr_clip": 6.0
+    "llr_clip": 6.0,
+    "support_llr": 0.0
    },
    "stream_fit": {
     "fitted_on": "sess_dev calib-a calls",
@@ -35,23 +36,24 @@
    }
   },
   "IDENTITY": {
-   "tau_cm_llr": 1.60060365778034,
+   "tau_cm_llr": 1.2141952543484535,
    "tau_spk_asnorm": 3.2004892826080322,
    "bpcer_target": 0.05,
    "far_target": 0.002,
    "stream_budget_warnings_per_call": 0.05,
    "impostor_trials_for_tau_spk": 2537,
    "stream": {
-    "drift": 1.0,
-    "a_watch": 1.0,
-    "a_susp": 2.0,
-    "a_high": 4.0,
+    "drift": 0.5,
+    "a_watch": 6.0,
+    "a_susp": 12.0,
+    "a_high": 24.0,
     "hysteresis": 1.0,
     "persist": 2,
     "min_high_windows": 3,
     "hop_seconds": 1.0,
     "window_seconds": 2.0,
-    "llr_clip": 6.0
+    "llr_clip": 6.0,
+    "support_llr": 0.0
    },
    "stream_fit": {
     "fitted_on": "sess_dev calib-a calls",
@@ -59,7 +61,7 @@
    }
   },
   "GUARDIAN": {
-   "tau_cm_llr": 1.3280409795140855,
+   "tau_cm_llr": 0.9066335727121029,
    "tau_spk_asnorm": 3.33829927444458,
    "bpcer_target": 0.1,
    "far_target": 0.001,
@@ -67,15 +69,16 @@
    "impostor_trials_for_tau_spk": 2537,
    "stream": {
     "drift": 0.5,
-    "a_watch": 2.0,
-    "a_susp": 4.0,
-    "a_high": 8.0,
+    "a_watch": 3.0,
+    "a_susp": 6.0,
+    "a_high": 12.0,
     "hysteresis": 1.0,
     "persist": 2,
     "min_high_windows": 3,
     "hop_seconds": 1.0,
     "window_seconds": 2.0,
-    "llr_clip": 6.0
+    "llr_clip": 6.0,
+    "support_llr": 0.0
    },
    "stream_fit": {
     "fitted_on": "sess_dev calib-a calls",
@@ -90,11 +93,11 @@
   "cohort_speakers": 261
  },
  "calib_index_sha256": "87acb8040465a5d781b638ddcf8645113e928e91b232df1d7bf9e6d2e203a1b4",
- "name": "whisper-matched-commercial-s61",
+ "name": "whisper-matched_plus-commercial-s61",
  "detectors": {
   "cm": {
-   "run": "kinvox_ml/runs_p6/whisper-matched-commercial-s61",
-   "checkpoint_hash": "569cf8ff077a4b7fadb9d8156a59690ec7ee72cd6235d4eab692d9dfe6d17a98"
+   "run": "kinvox_ml/runs_p6/whisper-matched_plus-commercial-s61",
+   "checkpoint_hash": "7d814cfdaafe92dd90f67b0447d49488a586b9967443c76e5a7404bee702219e"
   }
  },
  "fusion": {
@@ -102,84 +105,86 @@
  },
  "thresholds": {
   "STANDARD": {
-   "tau_cm_llr": 1.60060365778034,
+   "tau_cm_llr": 1.2141952543484535,
    "tau_spk_asnorm": 2.1519899368286133
   },
   "IDENTITY": {
-   "tau_cm_llr": 1.60060365778034,
+   "tau_cm_llr": 1.2141952543484535,
    "tau_spk_asnorm": 3.2004892826080322
   },
   "GUARDIAN": {
-   "tau_cm_llr": 1.3280409795140855,
+   "tau_cm_llr": 0.9066335727121029,
    "tau_spk_asnorm": 3.33829927444458
   }
  },
  "stream": {
   "STANDARD": {
-   "drift": 1.0,
-   "a_watch": 1.0,
-   "a_susp": 2.0,
-   "a_high": 4.0,
+   "drift": 0.5,
+   "a_watch": 6.0,
+   "a_susp": 12.0,
+   "a_high": 24.0,
    "hysteresis": 1.0,
    "persist": 2,
    "min_high_windows": 3,
    "hop_seconds": 1.0,
    "window_seconds": 2.0,
-   "llr_clip": 6.0
+   "llr_clip": 6.0,
+   "support_llr": 0.0
   },
   "IDENTITY": {
-   "drift": 1.0,
-   "a_watch": 1.0,
-   "a_susp": 2.0,
-   "a_high": 4.0,
+   "drift": 0.5,
+   "a_watch": 6.0,
+   "a_susp": 12.0,
+   "a_high": 24.0,
    "hysteresis": 1.0,
    "persist": 2,
    "min_high_windows": 3,
    "hop_seconds": 1.0,
    "window_seconds": 2.0,
-   "llr_clip": 6.0
+   "llr_clip": 6.0,
+   "support_llr": 0.0
   },
   "GUARDIAN": {
    "drift": 0.5,
-   "a_watch": 2.0,
-   "a_susp": 4.0,
-   "a_high": 8.0,
+   "a_watch": 3.0,
+   "a_susp": 6.0,
+   "a_high": 12.0,
    "hysteresis": 1.0,
    "persist": 2,
    "min_high_windows": 3,
    "hop_seconds": 1.0,
    "window_seconds": 2.0,
-   "llr_clip": 6.0
+   "llr_clip": 6.0,
+   "support_llr": 0.0
   }
  },
  "dev_metrics": {
-  "unseen_family_acceptance": 0.9833333333333333,
-  "worst_corpus_bonafide_rejection": 0.04296875,
-  "telephone_bonafide_rejection": 0.005,
-  "corpus_probe_advantage": 0.6949,
+  "unseen_family_acceptance": 0.48140495867768596,
+  "worst_corpus_bonafide_rejection": 0.234375,
+  "telephone_bonafide_rejection": 0.03,
+  "corpus_probe_advantage": 0.7003,
   "corpus_probe_projection_advantage": null,
-  "corpus_probe_natural_advantage": 0.4129,
+  "corpus_probe_natural_advantage": 0.4394,
   "unseen_families": {
-   "kitten-tts": 0.8222222222222222,
-   "vc-knn-retrieval": 0.6849173553719008,
-   "vc-knn-retrieval:knnvc": 0.7164948453608248,
-   "ar-continuous-latent-lm:pocket": 0.8481894150417827,
-   "flow-matching:supertonic": 0.9833333333333333,
-   "ar-transformer-diffusion:tortoise": 0.8076923076923077,
-   "vits:yourtts": 0.41594827586206895,
-   "flow-matching:zipvoice": 0.828125
+   "kitten-tts": 0.17777777777777778,
+   "vc-knn-retrieval": 0.48140495867768596,
+   "vc-knn-retrieval:knnvc": 0.4690721649484536,
+   "ar-continuous-latent-lm:pocket": 0.019498607242339833,
+   "flow-matching:supertonic": 0.03333333333333333,
+   "vits:yourtts": 0.02586206896551724,
+   "flow-matching:zipvoice": 0.2604166666666667
   }
  },
  "corpus_dependence": {
-  "eer_before": 0.2404,
-  "eer_after": 0.2884,
-  "eer_after_random_null": 0.2407,
-  "ratio_vs_random": 1.198,
+  "eer_before": 0.1944,
+  "eer_after": 0.3527,
+  "eer_after_random_null": 0.1944,
+  "ratio_vs_random": 1.814,
   "rounds": 8,
   "directions": 25,
-  "corpus_probe_advantage_before": 0.5102,
-  "corpus_probe_advantage_after": 0.0524,
-  "ratio": 1.2,
+  "corpus_probe_advantage_before": 0.5847,
+  "corpus_probe_advantage_after": 0.0848,
+  "ratio": 1.814,
   "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
  },
  "mobile_feasible": true,
@@ -196,5 +201,5 @@
   }
  },
  "metric_scope": "complete: CALIB + DEV-EVAL unseen families, replay bank included",
- "bundle_id": "9eba3920d270"
+ "bundle_id": "612ef99cc68d"
 }

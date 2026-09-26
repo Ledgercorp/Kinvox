@@ -27,7 +27,8 @@
     "min_high_windows": 3,
     "hop_seconds": 1.0,
     "window_seconds": 2.0,
-    "llr_clip": 6.0
+    "llr_clip": 6.0,
+    "support_llr": 0.0
    },
    "stream_fit": {
     "fitted_on": "sess_dev calib-a calls",
@@ -51,7 +52,8 @@
     "min_high_windows": 3,
     "hop_seconds": 1.0,
     "window_seconds": 2.0,
-    "llr_clip": 6.0
+    "llr_clip": 6.0,
+    "support_llr": 0.0
    },
    "stream_fit": {
     "fitted_on": "sess_dev calib-a calls",
@@ -75,7 +77,8 @@
     "min_high_windows": 3,
     "hop_seconds": 1.0,
     "window_seconds": 2.0,
-    "llr_clip": 6.0
+    "llr_clip": 6.0,
+    "support_llr": 0.0
    },
    "stream_fit": {
     "fitted_on": "sess_dev calib-a calls",
@@ -125,7 +128,8 @@
    "min_high_windows": 3,
    "hop_seconds": 1.0,
    "window_seconds": 2.0,
-   "llr_clip": 6.0
+   "llr_clip": 6.0,
+   "support_llr": 0.0
   },
   "IDENTITY": {
    "drift": 0.5,
@@ -137,7 +141,8 @@
    "min_high_windows": 3,
    "hop_seconds": 1.0,
    "window_seconds": 2.0,
-   "llr_clip": 6.0
+   "llr_clip": 6.0,
+   "support_llr": 0.0
   },
   "GUARDIAN": {
    "drift": 0.5,
@@ -149,7 +154,8 @@
    "min_high_windows": 3,
    "hop_seconds": 1.0,
    "window_seconds": 2.0,
-   "llr_clip": 6.0
+   "llr_clip": 6.0,
+   "support_llr": 0.0
   }
  },
  "dev_metrics": {
@@ -195,5 +201,5 @@
   }
  },
  "metric_scope": "complete: CALIB + DEV-EVAL unseen families, replay bank included",
- "bundle_id": "9e91158ab1a8"
+ "bundle_id": "dcba95acb521"
 }

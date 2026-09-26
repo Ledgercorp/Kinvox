@@ -1,8 +1,8 @@
 [
  {
-  "at": "2026-09-26T15:42:31Z",
+  "at": "2026-09-26T15:58:32Z",
   "track": "research",
-  "challenger": "c32587f7bcab",
+  "challenger": "2d8451157b04",
   "name": "whisper-plain-commercial-s61",
   "champion_before": null,
   "promoted": false,
@@ -11,9 +11,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:42:33Z",
+  "at": "2026-09-26T15:58:34Z",
   "track": "research",
-  "challenger": "955deacb92b1",
+  "challenger": "00381fe00c2f",
   "name": "whisper-balanced-commercial-s61",
   "champion_before": null,
   "promoted": false,
@@ -22,9 +22,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:42:35Z",
+  "at": "2026-09-26T15:58:35Z",
   "track": "research",
-  "challenger": "3c17323bc2ad",
+  "challenger": "468f71b3d3ea",
   "name": "whisper-groupdro-commercial-s61",
   "champion_before": null,
   "promoted": true,
@@ -33,55 +33,55 @@
   ]
  },
  {
-  "at": "2026-09-26T15:42:36Z",
+  "at": "2026-09-26T15:58:36Z",
   "track": "research",
-  "challenger": "6d19526c43bd",
+  "challenger": "735c6d276b76",
   "name": "hubert-plain-commercial-s61",
-  "champion_before": "3c17323bc2ad",
+  "champion_before": "468f71b3d3ea",
   "promoted": false,
   "reasons": [
    "guard: worst-corpus bona fide rejection 0.301 > 0.2"
   ]
  },
  {
-  "at": "2026-09-26T15:42:38Z",
+  "at": "2026-09-26T15:58:37Z",
   "track": "research",
   "challenger": "8607ae689046",
   "name": "hubert-balanced-commercial-s61",
-  "champion_before": "3c17323bc2ad",
+  "champion_before": "468f71b3d3ea",
   "promoted": false,
   "reasons": [
    "guard: worst-corpus bona fide rejection 0.297 > 0.2"
   ]
  },
  {
-  "at": "2026-09-26T15:42:39Z",
+  "at": "2026-09-26T15:58:38Z",
   "track": "research",
-  "challenger": "fb9b1476764b",
+  "challenger": "a4b6fe96f118",
   "name": "hubert-groupdro-commercial-s61",
-  "champion_before": "3c17323bc2ad",
+  "champion_before": "468f71b3d3ea",
   "promoted": true,
   "reasons": [
    "unseen_family_acceptance 0.802 -> 0.802 ; worst_corpus_bonafide_rejection 0.168 -> 0.130 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.695 -> 0.657"
   ]
  },
  {
-  "at": "2026-09-26T15:42:40Z",
+  "at": "2026-09-26T15:58:40Z",
   "track": "research",
-  "challenger": "bb62032b969b",
+  "challenger": "dfbb442c0664",
   "name": "whisper-dann-commercial-s61",
-  "champion_before": "fb9b1476764b",
+  "champion_before": "a4b6fe96f118",
   "promoted": false,
   "reasons": [
    "guard: worst-corpus bona fide rejection 0.344 > 0.2"
   ]
  },
  {
-  "at": "2026-09-26T15:42:42Z",
+  "at": "2026-09-26T15:58:42Z",
   "track": "research",
-  "challenger": "35c49269bd4d",
+  "challenger": "55487934107c",
   "name": "whisper-proj_dann-commercial-s61",
-  "champion_before": "fb9b1476764b",
+  "champion_before": "a4b6fe96f118",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.802 -> 0.737 ; worst_corpus_bonafide_rejection 0.130 -> 0.152 ; telephone_bonafide_rejection 0.028 -> 0.025 ; corpus_probe_advantage 0.657 -> 0.694",
@@ -89,11 +89,11 @@
   ]
  },
  {
-  "at": "2026-09-26T15:42:44Z",
+  "at": "2026-09-26T15:58:44Z",
   "track": "research",
-  "challenger": "9eba3920d270",
+  "challenger": "d33cf638af3f",
   "name": "whisper-matched-commercial-s61",
-  "champion_before": "fb9b1476764b",
+  "champion_before": "a4b6fe96f118",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.802 -> 0.983 ; worst_corpus_bonafide_rejection 0.130 -> 0.043 ; telephone_bonafide_rejection 0.028 -> 0.005 ; corpus_probe_advantage 0.657 -> 0.695",
@@ -101,33 +101,33 @@
   ]
  },
  {
-  "at": "2026-09-26T15:42:45Z",
+  "at": "2026-09-26T15:58:46Z",
   "track": "research",
-  "challenger": "2c657d437e49",
+  "challenger": "612ef99cc68d",
   "name": "whisper-matched_plus-commercial-s61",
-  "champion_before": "fb9b1476764b",
+  "champion_before": "a4b6fe96f118",
   "promoted": false,
   "reasons": [
    "guard: worst-corpus bona fide rejection 0.234 > 0.2"
   ]
  },
  {
-  "at": "2026-09-26T15:42:47Z",
+  "at": "2026-09-26T15:58:47Z",
   "track": "research",
-  "challenger": "9e91158ab1a8",
+  "challenger": "dcba95acb521",
   "name": "whisper-matched_proj_dann-commercial-s61",
-  "champion_before": "fb9b1476764b",
+  "champion_before": "a4b6fe96f118",
   "promoted": true,
   "reasons": [
    "unseen_family_acceptance 0.802 -> 0.588 ; worst_corpus_bonafide_rejection 0.130 -> 0.137 ; telephone_bonafide_rejection 0.028 -> 0.015 ; corpus_probe_advantage 0.657 -> 0.685"
   ]
  },
  {
-  "at": "2026-09-26T15:42:48Z",
+  "at": "2026-09-26T15:58:49Z",
   "track": "research",
-  "challenger": "61f5074d4de5",
+  "challenger": "2295dd5bf700",
   "name": "hubert-dann-commercial-s61",
-  "champion_before": "9e91158ab1a8",
+  "champion_before": "dcba95acb521",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.588 -> 0.817 ; worst_corpus_bonafide_rejection 0.137 -> 0.191 ; telephone_bonafide_rejection 0.015 -> 0.020 ; corpus_probe_advantage 0.685 -> 0.700",
@@ -136,22 +136,22 @@
   ]
  },
  {
-  "at": "2026-09-26T15:42:50Z",
+  "at": "2026-09-26T15:58:50Z",
   "track": "research",
-  "challenger": "63c5b24e66f0",
+  "challenger": "77519b84c46a",
   "name": "wavlm-plain-commercial-s61",
-  "champion_before": "9e91158ab1a8",
+  "champion_before": "dcba95acb521",
   "promoted": false,
   "reasons": [
    "guard: worst-corpus bona fide rejection 0.293 > 0.2"
   ]
  },
  {
-  "at": "2026-09-26T15:42:52Z",
+  "at": "2026-09-26T15:58:51Z",
   "track": "research",
-  "challenger": "dd7f005d1cd8",
+  "challenger": "13fb43b5f50c",
   "name": "wavlm-balanced-commercial-s61",
-  "champion_before": "9e91158ab1a8",
+  "champion_before": "dcba95acb521",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.588 -> 0.943 ; worst_corpus_bonafide_rejection 0.137 -> 0.156 ; telephone_bonafide_rejection 0.015 -> 0.022 ; corpus_probe_advantage 0.685 -> 0.669",
@@ -160,11 +160,11 @@
   ]
  },
  {
-  "at": "2026-09-26T15:42:53Z",
+  "at": "2026-09-26T15:58:53Z",
   "track": "research",
-  "challenger": "a73d5417ef4b",
+  "challenger": "d795999a3b3d",
   "name": "wavlm-dann-commercial-s61",
-  "champion_before": "9e91158ab1a8",
+  "champion_before": "dcba95acb521",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.588 -> 0.943 ; worst_corpus_bonafide_rejection 0.137 -> 0.153 ; telephone_bonafide_rejection 0.015 -> 0.015 ; corpus_probe_advantage 0.685 -> 0.688",
@@ -173,22 +173,22 @@
   ]
  },
  {
-  "at": "2026-09-26T15:42:55Z",
+  "at": "2026-09-26T15:58:54Z",
   "track": "research",
-  "challenger": "fb34ef0caf49",
+  "challenger": "49e12de72f1b",
   "name": "wavlm-groupdro-commercial-s61",
-  "champion_before": "9e91158ab1a8",
+  "champion_before": "dcba95acb521",
   "promoted": true,
   "reasons": [
    "unseen_family_acceptance 0.588 -> 0.302 ; worst_corpus_bonafide_rejection 0.137 -> 0.148 ; telephone_bonafide_rejection 0.015 -> 0.018 ; corpus_probe_advantage 0.685 -> 0.603"
   ]
  },
  {
-  "at": "2026-09-26T15:42:57Z",
+  "at": "2026-09-26T15:58:56Z",
   "track": "research",
-  "challenger": "48de248b4291",
+  "challenger": "3017c64ed664",
   "name": "wavlm-proj_dann-commercial-s61",
-  "champion_before": "fb34ef0caf49",
+  "champion_before": "49e12de72f1b",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.302 -> 0.922 ; worst_corpus_bonafide_rejection 0.148 -> 0.160 ; telephone_bonafide_rejection 0.018 -> 0.018 ; corpus_probe_advantage 0.603 -> 0.638",
@@ -197,11 +197,11 @@
   ]
  },
  {
-  "at": "2026-09-26T15:42:58Z",
+  "at": "2026-09-26T15:58:57Z",
   "track": "research",
-  "challenger": "a3145ca015f7",
+  "challenger": "260e1938eaf3",
   "name": "wavlm-matched-commercial-s61",
-  "champion_before": "fb34ef0caf49",
+  "champion_before": "49e12de72f1b",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.302 -> 0.975 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.022 ; corpus_probe_advantage 0.603 -> 0.658",
@@ -209,11 +209,11 @@
   ]
  },
  {
-  "at": "2026-09-26T15:43:00Z",
+  "at": "2026-09-26T15:58:58Z",
   "track": "research",
-  "challenger": "a74c0ce182d4",
+  "challenger": "ecd50ddfb346",
   "name": "wavlm-matched_plus-commercial-s61",
-  "champion_before": "fb34ef0caf49",
+  "champion_before": "49e12de72f1b",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.302 -> 0.781 ; worst_corpus_bonafide_rejection 0.148 -> 0.082 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.603 -> 0.640",
@@ -221,11 +221,11 @@
   ]
  },
  {
-  "at": "2026-09-26T15:43:02Z",
+  "at": "2026-09-26T15:59:00Z",
   "track": "research",
-  "challenger": "64d6065e7a47",
+  "challenger": "ddbbd78daa56",
   "name": "wavlm-matched_proj_dann-commercial-s61",
-  "champion_before": "fb34ef0caf49",
+  "champion_before": "49e12de72f1b",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.302 -> 0.828 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.015 ; corpus_probe_advantage 0.603 -> 0.638",
@@ -233,11 +233,11 @@
   ]
  },
  {
-  "at": "2026-09-26T15:43:03Z",
+  "at": "2026-09-26T15:59:01Z",
   "track": "research",
-  "challenger": "c7454a6d2f69",
+  "challenger": "8a0cc71b243e",
   "name": "hubert-matched-commercial-s61",
-  "champion_before": "fb34ef0caf49",
+  "champion_before": "49e12de72f1b",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.302 -> 1.000 ; worst_corpus_bonafide_rejection 0.148 -> 0.051 ; telephone_bonafide_rejection 0.018 -> 0.060 ; corpus_probe_advantage 0.603 -> 0.606",
@@ -245,11 +245,11 @@
   ]
  },
  {
-  "at": "2026-09-26T15:43:04Z",
+  "at": "2026-09-26T15:59:02Z",
   "track": "research",
-  "challenger": "e6222f3cfaed",
+  "challenger": "23904694db32",
   "name": "hubert-matched_plus-commercial-s61",
-  "champion_before": "fb34ef0caf49",
+  "champion_before": "49e12de72f1b",
   "promoted": false,
   "reasons": [
    "unseen_family_acceptance 0.302 -> 0.983 ; worst_corpus_bonafide_rejection 0.148 -> 0.142 ; telephone_bonafide_rejection 0.018 -> 0.050 ; corpus_probe_advantage 0.603 -> 0.673",
@@ -258,22 +258,22 @@
   ]
  },
  {
-  "at": "2026-09-26T15:43:05Z",
+  "at": "2026-09-26T15:59:03Z",
   "track": "research",
-  "challenger": "9850ff7758e6",
+  "challenger": "224a226ccb33",
   "name": "hubert-matched_proj_dann-commercial-s61",
-  "champion_before": "fb34ef0caf49",
+  "champion_before": "49e12de72f1b",
   "promoted": false,
   "reasons": [
    "guard: spoof separability depends on corpus identity (EER 0.222 -> 0.419 after corpus nulling, vs 0.222 after random nulling)"
   ]
  },
  {
-  "at": "2026-09-26T15:43:06Z",
+  "at": "2026-09-26T15:59:04Z",
   "track": "research",
-  "challenger": "cbc6d0927b24",
+  "challenger": "d650d2391534",
   "name": "hubert-proj_dann-commercial-s61",
-  "champion_before": "fb34ef0caf49",
+  "champion_before": "49e12de72f1b",
   "promoted": false,
   "reasons": [
    "guard: worst-corpus bona fide rejection 0.203 > 0.2"

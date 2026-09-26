@@ -6,12 +6,12 @@
  "training_commercial_safe": "true",
  "calibration": {
   "a": 0.6590346097946167,
-  "b": 0.2831951677799225,
+  "b": 0.28319528698921204,
   "fitted_on": "calib-a windows"
  },
  "profiles": {
   "STANDARD": {
-   "tau_cm_llr": 0.8285437839398782,
+   "tau_cm_llr": 0.8285441781198344,
    "tau_spk_asnorm": 2.1519899368286133,
    "bpcer_target": 0.05,
    "far_target": 0.01,
@@ -19,7 +19,7 @@
    "impostor_trials_for_tau_spk": 2537
   },
   "IDENTITY": {
-   "tau_cm_llr": 0.8285437839398782,
+   "tau_cm_llr": 0.8285441781198344,
    "tau_spk_asnorm": 3.2004892826080322,
    "bpcer_target": 0.05,
    "far_target": 0.002,
@@ -27,7 +27,7 @@
    "impostor_trials_for_tau_spk": 2537
   },
   "GUARDIAN": {
-   "tau_cm_llr": 0.21377589159272237,
+   "tau_cm_llr": 0.2137760353529643,
    "tau_spk_asnorm": 3.33829927444458,
    "bpcer_target": 0.1,
    "far_target": 0.001,
@@ -54,15 +54,15 @@
  },
  "thresholds": {
   "STANDARD": {
-   "tau_cm_llr": 0.8285437839398782,
+   "tau_cm_llr": 0.8285441781198344,
    "tau_spk_asnorm": 2.1519899368286133
   },
   "IDENTITY": {
-   "tau_cm_llr": 0.8285437839398782,
+   "tau_cm_llr": 0.8285441781198344,
    "tau_spk_asnorm": 3.2004892826080322
   },
   "GUARDIAN": {
-   "tau_cm_llr": 0.21377589159272237,
+   "tau_cm_llr": 0.2137760353529643,
    "tau_spk_asnorm": 3.33829927444458
   }
  },
@@ -114,5 +114,5 @@
   }
  },
  "metric_scope": "complete: CALIB + DEV-EVAL unseen families, replay bank included",
- "bundle_id": "63c5b24e66f0"
+ "bundle_id": "77519b84c46a"
 }

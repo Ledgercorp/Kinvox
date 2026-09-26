@@ -5,14 +5,14 @@
   "unseen": 0.6958762886597938,
   "research": {
    "promoted": false,
-   "bundle": "c32587f7bcab",
+   "bundle": "2d8451157b04",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.301 > 0.2"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "c32587f7bcab",
+   "bundle": "2d8451157b04",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.301 > 0.2"
    ]
@@ -24,14 +24,14 @@
   "unseen": 0.7422680412371134,
   "research": {
    "promoted": false,
-   "bundle": "955deacb92b1",
+   "bundle": "00381fe00c2f",
    "reasons": [
     "guard: spoof separability depends on corpus identity (EER 0.221 -> 0.361 after corpus nulling, vs 0.218 after random nulling)"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "955deacb92b1",
+   "bundle": "00381fe00c2f",
    "reasons": [
     "guard: spoof separability depends on corpus identity (EER 0.221 -> 0.361 after corpus nulling, vs 0.218 after random nulling)"
    ]
@@ -43,14 +43,14 @@
   "unseen": 0.8015463917525774,
   "research": {
    "promoted": true,
-   "bundle": "3c17323bc2ad",
+   "bundle": "468f71b3d3ea",
    "reasons": [
     "first Phase 6 champion"
    ]
   },
   "deployment": {
    "promoted": true,
-   "bundle": "3c17323bc2ad",
+   "bundle": "468f71b3d3ea",
    "reasons": [
     "first Phase 6 champion"
    ]
@@ -62,14 +62,14 @@
   "unseen": 0.8170103092783505,
   "research": {
    "promoted": false,
-   "bundle": "6d19526c43bd",
+   "bundle": "735c6d276b76",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.301 > 0.2"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "6d19526c43bd",
+   "bundle": "735c6d276b76",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.301 > 0.2"
    ]
@@ -100,14 +100,14 @@
   "unseen": 0.8015463917525774,
   "research": {
    "promoted": true,
-   "bundle": "fb9b1476764b",
+   "bundle": "a4b6fe96f118",
    "reasons": [
     "unseen_family_acceptance 0.802 -> 0.802 ; worst_corpus_bonafide_rejection 0.168 -> 0.130 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.695 -> 0.657"
    ]
   },
   "deployment": {
    "promoted": true,
-   "bundle": "fb9b1476764b",
+   "bundle": "a4b6fe96f118",
    "reasons": [
     "unseen_family_acceptance 0.802 -> 0.802 ; worst_corpus_bonafide_rejection 0.168 -> 0.130 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.695 -> 0.657"
    ]
@@ -119,14 +119,14 @@
   "unseen": 0.7128099173553719,
   "research": {
    "promoted": false,
-   "bundle": "bb62032b969b",
+   "bundle": "dfbb442c0664",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.344 > 0.2"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "bb62032b969b",
+   "bundle": "dfbb442c0664",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.344 > 0.2"
    ]
@@ -138,7 +138,7 @@
   "unseen": 0.7371134020618557,
   "research": {
    "promoted": false,
-   "bundle": "35c49269bd4d",
+   "bundle": "55487934107c",
    "reasons": [
     "unseen_family_acceptance 0.802 -> 0.737 ; worst_corpus_bonafide_rejection 0.130 -> 0.152 ; telephone_bonafide_rejection 0.028 -> 0.025 ; corpus_probe_advantage 0.657 -> 0.694",
     "worse beyond tolerance on: worst_corpus_bonafide_rejection"
@@ -146,7 +146,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "35c49269bd4d",
+   "bundle": "55487934107c",
    "reasons": [
     "unseen_family_acceptance 0.802 -> 0.737 ; worst_corpus_bonafide_rejection 0.130 -> 0.152 ; telephone_bonafide_rejection 0.028 -> 0.025 ; corpus_probe_advantage 0.657 -> 0.694",
     "worse beyond tolerance on: worst_corpus_bonafide_rejection"
@@ -159,7 +159,7 @@
   "unseen": 0.9833333333333333,
   "research": {
    "promoted": false,
-   "bundle": "9eba3920d270",
+   "bundle": "d33cf638af3f",
    "reasons": [
     "unseen_family_acceptance 0.802 -> 0.983 ; worst_corpus_bonafide_rejection 0.130 -> 0.043 ; telephone_bonafide_rejection 0.028 -> 0.005 ; corpus_probe_advantage 0.657 -> 0.695",
     "worse beyond tolerance on: unseen_family_acceptance"
@@ -167,7 +167,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "9eba3920d270",
+   "bundle": "d33cf638af3f",
    "reasons": [
     "unseen_family_acceptance 0.802 -> 0.983 ; worst_corpus_bonafide_rejection 0.130 -> 0.043 ; telephone_bonafide_rejection 0.028 -> 0.005 ; corpus_probe_advantage 0.657 -> 0.695",
     "worse beyond tolerance on: unseen_family_acceptance"
@@ -180,14 +180,14 @@
   "unseen": 0.48140495867768596,
   "research": {
    "promoted": false,
-   "bundle": "2c657d437e49",
+   "bundle": "612ef99cc68d",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.234 > 0.2"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "2c657d437e49",
+   "bundle": "612ef99cc68d",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.234 > 0.2"
    ]
@@ -199,14 +199,14 @@
   "unseen": 0.5878099173553719,
   "research": {
    "promoted": true,
-   "bundle": "9e91158ab1a8",
+   "bundle": "dcba95acb521",
    "reasons": [
     "unseen_family_acceptance 0.802 -> 0.588 ; worst_corpus_bonafide_rejection 0.130 -> 0.137 ; telephone_bonafide_rejection 0.028 -> 0.015 ; corpus_probe_advantage 0.657 -> 0.685"
    ]
   },
   "deployment": {
    "promoted": true,
-   "bundle": "9e91158ab1a8",
+   "bundle": "dcba95acb521",
    "reasons": [
     "unseen_family_acceptance 0.802 -> 0.588 ; worst_corpus_bonafide_rejection 0.130 -> 0.137 ; telephone_bonafide_rejection 0.028 -> 0.015 ; corpus_probe_advantage 0.657 -> 0.685"
    ]
@@ -218,7 +218,7 @@
   "unseen": 0.8170103092783505,
   "research": {
    "promoted": false,
-   "bundle": "61f5074d4de5",
+   "bundle": "2295dd5bf700",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 0.817 ; worst_corpus_bonafide_rejection 0.137 -> 0.191 ; telephone_bonafide_rejection 0.015 -> 0.020 ; corpus_probe_advantage 0.685 -> 0.700",
     "worse beyond tolerance on: unseen_family_acceptance, worst_corpus_bonafide_rejection",
@@ -227,7 +227,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "61f5074d4de5",
+   "bundle": "2295dd5bf700",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 0.817 ; worst_corpus_bonafide_rejection 0.137 -> 0.191 ; telephone_bonafide_rejection 0.015 -> 0.020 ; corpus_probe_advantage 0.685 -> 0.700",
     "worse beyond tolerance on: unseen_family_acceptance, worst_corpus_bonafide_rejection",
@@ -241,14 +241,14 @@
   "unseen": 0.3419421487603306,
   "research": {
    "promoted": false,
-   "bundle": "63c5b24e66f0",
+   "bundle": "77519b84c46a",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.293 > 0.2"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "63c5b24e66f0",
+   "bundle": "77519b84c46a",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -260,7 +260,7 @@
   "unseen": 0.9427083333333334,
   "research": {
    "promoted": false,
-   "bundle": "dd7f005d1cd8",
+   "bundle": "13fb43b5f50c",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 0.943 ; worst_corpus_bonafide_rejection 0.137 -> 0.156 ; telephone_bonafide_rejection 0.015 -> 0.022 ; corpus_probe_advantage 0.685 -> 0.669",
     "worse beyond tolerance on: unseen_family_acceptance",
@@ -269,7 +269,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "dd7f005d1cd8",
+   "bundle": "13fb43b5f50c",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -281,7 +281,7 @@
   "unseen": 0.9427083333333334,
   "research": {
    "promoted": false,
-   "bundle": "a73d5417ef4b",
+   "bundle": "d795999a3b3d",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 0.943 ; worst_corpus_bonafide_rejection 0.137 -> 0.153 ; telephone_bonafide_rejection 0.015 -> 0.015 ; corpus_probe_advantage 0.685 -> 0.688",
     "worse beyond tolerance on: unseen_family_acceptance",
@@ -290,7 +290,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "a73d5417ef4b",
+   "bundle": "d795999a3b3d",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -302,14 +302,14 @@
   "unseen": 0.30165289256198347,
   "research": {
    "promoted": true,
-   "bundle": "fb34ef0caf49",
+   "bundle": "49e12de72f1b",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 0.302 ; worst_corpus_bonafide_rejection 0.137 -> 0.148 ; telephone_bonafide_rejection 0.015 -> 0.018 ; corpus_probe_advantage 0.685 -> 0.603"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "fb34ef0caf49",
+   "bundle": "49e12de72f1b",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -321,7 +321,7 @@
   "unseen": 0.921875,
   "research": {
    "promoted": false,
-   "bundle": "48de248b4291",
+   "bundle": "3017c64ed664",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 0.922 ; worst_corpus_bonafide_rejection 0.148 -> 0.160 ; telephone_bonafide_rejection 0.018 -> 0.018 ; corpus_probe_advantage 0.603 -> 0.638",
     "worse beyond tolerance on: unseen_family_acceptance",
@@ -330,7 +330,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "48de248b4291",
+   "bundle": "3017c64ed664",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -342,7 +342,7 @@
   "unseen": 0.975,
   "research": {
    "promoted": false,
-   "bundle": "a3145ca015f7",
+   "bundle": "260e1938eaf3",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 0.975 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.022 ; corpus_probe_advantage 0.603 -> 0.658",
     "worse beyond tolerance on: unseen_family_acceptance, corpus_probe_advantage"
@@ -350,7 +350,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "a3145ca015f7",
+   "bundle": "260e1938eaf3",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -362,7 +362,7 @@
   "unseen": 0.78125,
   "research": {
    "promoted": false,
-   "bundle": "a74c0ce182d4",
+   "bundle": "ecd50ddfb346",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 0.781 ; worst_corpus_bonafide_rejection 0.148 -> 0.082 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.603 -> 0.640",
     "worse beyond tolerance on: unseen_family_acceptance"
@@ -370,7 +370,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "a74c0ce182d4",
+   "bundle": "ecd50ddfb346",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -382,7 +382,7 @@
   "unseen": 0.828125,
   "research": {
    "promoted": false,
-   "bundle": "64d6065e7a47",
+   "bundle": "ddbbd78daa56",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 0.828 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.015 ; corpus_probe_advantage 0.603 -> 0.638",
     "worse beyond tolerance on: unseen_family_acceptance"
@@ -390,7 +390,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "64d6065e7a47",
+   "bundle": "ddbbd78daa56",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -402,7 +402,7 @@
   "unseen": 1.0,
   "research": {
    "promoted": false,
-   "bundle": "c7454a6d2f69",
+   "bundle": "8a0cc71b243e",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 1.000 ; worst_corpus_bonafide_rejection 0.148 -> 0.051 ; telephone_bonafide_rejection 0.018 -> 0.060 ; corpus_probe_advantage 0.603 -> 0.606",
     "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection"
@@ -410,7 +410,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "c7454a6d2f69",
+   "bundle": "8a0cc71b243e",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 1.000 ; worst_corpus_bonafide_rejection 0.137 -> 0.051 ; telephone_bonafide_rejection 0.015 -> 0.060 ; corpus_probe_advantage 0.685 -> 0.606",
     "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection"
@@ -423,7 +423,7 @@
   "unseen": 0.9833333333333333,
   "research": {
    "promoted": false,
-   "bundle": "e6222f3cfaed",
+   "bundle": "23904694db32",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 0.983 ; worst_corpus_bonafide_rejection 0.148 -> 0.142 ; telephone_bonafide_rejection 0.018 -> 0.050 ; corpus_probe_advantage 0.603 -> 0.673",
     "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection, corpus_probe_advantage",
@@ -432,7 +432,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "e6222f3cfaed",
+   "bundle": "23904694db32",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 0.983 ; worst_corpus_bonafide_rejection 0.137 -> 0.142 ; telephone_bonafide_rejection 0.015 -> 0.050 ; corpus_probe_advantage 0.685 -> 0.673",
     "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection",
@@ -446,14 +446,14 @@
   "unseen": 0.7,
   "research": {
    "promoted": false,
-   "bundle": "9850ff7758e6",
+   "bundle": "224a226ccb33",
    "reasons": [
     "guard: spoof separability depends on corpus identity (EER 0.222 -> 0.419 after corpus nulling, vs 0.222 after random nulling)"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "9850ff7758e6",
+   "bundle": "224a226ccb33",
    "reasons": [
     "guard: spoof separability depends on corpus identity (EER 0.222 -> 0.419 after corpus nulling, vs 0.222 after random nulling)"
    ]
@@ -465,14 +465,14 @@
   "unseen": 0.7319587628865979,
   "research": {
    "promoted": false,
-   "bundle": "cbc6d0927b24",
+   "bundle": "d650d2391534",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.203 > 0.2"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "cbc6d0927b24",
+   "bundle": "d650d2391534",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.203 > 0.2"
    ]
