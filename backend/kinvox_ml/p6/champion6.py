@@ -17,6 +17,21 @@ Promotion (PARETO with tolerance): the challenger must be within TOL of the cham
 metric and better by at least MARGIN on at least one. Hard guards (absolute):
     worst_corpus_bonafide_rejection <= 0.20
     the commercial candidate must have training_commercial_safe == "true"
+DUAL TRACKS (owner amendment, 2026-09-26, post-development and pre-final: see Amendment 2 of
+docs/KINVOX_CM_SECURITY_BAR_PHASE6.md). A specification conflict was found after the development
+matrix was read: this promotion rule has no mobile term, but the frozen bar's MB1 row already
+required one, so the rule promoted a model (WavLM-Large) that the bar must fail. Rather than change
+the rule retroactively or silently prefer a backbone, promotion now runs on two tracks with the
+SAME metric vector, tolerances, margins and guards:
+    research     no resource constraint. This is the original rule and the original history.json;
+                 neither is rewritten. Answers "what security did Kinvox demonstrate at all?"
+    deployment   identical, plus an eligibility gate: the challenger must be mobile-feasible under
+                 MB1 (mobile_feasible=True, evidence in mobile_evidence). Answers "what fits on a
+                 phone?"
+No security threshold changed. A model may hold both titles. The two are frozen before any final
+audio is scored, evaluated once on the same untouched final set, and reported separately: their
+metrics are never combined and one track's success never compensates for the other's failure.
+
 Research-track challengers (non-commercial training data) are recorded but can never become the
 commercial champion.
 
@@ -47,6 +62,13 @@ TOL = {"unseen_family_acceptance": 0.01, "worst_corpus_bonafide_rejection": 0.02
 MARGIN = {"unseen_family_acceptance": 0.01, "worst_corpus_bonafide_rejection": 0.02, "telephone_bonafide_rejection": 0.02, "corpus_probe_advantage": 0.05}
 GUARD_WORST_CORPUS = 0.20
 GUARD_DEPENDENCE = 1.5
+TRACKS = ("research", "deployment")
+
+
+def track_dir(track: str) -> Path:
+    """research keeps the original paths (bundle.json / history.json: never rewritten)."""
+    assert track in TRACKS, track
+    return DIR if track == "research" else DIR / track
 
 
 def bundle_id(b: dict) -> str:
@@ -54,11 +76,14 @@ def bundle_id(b: dict) -> str:
                                      default=str).encode()).hexdigest()[:12]
 
 
-def compare(champ: dict | None, chal: dict) -> tuple[bool, list[str]]:
+def compare(champ: dict | None, chal: dict, track: str = "research") -> tuple[bool, list[str]]:
     m = chal["dev_metrics"]
     reasons = []
     if chal.get("training_commercial_safe") != "true":
-        return False, ["research-track (non-commercial training data): recorded, never the commercial champion"]
+        return False, ["non-commercial training data: recorded, never a champion on either track"]
+    if track == "deployment" and not chal.get("mobile_feasible"):
+        ev = chal.get("mobile_evidence") or {}
+        return False, [f"deployment track: not mobile-feasible under MB1 ({ev.get('reason', 'no mobile evidence')})"]
     if m["worst_corpus_bonafide_rejection"] > GUARD_WORST_CORPUS:
         return False, [f"guard: worst-corpus bona fide rejection {m['worst_corpus_bonafide_rejection']:.3f} > {GUARD_WORST_CORPUS}"]
     dep = chal.get("corpus_dependence") or {}
@@ -80,19 +105,20 @@ def compare(champ: dict | None, chal: dict) -> tuple[bool, list[str]]:
     return (not worse and bool(better)), reasons
 
 
-def propose(chal: dict) -> tuple[bool, str, list[str]]:
-    DIR.mkdir(parents=True, exist_ok=True)
-    (DIR / "bundles").mkdir(exist_ok=True)
+def propose(chal: dict, track: str = "research") -> tuple[bool, str, list[str]]:
+    d = track_dir(track)
+    d.mkdir(parents=True, exist_ok=True)
+    (DIR / "bundles").mkdir(parents=True, exist_ok=True)
     bid = bundle_id(chal)
     p = DIR / "bundles" / f"{bid}.json"
     if not p.exists():
         p.write_text(json.dumps({**chal, "bundle_id": bid}, indent=1, default=float))
-    cur = DIR / "bundle.json"
+    cur = d / "bundle.json"
     champ = json.loads(cur.read_text()) if cur.exists() else None
-    ok, reasons = compare(champ, chal)
-    hist_p = DIR / "history.json"
+    ok, reasons = compare(champ, chal, track)
+    hist_p = d / "history.json"
     hist = json.loads(hist_p.read_text()) if hist_p.exists() else []
-    hist.append({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "challenger": bid, "name": chal.get("name"),
+    hist.append({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "track": track, "challenger": bid, "name": chal.get("name"),
                  "champion_before": champ.get("bundle_id") if champ else None, "promoted": ok, "reasons": reasons})
     hist_p.write_text(json.dumps(hist, indent=1))
     if ok:

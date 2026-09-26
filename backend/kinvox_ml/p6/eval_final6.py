@@ -43,7 +43,8 @@ from .registry6 import validated_cloners
 
 DOCS = BACKEND.parent / "docs" / "eval" / "phase6"
 PLAN = DOCS / "final_partition.json"
-BUNDLE = BACKEND / "kinvox_ml" / "champion_p6" / "bundle.json"
+CHAMPION_DIR = BACKEND / "kinvox_ml" / "champion_p6"
+BUNDLES = {"research": CHAMPION_DIR / "bundle.json", "deployment": CHAMPION_DIR / "deployment" / "bundle.json"}
 ENROL_FINAL = CACHE6 / "enrol_final_titanet.json"
 WIN = 64000
 # attack directory -> generator whose audited capability (registry6.CAPABILITY) decides how it counts
@@ -207,13 +208,13 @@ def _asnorm_scores(X, E, coh):
     return asnorm((X * E).sum(1), X, E, coh)
 
 
-def run() -> Path:
+def _score_track(bundle: dict, rec: dict) -> dict:
+    """Score ONE frozen champion on the final set. Called once per track inside a single one-shot
+    final run; the two tracks see identical data and identical code."""
     from .heads import load_head, score
     from .pipeline6 import decide_clip, llr_of
     from .speaker6 import load_enrol
 
-    rec = start_final()
-    bundle = json.loads(BUNDLE.read_text())
     bb = bundle["backbone"]
     fb = Bank6("final")
     ff = np.load(fb.dir / f"feat_{bb}.npy", mmap_mode="r")
@@ -234,7 +235,9 @@ def run() -> Path:
     tgt_idx = np.where(has_spk)[0]
     s_tgt = np.full(len(rows), -np.inf)
     s_tgt[tgt_idx] = _asnorm_scores(X[tgt_idx], np.stack([EV[spk[i]] for i in tgt_idx]), coh)
-    res = {"policy_sha256": rec["policy_sha256"], "started_at": rec["started_at"], "bundle_id": bundle.get("bundle_id"),
+    res = {"policy_sha256": rec["policy_sha256"], "started_at": rec["started_at"], "champion": bundle.get("name"),
+           "bundle_id": bundle.get("bundle_id"), "backbone": bb, "mode": bundle.get("mode"),
+           "mobile_evidence": bundle.get("mobile_evidence"), "mobile_feasible": bundle.get("mobile_feasible"),
            "bank_final_index_sha256": fb.meta["index_sha256"], "profiles": {}, "rows": {}}
     final_spk = sorted(s for s in EV if s.startswith(("crema_d:", "ears:")))
     rng = np.random.default_rng(66)
@@ -353,6 +356,24 @@ def run() -> Path:
     res["streaming"] = _streaming(bundle, model, bb)
     res["rows"].update(res["streaming"].pop("rows"))
     res["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    return res
+
+
+def run() -> Path:
+    """ONE-SHOT: score every frozen champion track on the same untouched final set, in one pass.
+
+    Both tracks are scored from the same start_final() record, the same bank and the same code, and
+    reported side by side. Their metrics are never combined: MB1 decides whether a model is
+    deployable, not whether the other track's security result is valid (bar Amendment 2)."""
+    rec = start_final()
+    res = {"policy_sha256": rec["policy_sha256"], "started_at": rec["started_at"], "tracks": {},
+           "note": "research = strongest demonstrated security ceiling (no resource constraint); "
+                   "deployment = strongest candidate inside the MB1 mobile envelope. Reported separately."}
+    for track, p in BUNDLES.items():
+        if not p.exists():
+            res["tracks"][track] = {"status": "NO FROZEN CHAMPION", "bundle": str(p.relative_to(BACKEND))}
+            continue
+        res["tracks"][track] = _score_track(json.loads(p.read_text()), rec)
     DOCS.mkdir(parents=True, exist_ok=True)
     out = DOCS / "FINAL-P6.json"
     out.write_text(json.dumps(res, indent=1, default=_json_default))

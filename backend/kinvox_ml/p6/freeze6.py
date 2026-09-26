@@ -32,7 +32,7 @@ STARTED = PKG / "FINAL_STARTED.json"
 FINAL_GEN = BACKEND / "p6_data" / "final_gen"
 POLICY_FILES = ["p6/registry6.py", "p6/provenance.py", "p6/augment6.py", "p6/streaming.py", "p6/evidence_schema.py", "p6/pipeline6.py",
                 "p6/speaker6.py", "p6/heads.py", "p6/backbones.py", "p6/bank6.py", "p6/eval_final6.py", "p6/final_set6.py",
-                "champion_p6/bundle.json"]
+                "champion_p6/bundle.json", "champion_p6/deployment/bundle.json"]
 DOC_FILES = ["docs/KINVOX_CM_SECURITY_BAR_PHASE6.md"]
 
 
@@ -44,11 +44,12 @@ def policy_hash() -> str:
     for rel in DOC_FILES:
         p = REPO / rel
         h.update(rel.encode() + b"\0" + (p.read_bytes() if p.exists() else b"<missing>") + b"\0")
-    bundle = ML / "champion_p6" / "bundle.json"
-    if bundle.exists():
-        b = json.loads(bundle.read_text())
-        h.update(str(b.get("checkpoint_hash")).encode())
-        h.update(str(b.get("speaker", {}).get("cohort_sha256")).encode())
+    for rel in ("champion_p6/bundle.json", "champion_p6/deployment/bundle.json"):
+        bundle = ML / rel
+        if bundle.exists():
+            b = json.loads(bundle.read_text())
+            h.update(str(b.get("checkpoint_hash")).encode())
+            h.update(str(b.get("speaker", {}).get("cohort_sha256")).encode())
     return h.hexdigest()
 
 

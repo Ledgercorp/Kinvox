@@ -153,3 +153,26 @@ weights were deleted for disk space and it is not in the Phase 6 final set. If s
 will be restored as a seen-family control (A3). If it stays out, **the Phase 6 final report loses
 the direct Phase 5 → Phase 6 regression comparison on that family**, and says so. Its absence
 does not block Phase 6.
+
+## 4. Specification conflict: promotion rule vs the MB1 mobile row (dual champion tracks)
+
+Found after the development matrix was read, resolved before any final audio was scored. Bar
+*Amendment 2* has the normative wording; this section records the evidence.
+
+The pre-registered Pareto rule has no resource term, so it promoted the best generaliser:
+
+| candidate | unseen-family acceptance | worst-corpus rejection | telephone rejection | dependence vs random | latency (4 threads) | MB1 |
+|---|---|---|---|---|---|---|
+| wavlm-groupdro-commercial | **0.302** | 0.148 | 0.018 | 0.94 | 550 ms | **fails** (~317 M params; 150 MB int8 / 0.5 s 1-thread budget) |
+| whisper-matched_proj_dann-commercial | 0.588 | 0.137 | — | 1.07 | 110 ms | expected to pass (measured in `mobile.json`) |
+
+The WavLM result is not a corpus shortcut: after INLP removes linear corpus identity its spoof EER
+moves 0.158 -> 0.149, i.e. *better* than nulling the same number of random directions (ratio 0.94).
+Corpus identity is nevertheless still highly recoverable from its representation (natural-corpora
+probe: 0.996 balanced accuracy at the raw backbone, 0.865 at the embedding), so the owner's rule
+"do not promote merely because its spoof EER is lower" was checked on the dependence test rather
+than on the probe alone.
+
+Resolution: two tracks, same metrics and guards, the deployment track additionally gated on MB1.
+The original rule, its bundle path and its history are untouched. Both champions are frozen before
+final scoring and evaluated once on the same final set, reported separately and never combined.

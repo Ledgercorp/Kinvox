@@ -194,6 +194,31 @@ def _isolated(fn_name: str, arg: str) -> dict:
     return json.loads(line[-1][4:]) if line else {"error": out.stderr[-500:]}
 
 
+MB1_INT8_MB = 150.0          # frozen bar row MB1
+MB1_LATENCY_1THREAD_S = 0.5  # per 2 s window, one thread of this machine
+
+
+def mb1(backbone: str) -> dict:
+    """MB1 eligibility for the DEPLOYMENT champion track, from docs/eval/phase6/mobile.json.
+    Thresholds are the frozen bar's; this only reads measurements, it never relaxes them."""
+    p = DOCS / "mobile.json"
+    if not p.exists():
+        return {"mobile_feasible": False, "reason": "mobile.json not built (run: python -m kinvox_ml.p6.mobile all)"}
+    d = json.load(open(p))
+    key = {"whisper": "whisper_base", "hubert": "hubert", "wavlm": "wavlm"}.get(backbone, backbone)
+    c = d.get(key) or {}
+    size = c.get("int8_mb") if c.get("int8_mb") is not None else c.get("int8_mb_estimate")
+    lat = c.get("latency_2s_int8_1thread") or c.get("latency_2s_fp32_1thread") or c.get("latency_2s_torch_fp32_1thread")
+    if size is None or lat is None:
+        return {"mobile_feasible": False, "reason": f"no size/latency measurement for {key}", "measured": c}
+    ok = size <= MB1_INT8_MB and lat <= MB1_LATENCY_1THREAD_S
+    why = [] if ok else ([f"int8 {size:.0f} MB > {MB1_INT8_MB:.0f} MB"] if size > MB1_INT8_MB else []) + \
+                        ([f"{lat:.2f} s/window on 1 thread > {MB1_LATENCY_1THREAD_S} s"] if lat > MB1_LATENCY_1THREAD_S else [])
+    return {"mobile_feasible": bool(ok), "backbone": backbone, "int8_mb": size, "latency_2s_1thread_s": lat,
+            "reason": "meets MB1" if ok else "; ".join(why), "source": "docs/eval/phase6/mobile.json",
+            "thresholds": {"int8_mb": MB1_INT8_MB, "latency_2s_1thread_s": MB1_LATENCY_1THREAD_S}}
+
+
 def all_candidates() -> Path:
     DOCS.mkdir(parents=True, exist_ok=True)
     res = {"note": "x86 CPU proxy (this container), not a phone; Core ML converted but not executed",
@@ -210,3 +235,5 @@ def all_candidates() -> Path:
 if __name__ == "__main__":
     if sys.argv[1:] == ["all"]:
         print(all_candidates())
+    elif sys.argv[1] == "mb1":
+        print(json.dumps({b: mb1(b) for b in ("whisper", "hubert", "wavlm")}, indent=1))

@@ -144,3 +144,44 @@ evidence that did not measure what its row claims. A row that loses its evidence
    25 % of genuine mass in training and in the calibration pools that set `tau_cm` and the
    streaming budget, and reported separately. They are never presented as conversation or
    telephone speech. The final genuine corpora, CREMA-D and EARS, are natural speech.
+
+## Amendment 2: dual champion tracks (specification conflict, post-development, pre-final)
+
+Made on 2026-09-26, after the development matrix was read and **before any final audio was scored**,
+on the owner's decision. **No threshold in this document changed.** Row MB1 is unchanged and is not
+relaxed. Details and receipts: `docs/eval/phase6/METHODOLOGY_AUDIT.md`.
+
+**The conflict.** The pre-registered Pareto promotion rule (`kinvox_ml/p6/champion6.py`) ranks a
+vector of security metrics and has no resource term. The frozen bar's MB1 row already required the
+champion to fit a phone (int8 <= 150 MB, <= 0.5 s per 2 s window on one thread). The rule therefore
+promoted WavLM-Large (~317 M parameters, 550 ms per window on four threads), which MB1 must fail.
+Preferring a smaller backbone by hand, or adding a mobile guard to the rule retroactively, would
+both be post-hoc changes driven by seeing results.
+
+**Resolution.** Promotion runs on two tracks with the *same* metric vector, tolerances, margins and
+guards:
+
+| Track | Eligibility | Question it answers | Paths |
+|---|---|---|---|
+| **Research champion** | none beyond the original guards | strongest demonstrated security / generalisation ceiling | `champion_p6/bundle.json`, `champion_p6/history.json` (the original rule's paths and history, **not rewritten**) |
+| **Deployment champion** | additionally must satisfy MB1 (`mobile_feasible`, evidence in `mobile_evidence` from `docs/eval/phase6/mobile.json`) | strongest candidate inside the mobile resource envelope | `champion_p6/deployment/bundle.json`, `champion_p6/deployment/history.json` |
+
+A model may hold both titles. Non-commercial training data still bars a model from either track.
+
+**Rules for the final evaluation.**
+- Both champions are frozen **before** any final audio is scored, and both are covered by the Phase 6
+  policy fingerprint (`freeze6.POLICY_FILES`).
+- Both are scored **once**, in a single one-shot pass, on the same untouched final set, with the same
+  code (`eval_final6.run` iterates the tracks from one `start_final()` record).
+- Every security row is reported for **both**. Metrics are never combined across tracks, no champion
+  is switched after final results are seen, and one track's success never compensates for the
+  other's failure.
+- MB1 decides whether a model is **deployable**, not whether the other track's security result is
+  **valid**.
+
+**How the conclusion must be stated.**
+- Research champion passes the security bar but fails MB1: Kinvox has demonstrated the capability
+  experimentally but has **not** compressed or distilled it into a phone-deployable model.
+- Deployment champion fails the security bar: Kinvox does **not** yet have a deployable security
+  model.
+- Both fail: stated plainly, with no averaging between them.

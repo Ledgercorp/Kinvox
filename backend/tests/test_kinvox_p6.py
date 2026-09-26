@@ -480,3 +480,76 @@ def test_dependence_guard_rejects_corpus_routed_challenger(tmp_path, monkeypatch
     assert not ok and any("depends on corpus" in r for r in reasons)
     ok, _, _ = ch.propose({**base, "corpus_dependence": {"eer_before": 0.10, "eer_after": 0.30, "eer_after_random_null": 0.28}})   # collateral, not corpus
     assert ok
+
+
+# --------------------------------------------------------------------------- dual champion tracks (bar Amendment 2)
+
+
+def _chal(name, unseen, worst=0.05, tel=0.02, probe=0.1, mobile=None, safe="true"):
+    c = {"name": name, "detectors": {"x": name}, "fusion": {}, "thresholds": {}, "speaker": {}, "stream": {},
+         "training_commercial_safe": safe,
+         "dev_metrics": {"unseen_family_acceptance": unseen, "worst_corpus_bonafide_rejection": worst,
+                         "telephone_bonafide_rejection": tel, "corpus_probe_advantage": probe}}
+    if mobile is not None:
+        c["mobile_feasible"] = mobile
+        c["mobile_evidence"] = {"reason": "meets MB1" if mobile else "int8 317 MB > 150 MB"}
+    return c
+
+
+def test_deployment_track_gates_on_mb1_research_track_does_not(tmp_path, monkeypatch):
+    from kinvox_ml.p6 import champion6 as ch
+
+    monkeypatch.setattr(ch, "DIR", tmp_path)
+    big = _chal("wavlm-groupdro", 0.30, mobile=False)      # best security, fails MB1
+    small = _chal("whisper-matched_proj_dann", 0.59, mobile=True)
+    assert ch.propose(big, "research")[0]                   # research ignores resources
+    ok, _, reasons = ch.propose(big, "deployment")
+    assert not ok and any("not mobile-feasible" in r for r in reasons)
+    assert ch.propose(small, "deployment")[0]               # weaker but deployable: its own track's champion
+    research = json.loads((tmp_path / "bundle.json").read_text())
+    deploy = json.loads((tmp_path / "deployment" / "bundle.json").read_text())
+    assert research["name"] == "wavlm-groupdro" and deploy["name"] == "whisper-matched_proj_dann"
+    # the two tracks keep separate histories; the research history stays at the original path
+    assert (tmp_path / "history.json").exists() and (tmp_path / "deployment" / "history.json").exists()
+    assert {h["track"] for h in json.loads((tmp_path / "history.json").read_text())} == {"research"}
+
+
+def test_tracks_apply_the_same_security_rule_and_no_track_bypasses_guards(tmp_path, monkeypatch):
+    from kinvox_ml.p6 import champion6 as ch
+
+    monkeypatch.setattr(ch, "DIR", tmp_path)
+    for track in ch.TRACKS:
+        assert not ch.propose(_chal("guard-worst", 0.10, worst=0.25, mobile=True), track)[0]          # worst-corpus guard
+        assert not ch.propose(_chal("research-data", 0.10, mobile=True, safe="false"), track)[0]      # licence guard
+        dep = {**_chal("corpus-routed", 0.10, mobile=True), "corpus_dependence": {"eer_before": 0.10, "eer_after": 0.30, "eer_after_random_null": 0.12}}
+        assert not ch.propose(dep, track)[0]                                                          # dependence guard
+    # identical metric vector, tolerances and margins on both tracks
+    assert ch.compare(None, _chal("a", 0.1, mobile=True), "research")[0] == ch.compare(None, _chal("a", 0.1, mobile=True), "deployment")[0]
+
+
+def test_freeze_covers_both_champion_bundles_and_final_scores_both_tracks():
+    from kinvox_ml.p6 import eval_final6, freeze6
+
+    assert "champion_p6/bundle.json" in freeze6.POLICY_FILES
+    assert "champion_p6/deployment/bundle.json" in freeze6.POLICY_FILES     # a swapped deployment champion changes the fingerprint
+    assert set(eval_final6.BUNDLES) == {"research", "deployment"}
+    import re
+
+    src = (Path(__file__).resolve().parents[1] / "kinvox_ml" / "p6" / "eval_final6.py").read_text()
+    calls = re.findall(r"^\s*\w+\s*=\s*start_final\(\)", src, re.M)
+    assert len(calls) == 1, "both tracks must be scored inside ONE one-shot final run"
+
+
+def test_mb1_helper_reads_measurements_and_never_relaxes_the_bar(tmp_path, monkeypatch):
+    from kinvox_ml.p6 import mobile
+
+    monkeypatch.setattr(mobile, "DOCS", tmp_path)
+    (tmp_path / "mobile.json").write_text(json.dumps({
+        "whisper_base": {"int8_mb": 40.0, "latency_2s_int8_1thread": 0.2},
+        "wavlm": {"int8_mb_estimate": 317.0, "latency_2s_torch_fp32_1thread": 2.0}}))
+    assert mobile.mb1("whisper")["mobile_feasible"] is True
+    w = mobile.mb1("wavlm")
+    assert w["mobile_feasible"] is False and "317" in w["reason"] and "1 thread" in w["reason"]
+    assert (mobile.MB1_INT8_MB, mobile.MB1_LATENCY_1THREAD_S) == (150.0, 0.5)   # frozen bar values
+    monkeypatch.setattr(mobile, "DOCS", tmp_path / "missing")
+    assert mobile.mb1("whisper")["mobile_feasible"] is False                    # no evidence => not eligible
