@@ -207,5 +207,76 @@
    "unseen_family_acceptance 0.302 -> 0.975 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.022 ; corpus_probe_advantage 0.603 -> 0.658",
    "worse beyond tolerance on: unseen_family_acceptance, corpus_probe_advantage"
   ]
+ },
+ {
+  "at": "2026-09-26T15:43:00Z",
+  "track": "research",
+  "challenger": "a74c0ce182d4",
+  "name": "wavlm-matched_plus-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.781 ; worst_corpus_bonafide_rejection 0.148 -> 0.082 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.603 -> 0.640",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "at": "2026-09-26T15:43:02Z",
+  "track": "research",
+  "challenger": "64d6065e7a47",
+  "name": "wavlm-matched_proj_dann-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.828 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.015 ; corpus_probe_advantage 0.603 -> 0.638",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "at": "2026-09-26T15:43:03Z",
+  "track": "research",
+  "challenger": "c7454a6d2f69",
+  "name": "hubert-matched-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 1.000 ; worst_corpus_bonafide_rejection 0.148 -> 0.051 ; telephone_bonafide_rejection 0.018 -> 0.060 ; corpus_probe_advantage 0.603 -> 0.606",
+   "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection"
+  ]
+ },
+ {
+  "at": "2026-09-26T15:43:04Z",
+  "track": "research",
+  "challenger": "e6222f3cfaed",
+  "name": "hubert-matched_plus-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.983 ; worst_corpus_bonafide_rejection 0.148 -> 0.142 ; telephone_bonafide_rejection 0.018 -> 0.050 ; corpus_probe_advantage 0.603 -> 0.673",
+   "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection, corpus_probe_advantage",
+   "not better by the margin on any metric"
+  ]
+ },
+ {
+  "at": "2026-09-26T15:43:05Z",
+  "track": "research",
+  "challenger": "9850ff7758e6",
+  "name": "hubert-matched_proj_dann-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "guard: spoof separability depends on corpus identity (EER 0.222 -> 0.419 after corpus nulling, vs 0.222 after random nulling)"
+  ]
+ },
+ {
+  "at": "2026-09-26T15:43:06Z",
+  "track": "research",
+  "challenger": "cbc6d0927b24",
+  "name": "hubert-proj_dann-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "guard: worst-corpus bona fide rejection 0.203 > 0.2"
+  ]
  }
 ]
