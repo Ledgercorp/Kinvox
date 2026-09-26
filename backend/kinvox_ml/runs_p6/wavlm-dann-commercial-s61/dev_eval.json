@@ -175,12 +175,105 @@
    ]
   }
  },
+ "deveval_acceptance_by_generator": {
+  "freevc": {
+   "k": 14,
+   "n": 384,
+   "rate": 0.036458333333333336,
+   "ci95": [
+    0.021839394731586338,
+    0.0602601015576204
+   ],
+   "seen_in_training": true
+  },
+  "knnvc": {
+   "k": 241,
+   "n": 388,
+   "rate": 0.6211340206185567,
+   "ci95": [
+    0.5718991295062802,
+    0.6679937251574412
+   ],
+   "seen_in_training": false
+  },
+  "pocket": {
+   "k": 226,
+   "n": 718,
+   "rate": 0.3147632311977716,
+   "ci95": [
+    0.28185439614557506,
+    0.3496437053769751
+   ],
+   "seen_in_training": false
+  },
+  "supertonic": {
+   "k": 87,
+   "n": 120,
+   "rate": 0.725,
+   "ci95": [
+    0.6390686764395932,
+    0.7969722015852385
+   ],
+   "seen_in_training": false
+  },
+  "tortoise": {
+   "k": 28,
+   "n": 104,
+   "rate": 0.2692307692307692,
+   "ci95": [
+    0.19333139862414106,
+    0.3615713476259146
+   ],
+   "seen_in_training": true
+  },
+  "yourtts": {
+   "k": 151,
+   "n": 464,
+   "rate": 0.3254310344827586,
+   "ci95": [
+    0.28438328488573583,
+    0.3693456695296047
+   ],
+   "seen_in_training": false
+  },
+  "zipvoice": {
+   "k": 181,
+   "n": 192,
+   "rate": 0.9427083333333334,
+   "ci95": [
+    0.9003366566999551,
+    0.9677118069563875
+   ],
+   "seen_in_training": false
+  }
+ },
+ "replay": {
+  "flagged_physical_replays": {
+   "k": 18,
+   "n": 1344,
+   "rate": 0.013392857142857142,
+   "ci95": [
+    0.008488160242105736,
+    0.021071396311127224
+   ]
+  },
+  "flagged_replay_sources": {
+   "k": 8,
+   "n": 400,
+   "rate": 0.02,
+   "ci95": [
+    0.010168264597915496,
+    0.038963870377777945
+   ]
+  },
+  "gap": -0.0066
+ },
  "corpus_probe_embedding": {
   "classes": 4,
   "n": 4416,
-  "balanced_accuracy": 0.9379,
+  "balanced_accuracy": 0.9376,
   "chance": 0.25,
-  "advantage": 0.6879
+  "advantage": 0.6876
  },
  "corpus_probe_backbone": {
   "classes": 4,
@@ -192,9 +285,9 @@
  "corpus_probe_natural_embedding": {
   "classes": 2,
   "n": 1940,
-  "balanced_accuracy": 0.9492,
+  "balanced_accuracy": 0.9488,
   "chance": 0.5,
-  "advantage": 0.4492
+  "advantage": 0.4488
  },
  "corpus_probe_natural_backbone": {
   "classes": 2,
@@ -204,23 +297,23 @@
   "advantage": 0.4962
  },
  "corpus_dependence": {
-  "eer_before": 0.2255,
-  "eer_after": 0.1855,
-  "eer_after_random_null": 0.224,
-  "ratio_vs_random": 0.828,
+  "eer_before": 0.2248,
+  "eer_after": 0.1812,
+  "eer_after_random_null": 0.2244,
+  "ratio_vs_random": 0.807,
   "rounds": 8,
   "directions": 25,
-  "corpus_probe_advantage_before": 0.5149,
-  "corpus_probe_advantage_after": 0.1232,
-  "ratio": 0.823,
+  "corpus_probe_advantage_before": 0.5126,
+  "corpus_probe_advantage_after": 0.1296,
+  "ratio": 0.806,
   "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
  },
  "construction_probe_embedding": {
   "classes": 2,
   "n": 4416,
-  "balanced_accuracy": 0.9882,
+  "balanced_accuracy": 0.9887,
   "chance": 0.5,
-  "advantage": 0.4882
+  "advantage": 0.4887
  },
  "construction_probe_backbone": {
   "classes": 2,
@@ -238,15 +331,20 @@
   "construction_bonafide": 0.477
  },
  "dev_metrics": {
-  "unseen_family_acceptance": 0.3987603305785124,
+  "unseen_family_acceptance": 0.9427083333333334,
   "worst_corpus_bonafide_rejection": 0.15346534653465346,
   "telephone_bonafide_rejection": 0.015,
-  "corpus_probe_advantage": 0.6879,
+  "corpus_probe_advantage": 0.6876,
   "corpus_probe_projection_advantage": null,
-  "corpus_probe_natural_advantage": 0.4492,
+  "corpus_probe_natural_advantage": 0.4488,
   "unseen_families": {
    "kitten-tts": 0.1111111111111111,
-   "vc-knn-retrieval": 0.3987603305785124
+   "vc-knn-retrieval": 0.3987603305785124,
+   "vc-knn-retrieval:knnvc": 0.6211340206185567,
+   "ar-continuous-latent-lm:pocket": 0.3147632311977716,
+   "flow-matching:supertonic": 0.725,
+   "vits:yourtts": 0.3254310344827586,
+   "flow-matching:zipvoice": 0.9427083333333334
   }
  }
 }

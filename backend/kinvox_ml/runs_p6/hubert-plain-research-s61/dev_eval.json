@@ -175,6 +175,99 @@
    ]
   }
  },
+ "deveval_acceptance_by_generator": {
+  "freevc": {
+   "k": 3,
+   "n": 384,
+   "rate": 0.0078125,
+   "ci95": [
+    0.0026603928996866994,
+    0.022714914957954156
+   ],
+   "seen_in_training": true
+  },
+  "knnvc": {
+   "k": 286,
+   "n": 388,
+   "rate": 0.7371134020618557,
+   "ci95": [
+    0.6911402855627533,
+    0.7784372171832543
+   ],
+   "seen_in_training": false
+  },
+  "pocket": {
+   "k": 35,
+   "n": 718,
+   "rate": 0.04874651810584958,
+   "ci95": [
+    0.03525632045627339,
+    0.0670398065610667
+   ],
+   "seen_in_training": false
+  },
+  "supertonic": {
+   "k": 5,
+   "n": 120,
+   "rate": 0.041666666666666664,
+   "ci95": [
+    0.017926452505837805,
+    0.0938421292954309
+   ],
+   "seen_in_training": false
+  },
+  "tortoise": {
+   "k": 5,
+   "n": 104,
+   "rate": 0.04807692307692308,
+   "ci95": [
+    0.020707736946876366,
+    0.10764347445948261
+   ],
+   "seen_in_training": true
+  },
+  "yourtts": {
+   "k": 12,
+   "n": 464,
+   "rate": 0.02586206896551724,
+   "ci95": [
+    0.01485478087964574,
+    0.044655959507699045
+   ],
+   "seen_in_training": true
+  },
+  "zipvoice": {
+   "k": 39,
+   "n": 192,
+   "rate": 0.203125,
+   "ci95": [
+    0.15230009131255312,
+    0.26559682129437
+   ],
+   "seen_in_training": true
+  }
+ },
+ "replay": {
+  "flagged_physical_replays": {
+   "k": 502,
+   "n": 1344,
+   "rate": 0.37351190476190477,
+   "ci95": [
+    0.34804460893948724,
+    0.3997002299199158
+   ]
+  },
+  "flagged_replay_sources": {
+   "k": 108,
+   "n": 400,
+   "rate": 0.27,
+   "ci95": [
+    0.22883207265888467,
+    0.3155437420169685
+   ]
+  },
+  "gap": 0.1035
+ },
  "corpus_probe_embedding": {
   "classes": 4,
   "n": 4416,
@@ -238,7 +331,7 @@
   "construction_bonafide": 0.4181
  },
  "dev_metrics": {
-  "unseen_family_acceptance": 0.6890495867768595,
+  "unseen_family_acceptance": 0.7371134020618557,
   "worst_corpus_bonafide_rejection": 0.28125,
   "telephone_bonafide_rejection": 0.04,
   "corpus_probe_advantage": 0.659,
@@ -246,7 +339,10 @@
   "corpus_probe_natural_advantage": 0.401,
   "unseen_families": {
    "kitten-tts": 0.07222222222222222,
-   "vc-knn-retrieval": 0.6890495867768595
+   "vc-knn-retrieval": 0.6890495867768595,
+   "vc-knn-retrieval:knnvc": 0.7371134020618557,
+   "ar-continuous-latent-lm:pocket": 0.04874651810584958,
+   "flow-matching:supertonic": 0.041666666666666664
   }
  }
 }

@@ -175,6 +175,99 @@
    ]
   }
  },
+ "deveval_acceptance_by_generator": {
+  "freevc": {
+   "k": 7,
+   "n": 384,
+   "rate": 0.018229166666666668,
+   "ci95": [
+    0.008857538845345327,
+    0.03714474662377403
+   ],
+   "seen_in_training": true
+  },
+  "knnvc": {
+   "k": 215,
+   "n": 388,
+   "rate": 0.5541237113402062,
+   "ci95": [
+    0.5043736526794923,
+    0.6028125164255748
+   ],
+   "seen_in_training": false
+  },
+  "pocket": {
+   "k": 42,
+   "n": 718,
+   "rate": 0.0584958217270195,
+   "ci95": [
+    0.04356480119051363,
+    0.0781261625887975
+   ],
+   "seen_in_training": false
+  },
+  "supertonic": {
+   "k": 5,
+   "n": 120,
+   "rate": 0.041666666666666664,
+   "ci95": [
+    0.017926452505837805,
+    0.0938421292954309
+   ],
+   "seen_in_training": false
+  },
+  "tortoise": {
+   "k": 6,
+   "n": 104,
+   "rate": 0.057692307692307696,
+   "ci95": [
+    0.026706181629780633,
+    0.120190748682826
+   ],
+   "seen_in_training": true
+  },
+  "yourtts": {
+   "k": 13,
+   "n": 464,
+   "rate": 0.028017241379310345,
+   "ci95": [
+    0.016445081930764726,
+    0.04734060963663757
+   ],
+   "seen_in_training": true
+  },
+  "zipvoice": {
+   "k": 21,
+   "n": 192,
+   "rate": 0.109375,
+   "ci95": [
+    0.07265800329326073,
+    0.16141688171584861
+   ],
+   "seen_in_training": true
+  }
+ },
+ "replay": {
+  "flagged_physical_replays": {
+   "k": 237,
+   "n": 1344,
+   "rate": 0.17633928571428573,
+   "ci95": [
+    0.1568945811352012,
+    0.19762897712268315
+   ]
+  },
+  "flagged_replay_sources": {
+   "k": 82,
+   "n": 400,
+   "rate": 0.205,
+   "ci95": [
+    0.1683322182508118,
+    0.24728023970299978
+   ]
+  },
+  "gap": -0.0287
+ },
  "corpus_probe_embedding": {
   "classes": 4,
   "n": 4416,
@@ -246,7 +339,10 @@
   "corpus_probe_natural_advantage": 0.3639,
   "unseen_families": {
    "kitten-tts": 0.09444444444444444,
-   "vc-knn-retrieval": 0.6446280991735537
+   "vc-knn-retrieval": 0.6446280991735537,
+   "vc-knn-retrieval:knnvc": 0.5541237113402062,
+   "ar-continuous-latent-lm:pocket": 0.0584958217270195,
+   "flow-matching:supertonic": 0.041666666666666664
   }
  }
 }

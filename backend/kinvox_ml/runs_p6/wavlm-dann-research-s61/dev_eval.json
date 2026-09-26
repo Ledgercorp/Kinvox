@@ -1,5 +1,5 @@
 {
- "tau": 1.0834380388259888,
+ "tau": 1.0834401845932007,
  "eer_calib_a": 0.13426970252361484,
  "bonafide_rejection_by_corpus": {
   "audiomnist": {
@@ -175,12 +175,105 @@
    ]
   }
  },
+ "deveval_acceptance_by_generator": {
+  "freevc": {
+   "k": 9,
+   "n": 384,
+   "rate": 0.0234375,
+   "ci95": [
+    0.012378431449603735,
+    0.04393734282525487
+   ],
+   "seen_in_training": true
+  },
+  "knnvc": {
+   "k": 130,
+   "n": 388,
+   "rate": 0.33505154639175255,
+   "ci95": [
+    0.2899048255603736,
+    0.3834325638337079
+   ],
+   "seen_in_training": false
+  },
+  "pocket": {
+   "k": 116,
+   "n": 718,
+   "rate": 0.1615598885793872,
+   "ci95": [
+    0.13645109583819628,
+    0.19027099942480882
+   ],
+   "seen_in_training": false
+  },
+  "supertonic": {
+   "k": 37,
+   "n": 120,
+   "rate": 0.30833333333333335,
+   "ci95": [
+    0.23272612182675728,
+    0.3958316487446824
+   ],
+   "seen_in_training": false
+  },
+  "tortoise": {
+   "k": 10,
+   "n": 104,
+   "rate": 0.09615384615384616,
+   "ci95": [
+    0.05306939630901405,
+    0.1680104096285833
+   ],
+   "seen_in_training": true
+  },
+  "yourtts": {
+   "k": 36,
+   "n": 464,
+   "rate": 0.07758620689655173,
+   "ci95": [
+    0.05656626407204635,
+    0.10554330463667902
+   ],
+   "seen_in_training": true
+  },
+  "zipvoice": {
+   "k": 54,
+   "n": 192,
+   "rate": 0.28125,
+   "ci95": [
+    0.22242419981820605,
+    0.3486577357868952
+   ],
+   "seen_in_training": true
+  }
+ },
+ "replay": {
+  "flagged_physical_replays": {
+   "k": 18,
+   "n": 1344,
+   "rate": 0.013392857142857142,
+   "ci95": [
+    0.008488160242105736,
+    0.021071396311127224
+   ]
+  },
+  "flagged_replay_sources": {
+   "k": 6,
+   "n": 400,
+   "rate": 0.015,
+   "ci95": [
+    0.006892197870136998,
+    0.03233506351155325
+   ]
+  },
+  "gap": -0.0016
+ },
  "corpus_probe_embedding": {
   "classes": 4,
   "n": 4416,
-  "balanced_accuracy": 0.927,
+  "balanced_accuracy": 0.9273,
   "chance": 0.25,
-  "advantage": 0.677
+  "advantage": 0.6773
  },
  "corpus_probe_backbone": {
   "classes": 4,
@@ -192,9 +285,9 @@
  "corpus_probe_natural_embedding": {
   "classes": 2,
   "n": 1940,
-  "balanced_accuracy": 0.9526,
+  "balanced_accuracy": 0.9523,
   "chance": 0.5,
-  "advantage": 0.4526
+  "advantage": 0.4523
  },
  "corpus_probe_natural_backbone": {
   "classes": 2,
@@ -205,22 +298,22 @@
  },
  "corpus_dependence": {
   "eer_before": 0.1638,
-  "eer_after": 0.1343,
-  "eer_after_random_null": 0.165,
-  "ratio_vs_random": 0.814,
+  "eer_after": 0.1315,
+  "eer_after_random_null": 0.1644,
+  "ratio_vs_random": 0.8,
   "rounds": 8,
   "directions": 25,
-  "corpus_probe_advantage_before": 0.5785,
-  "corpus_probe_advantage_after": 0.2585,
-  "ratio": 0.82,
+  "corpus_probe_advantage_before": 0.578,
+  "corpus_probe_advantage_after": 0.2145,
+  "ratio": 0.803,
   "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
  },
  "construction_probe_embedding": {
   "classes": 2,
   "n": 4416,
-  "balanced_accuracy": 0.9859,
+  "balanced_accuracy": 0.9857,
   "chance": 0.5,
-  "advantage": 0.4859
+  "advantage": 0.4857
  },
  "construction_probe_backbone": {
   "classes": 2,
@@ -238,15 +331,18 @@
   "construction_bonafide": 0.3106
  },
  "dev_metrics": {
-  "unseen_family_acceptance": 0.2365702479338843,
+  "unseen_family_acceptance": 0.33505154639175255,
   "worst_corpus_bonafide_rejection": 0.1349009900990099,
   "telephone_bonafide_rejection": 0.02,
-  "corpus_probe_advantage": 0.677,
+  "corpus_probe_advantage": 0.6773,
   "corpus_probe_projection_advantage": null,
-  "corpus_probe_natural_advantage": 0.4526,
+  "corpus_probe_natural_advantage": 0.4523,
   "unseen_families": {
    "kitten-tts": 0.05555555555555555,
-   "vc-knn-retrieval": 0.2365702479338843
+   "vc-knn-retrieval": 0.2365702479338843,
+   "vc-knn-retrieval:knnvc": 0.33505154639175255,
+   "ar-continuous-latent-lm:pocket": 0.1615598885793872,
+   "flow-matching:supertonic": 0.30833333333333335
   }
  }
 }
