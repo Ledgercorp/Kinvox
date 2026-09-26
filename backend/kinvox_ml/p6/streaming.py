@@ -15,6 +15,16 @@ States, with hysteresis and persistence:
     down-steps happen only when C_t falls below (threshold - hysteresis) of the current state.
 One anomalous window can raise WATCH at most; it can never produce HIGH_RISK.
 
+Escalation needs SUSTAINED evidence, not just a high accumulator. Measured 2026-09-26: with
+escalation keyed on the accumulator alone, injecting one clipped extreme window into a genuine call
+drove 6 of 93 calls to HIGH_RISK - the spike lifted C_t past a_high by itself and ordinary following
+windows kept it above a_susp, satisfying `persist` on borrowed evidence. Two structural bounds fix
+this, and both only make escalation HARDER (spec compliance, not threshold tuning):
+    max_step   one window may add at most a_high / min_high_windows to the accumulator, so reaching
+               HIGH_RISK needs at least min_high_windows windows of evidence by construction;
+    sup        SUSPICIOUS and HIGH_RISK also need a run of consecutive windows whose OWN llr exceeds
+               support_llr, which resets on the first non-supporting window.
+
 Metrics (per call): time to first WATCH / SUSPICIOUS / HIGH_RISK; for attacks, seconds the call
 stays below SUSPICIOUS ("seconds fooled"); for genuine calls, warning events (entries into
 SUSPICIOUS or above) per call and per minute, and WATCH blips.
@@ -41,6 +51,13 @@ class StreamParams:
     hop_seconds: float = 1.0
     window_seconds: float = 2.0
     llr_clip: float = 6.0          # bounds any single window's contribution
+    support_llr: float = 0.0       # a window "supports" spoof when its own clipped llr exceeds this
+
+    @property
+    def max_step(self) -> float:
+        """Most any ONE window may add to the accumulator: a_high / min_high_windows. Reaching
+        HIGH_RISK therefore needs at least min_high_windows windows of evidence, by construction."""
+        return self.a_high / max(1, self.min_high_windows)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -53,19 +70,20 @@ class Trace:
 
 
 def run(llrs, p: StreamParams) -> Trace:
-    c, state, above = 0.0, 0, 0
+    c, state, above, sup = 0.0, 0, 0, 0
     tr = Trace()
     for t, l in enumerate(np.asarray(llrs, float)):
         l = float(np.clip(l, -p.llr_clip, p.llr_clip))
-        c = max(0.0, c + l - p.drift)
+        c = max(0.0, c + min(l - p.drift, p.max_step))      # bounded single-window gain
         above = above + 1 if c >= p.a_susp else 0
+        sup = sup + 1 if l > p.support_llr else 0     # consecutive windows carrying their OWN evidence
         thr_up = (p.a_watch, p.a_susp, p.a_high)
         # up
         if state == 0 and c >= p.a_watch:
             state = 1
-        if state == 1 and above >= p.persist:
+        if state == 1 and above >= p.persist and sup >= p.persist:
             state = 2
-        if state == 2 and c >= p.a_high and t + 1 >= p.min_high_windows and above >= p.persist:
+        if state == 2 and c >= p.a_high and t + 1 >= p.min_high_windows and above >= p.persist and sup >= p.min_high_windows:
             state = 3
         # down (hysteresis)
         while state > 0 and c < thr_up[state - 1] - p.hysteresis:

@@ -553,3 +553,31 @@ def test_mb1_helper_reads_measurements_and_never_relaxes_the_bar(tmp_path, monke
     assert (mobile.MB1_INT8_MB, mobile.MB1_LATENCY_1THREAD_S) == (150.0, 0.5)   # frozen bar values
     monkeypatch.setattr(mobile, "DOCS", tmp_path / "missing")
     assert mobile.mb1("whisper")["mobile_feasible"] is False                    # no evidence => not eligible
+
+
+# --------------------------------------------------------------------------- streaming: spike cannot escalate additively
+
+
+def test_one_extreme_window_cannot_escalate_even_from_an_elevated_accumulator():
+    """Regression for a measured spec violation: with escalation keyed on the accumulator alone, a
+    single clipped spike plus ordinary following windows drove 6/93 genuine calls to HIGH_RISK."""
+    from kinvox_ml.p6.streaming import StreamParams, run
+
+    p = StreamParams(drift=0.5, a_watch=1.5, a_susp=3.0, a_high=6.0)
+    # a call already accumulating mild evidence, then ONE huge window, then ordinary windows
+    llr = [0.6] * 8 + [p.llr_clip * 10] + [0.4] * 12
+    st = run(llr, p).states
+    assert "HIGH_RISK" not in st, "a single window must never reach HIGH_RISK"
+    assert "SUSPICIOUS" not in st, "a single window must never reach SUSPICIOUS"
+    # sustained genuine-looking spoof evidence still escalates
+    sustained = run([2.5] * 12, p).states
+    assert sustained[-1] == "HIGH_RISK"
+
+
+def test_support_run_resets_on_a_single_non_supporting_window():
+    from kinvox_ml.p6.streaming import StreamParams, run
+
+    p = StreamParams(drift=0.5, a_watch=1.5, a_susp=3.0, a_high=6.0, persist=2, min_high_windows=3)
+    # alternating supporting / non-supporting windows keep the accumulator high but never sustain
+    alt = run([4.0, -0.1] * 12, p).states
+    assert "HIGH_RISK" not in alt
