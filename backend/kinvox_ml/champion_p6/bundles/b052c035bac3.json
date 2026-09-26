@@ -16,7 +16,24 @@
    "bpcer_target": 0.05,
    "far_target": 0.01,
    "stream_budget_warnings_per_call": 0.05,
-   "impostor_trials_for_tau_spk": 2537
+   "impostor_trials_for_tau_spk": 2537,
+   "stream": {
+    "drift": 0.5,
+    "a_watch": 1.0,
+    "a_susp": 2.0,
+    "a_high": 4.0,
+    "hysteresis": 1.0,
+    "persist": 2,
+    "min_high_windows": 3,
+    "hop_seconds": 1.0,
+    "window_seconds": 2.0,
+    "llr_clip": 6.0,
+    "support_llr": 0.0
+   },
+   "stream_fit": {
+    "fitted_on": "sess_dev calib-a calls",
+    "grid_rows": 24
+   }
   },
   "IDENTITY": {
    "tau_cm_llr": 1.1958367819439868,
@@ -24,7 +41,24 @@
    "bpcer_target": 0.05,
    "far_target": 0.002,
    "stream_budget_warnings_per_call": 0.05,
-   "impostor_trials_for_tau_spk": 2537
+   "impostor_trials_for_tau_spk": 2537,
+   "stream": {
+    "drift": 0.5,
+    "a_watch": 1.0,
+    "a_susp": 2.0,
+    "a_high": 4.0,
+    "hysteresis": 1.0,
+    "persist": 2,
+    "min_high_windows": 3,
+    "hop_seconds": 1.0,
+    "window_seconds": 2.0,
+    "llr_clip": 6.0,
+    "support_llr": 0.0
+   },
+   "stream_fit": {
+    "fitted_on": "sess_dev calib-a calls",
+    "grid_rows": 24
+   }
   },
   "GUARDIAN": {
    "tau_cm_llr": 0.7989084805115851,
@@ -32,7 +66,24 @@
    "bpcer_target": 0.1,
    "far_target": 0.001,
    "stream_budget_warnings_per_call": 0.2,
-   "impostor_trials_for_tau_spk": 2537
+   "impostor_trials_for_tau_spk": 2537,
+   "stream": {
+    "drift": 0.5,
+    "a_watch": 1.0,
+    "a_susp": 2.0,
+    "a_high": 4.0,
+    "hysteresis": 1.0,
+    "persist": 2,
+    "min_high_windows": 3,
+    "hop_seconds": 1.0,
+    "window_seconds": 2.0,
+    "llr_clip": 6.0,
+    "support_llr": 0.0
+   },
+   "stream_fit": {
+    "fitted_on": "sess_dev calib-a calls",
+    "grid_rows": 24
+   }
   }
  },
  "speaker": {
@@ -67,9 +118,45 @@
   }
  },
  "stream": {
-  "STANDARD": null,
-  "IDENTITY": null,
-  "GUARDIAN": null
+  "STANDARD": {
+   "drift": 0.5,
+   "a_watch": 1.0,
+   "a_susp": 2.0,
+   "a_high": 4.0,
+   "hysteresis": 1.0,
+   "persist": 2,
+   "min_high_windows": 3,
+   "hop_seconds": 1.0,
+   "window_seconds": 2.0,
+   "llr_clip": 6.0,
+   "support_llr": 0.0
+  },
+  "IDENTITY": {
+   "drift": 0.5,
+   "a_watch": 1.0,
+   "a_susp": 2.0,
+   "a_high": 4.0,
+   "hysteresis": 1.0,
+   "persist": 2,
+   "min_high_windows": 3,
+   "hop_seconds": 1.0,
+   "window_seconds": 2.0,
+   "llr_clip": 6.0,
+   "support_llr": 0.0
+  },
+  "GUARDIAN": {
+   "drift": 0.5,
+   "a_watch": 1.0,
+   "a_susp": 2.0,
+   "a_high": 4.0,
+   "hysteresis": 1.0,
+   "persist": 2,
+   "min_high_windows": 3,
+   "hop_seconds": 1.0,
+   "window_seconds": 2.0,
+   "llr_clip": 6.0,
+   "support_llr": 0.0
+  }
  },
  "dev_metrics": {
   "unseen_family_acceptance": 0.975,
@@ -115,5 +202,5 @@
   }
  },
  "metric_scope": "complete: CALIB + DEV-EVAL unseen families, replay bank included",
- "bundle_id": "260e1938eaf3"
+ "bundle_id": "b052c035bac3"
 }

@@ -1,6 +1,6 @@
 [
  {
-  "at": "2026-09-26T15:58:32Z",
+  "at": "2026-09-26T17:10:09Z",
   "track": "deployment",
   "challenger": "2d8451157b04",
   "name": "whisper-plain-commercial-s61",
@@ -11,7 +11,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:34Z",
+  "at": "2026-09-26T17:10:11Z",
   "track": "deployment",
   "challenger": "00381fe00c2f",
   "name": "whisper-balanced-commercial-s61",
@@ -22,7 +22,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:35Z",
+  "at": "2026-09-26T17:10:12Z",
   "track": "deployment",
   "challenger": "468f71b3d3ea",
   "name": "whisper-groupdro-commercial-s61",
@@ -33,7 +33,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:36Z",
+  "at": "2026-09-26T17:10:15Z",
   "track": "deployment",
   "challenger": "735c6d276b76",
   "name": "hubert-plain-commercial-s61",
@@ -44,7 +44,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:37Z",
+  "at": "2026-09-26T17:10:16Z",
   "track": "deployment",
   "challenger": "8607ae689046",
   "name": "hubert-balanced-commercial-s61",
@@ -55,7 +55,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:38Z",
+  "at": "2026-09-26T17:10:18Z",
   "track": "deployment",
   "challenger": "a4b6fe96f118",
   "name": "hubert-groupdro-commercial-s61",
@@ -66,7 +66,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:40Z",
+  "at": "2026-09-26T17:10:19Z",
   "track": "deployment",
   "challenger": "dfbb442c0664",
   "name": "whisper-dann-commercial-s61",
@@ -77,7 +77,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:42Z",
+  "at": "2026-09-26T17:10:21Z",
   "track": "deployment",
   "challenger": "55487934107c",
   "name": "whisper-proj_dann-commercial-s61",
@@ -89,7 +89,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:44Z",
+  "at": "2026-09-26T17:10:23Z",
   "track": "deployment",
   "challenger": "d33cf638af3f",
   "name": "whisper-matched-commercial-s61",
@@ -101,7 +101,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:46Z",
+  "at": "2026-09-26T17:10:24Z",
   "track": "deployment",
   "challenger": "612ef99cc68d",
   "name": "whisper-matched_plus-commercial-s61",
@@ -112,7 +112,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:47Z",
+  "at": "2026-09-26T17:10:26Z",
   "track": "deployment",
   "challenger": "dcba95acb521",
   "name": "whisper-matched_proj_dann-commercial-s61",
@@ -123,7 +123,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:49Z",
+  "at": "2026-09-26T17:10:27Z",
   "track": "deployment",
   "challenger": "2295dd5bf700",
   "name": "hubert-dann-commercial-s61",
@@ -136,9 +136,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:50Z",
+  "at": "2026-09-26T17:10:36Z",
   "track": "deployment",
-  "challenger": "77519b84c46a",
+  "challenger": "2dff207a026e",
   "name": "wavlm-plain-commercial-s61",
   "champion_before": "dcba95acb521",
   "promoted": false,
@@ -147,9 +147,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:51Z",
+  "at": "2026-09-26T17:10:39Z",
   "track": "deployment",
-  "challenger": "13fb43b5f50c",
+  "challenger": "a8b9460bd316",
   "name": "wavlm-balanced-commercial-s61",
   "champion_before": "dcba95acb521",
   "promoted": false,
@@ -158,9 +158,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:53Z",
+  "at": "2026-09-26T17:10:43Z",
   "track": "deployment",
-  "challenger": "d795999a3b3d",
+  "challenger": "582ece8f2ca7",
   "name": "wavlm-dann-commercial-s61",
   "champion_before": "dcba95acb521",
   "promoted": false,
@@ -169,9 +169,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:54Z",
+  "at": "2026-09-26T17:10:45Z",
   "track": "deployment",
-  "challenger": "49e12de72f1b",
+  "challenger": "389bb590bf65",
   "name": "wavlm-groupdro-commercial-s61",
   "champion_before": "dcba95acb521",
   "promoted": false,
@@ -180,9 +180,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:56Z",
+  "at": "2026-09-26T17:10:48Z",
   "track": "deployment",
-  "challenger": "3017c64ed664",
+  "challenger": "a7dd99ff541b",
   "name": "wavlm-proj_dann-commercial-s61",
   "champion_before": "dcba95acb521",
   "promoted": false,
@@ -191,9 +191,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:57Z",
+  "at": "2026-09-26T17:10:51Z",
   "track": "deployment",
-  "challenger": "260e1938eaf3",
+  "challenger": "b052c035bac3",
   "name": "wavlm-matched-commercial-s61",
   "champion_before": "dcba95acb521",
   "promoted": false,
@@ -202,9 +202,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:58:58Z",
+  "at": "2026-09-26T17:10:55Z",
   "track": "deployment",
-  "challenger": "ecd50ddfb346",
+  "challenger": "f4452e76c834",
   "name": "wavlm-matched_plus-commercial-s61",
   "champion_before": "dcba95acb521",
   "promoted": false,
@@ -213,9 +213,9 @@
   ]
  },
  {
-  "at": "2026-09-26T15:59:00Z",
+  "at": "2026-09-26T17:10:57Z",
   "track": "deployment",
-  "challenger": "ddbbd78daa56",
+  "challenger": "3d4e14f8f12c",
   "name": "wavlm-matched_proj_dann-commercial-s61",
   "champion_before": "dcba95acb521",
   "promoted": false,
@@ -224,7 +224,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:59:01Z",
+  "at": "2026-09-26T17:10:58Z",
   "track": "deployment",
   "challenger": "8a0cc71b243e",
   "name": "hubert-matched-commercial-s61",
@@ -236,7 +236,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:59:02Z",
+  "at": "2026-09-26T17:10:59Z",
   "track": "deployment",
   "challenger": "23904694db32",
   "name": "hubert-matched_plus-commercial-s61",
@@ -249,7 +249,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:59:03Z",
+  "at": "2026-09-26T17:11:00Z",
   "track": "deployment",
   "challenger": "224a226ccb33",
   "name": "hubert-matched_proj_dann-commercial-s61",
@@ -260,7 +260,7 @@
   ]
  },
  {
-  "at": "2026-09-26T15:59:04Z",
+  "at": "2026-09-26T17:11:01Z",
   "track": "deployment",
   "challenger": "d650d2391534",
   "name": "hubert-proj_dann-commercial-s61",

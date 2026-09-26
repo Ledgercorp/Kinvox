@@ -241,14 +241,14 @@
   "unseen": 0.3419421487603306,
   "research": {
    "promoted": false,
-   "bundle": "77519b84c46a",
+   "bundle": "2dff207a026e",
    "reasons": [
     "guard: worst-corpus bona fide rejection 0.293 > 0.2"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "77519b84c46a",
+   "bundle": "2dff207a026e",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -260,7 +260,7 @@
   "unseen": 0.9427083333333334,
   "research": {
    "promoted": false,
-   "bundle": "13fb43b5f50c",
+   "bundle": "a8b9460bd316",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 0.943 ; worst_corpus_bonafide_rejection 0.137 -> 0.156 ; telephone_bonafide_rejection 0.015 -> 0.022 ; corpus_probe_advantage 0.685 -> 0.669",
     "worse beyond tolerance on: unseen_family_acceptance",
@@ -269,7 +269,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "13fb43b5f50c",
+   "bundle": "a8b9460bd316",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -281,7 +281,7 @@
   "unseen": 0.9427083333333334,
   "research": {
    "promoted": false,
-   "bundle": "d795999a3b3d",
+   "bundle": "582ece8f2ca7",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 0.943 ; worst_corpus_bonafide_rejection 0.137 -> 0.153 ; telephone_bonafide_rejection 0.015 -> 0.015 ; corpus_probe_advantage 0.685 -> 0.688",
     "worse beyond tolerance on: unseen_family_acceptance",
@@ -290,7 +290,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "d795999a3b3d",
+   "bundle": "582ece8f2ca7",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -302,14 +302,14 @@
   "unseen": 0.30165289256198347,
   "research": {
    "promoted": true,
-   "bundle": "49e12de72f1b",
+   "bundle": "389bb590bf65",
    "reasons": [
     "unseen_family_acceptance 0.588 -> 0.302 ; worst_corpus_bonafide_rejection 0.137 -> 0.148 ; telephone_bonafide_rejection 0.015 -> 0.018 ; corpus_probe_advantage 0.685 -> 0.603"
    ]
   },
   "deployment": {
    "promoted": false,
-   "bundle": "49e12de72f1b",
+   "bundle": "389bb590bf65",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -321,7 +321,7 @@
   "unseen": 0.921875,
   "research": {
    "promoted": false,
-   "bundle": "3017c64ed664",
+   "bundle": "a7dd99ff541b",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 0.922 ; worst_corpus_bonafide_rejection 0.148 -> 0.160 ; telephone_bonafide_rejection 0.018 -> 0.018 ; corpus_probe_advantage 0.603 -> 0.638",
     "worse beyond tolerance on: unseen_family_acceptance",
@@ -330,7 +330,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "3017c64ed664",
+   "bundle": "a7dd99ff541b",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -342,7 +342,7 @@
   "unseen": 0.975,
   "research": {
    "promoted": false,
-   "bundle": "260e1938eaf3",
+   "bundle": "b052c035bac3",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 0.975 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.022 ; corpus_probe_advantage 0.603 -> 0.658",
     "worse beyond tolerance on: unseen_family_acceptance, corpus_probe_advantage"
@@ -350,7 +350,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "260e1938eaf3",
+   "bundle": "b052c035bac3",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -362,7 +362,7 @@
   "unseen": 0.78125,
   "research": {
    "promoted": false,
-   "bundle": "ecd50ddfb346",
+   "bundle": "f4452e76c834",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 0.781 ; worst_corpus_bonafide_rejection 0.148 -> 0.082 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.603 -> 0.640",
     "worse beyond tolerance on: unseen_family_acceptance"
@@ -370,7 +370,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "ecd50ddfb346",
+   "bundle": "f4452e76c834",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
@@ -382,7 +382,7 @@
   "unseen": 0.828125,
   "research": {
    "promoted": false,
-   "bundle": "ddbbd78daa56",
+   "bundle": "3d4e14f8f12c",
    "reasons": [
     "unseen_family_acceptance 0.302 -> 0.828 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.015 ; corpus_probe_advantage 0.603 -> 0.638",
     "worse beyond tolerance on: unseen_family_acceptance"
@@ -390,7 +390,7 @@
   },
   "deployment": {
    "promoted": false,
-   "bundle": "ddbbd78daa56",
+   "bundle": "3d4e14f8f12c",
    "reasons": [
     "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
    ]
