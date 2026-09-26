@@ -190,8 +190,16 @@ def stream_dev(track: str = "deployment") -> Path:
                       "genuine_calls_with_warning": st.get("genuine", {}).get("calls_with_warning")}
     # single-window robustness: inject one extreme window into every genuine call
     p = streaming.StreamParams(**bundle["profiles"]["STANDARD"]["stream"])
-    spikes = [streaming.run(np.r_[c["llr"][:3], [p.llr_clip * 10], c["llr"][3:]], p).states for c in calls.values() if c["meta"]["kind"] == "genuine"]
-    res["single_spike_high_risk"] = rate(sum("HIGH_RISK" in s for s in spikes), len(spikes))
+    # A spike "causes" HIGH_RISK only if the same call does NOT reach it without the spike. Reporting
+    # the spiked count alone conflates the state machine's single-frame behaviour with ordinary
+    # detector false positives on calls whose own windows already lean spoof.
+    gen = [c for c in calls.values() if c["meta"]["kind"] == "genuine"]
+    hi = lambda llr: "HIGH_RISK" in streaming.run(llr, p).states
+    base = [hi(np.asarray(c["llr"])) for c in gen]
+    spiked = [hi(np.r_[np.asarray(c["llr"])[:3], [p.llr_clip * 10], np.asarray(c["llr"])[3:]]) for c in gen]
+    res["genuine_high_risk_without_spike"] = rate(sum(base), len(gen))
+    res["single_spike_high_risk"] = rate(sum(spiked), len(gen))
+    res["single_spike_high_risk_attributable"] = rate(sum(b and not a for a, b in zip(base, spiked)), len(gen))
     res["track"], res["champion"], res["backbone"] = track, bundle.get("name"), bb
     p_out = DOCS / f"streaming_dev_{track}.json"
     p_out.write_text(json.dumps(res, indent=1, default=float))
