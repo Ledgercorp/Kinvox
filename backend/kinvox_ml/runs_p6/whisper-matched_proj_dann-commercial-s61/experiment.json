@@ -1,0 +1,194 @@
+{
+ "experiment_id": "whisper-matched_proj_dann-commercial-s61",
+ "backbone": "whisper",
+ "mode": "matched_proj_dann",
+ "config": {
+  "experiment_id": "whisper-matched_proj_dann-commercial-s61",
+  "backbone": "whisper",
+  "mode": "matched_proj_dann",
+  "seed": 61,
+  "commercial_states": [
+   "true"
+  ],
+  "max_epochs": 40,
+  "patience": 6,
+  "lr": 0.001,
+  "weight_decay": 0.01,
+  "batch_size": 64
+ },
+ "seed": 61,
+ "bottleneck": 256,
+ "adversarial": true,
+ "adversary_attached_to": "projection",
+ "initialization": {
+  "type": "torch default",
+  "state_sha256": "a56e3563c775c221acc2bbd8e95a4cce96f114ae3dfcf278201c51dc8fb57263"
+ },
+ "train_windows": 7242,
+ "val_windows": 687,
+ "train_spoof_windows": 4026,
+ "matched_pair_units": 1176,
+ "corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "groups": [
+  "audiomnist|bonafide",
+  "audiomnist|spoof",
+  "fsdd|bonafide",
+  "fsdd|spoof",
+  "librispeech|bonafide",
+  "librispeech|spoof",
+  "speech_commands|bonafide",
+  "speech_commands|spoof",
+  "synthetic|spoof",
+  "vctk56|bonafide",
+  "vctk56|spoof"
+ ],
+ "bonafide_windows_by_construction": {
+  "natural-utterance": 2434,
+  "constructed-isolated-clips": 782
+ },
+ "trained_generators": [
+  "cv_vits",
+  "fastpitch",
+  "freevc",
+  "glowtts",
+  "kokoro",
+  "lj_vits",
+  "matcha",
+  "softvc",
+  "speedyspeech",
+  "tacotron2",
+  "tortoise",
+  "vctk_vits"
+ ],
+ "trained_bonafide_corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "training_commercial_safe": "true",
+ "bank_index_sha256": {
+  "train": "b8c094e3eb9dc7832867c45edcf48e4b0caebfc96c520b10edf2506f4917f30e",
+  "matched": "e7213aecccff6fa01f3347cbb5d96c30eaa4290ebedf88339cc16015a2ea72a5"
+ },
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 1.7926,
+   "val_loss": 0.3338,
+   "val_eer": 0.1444
+  },
+  {
+   "epoch": 1,
+   "train_loss": 2.4398,
+   "val_loss": 0.2727,
+   "val_eer": 0.1239
+  },
+  {
+   "epoch": 2,
+   "train_loss": 2.2944,
+   "val_loss": 0.3302,
+   "val_eer": 0.1705
+  },
+  {
+   "epoch": 3,
+   "train_loss": 2.5122,
+   "val_loss": 0.2389,
+   "val_eer": 0.0988
+  },
+  {
+   "epoch": 4,
+   "train_loss": 2.4734,
+   "val_loss": 0.2109,
+   "val_eer": 0.0819
+  },
+  {
+   "epoch": 5,
+   "train_loss": 3.038,
+   "val_loss": 0.2741,
+   "val_eer": 0.0886
+  },
+  {
+   "epoch": 6,
+   "train_loss": 1.7307,
+   "val_loss": 0.2248,
+   "val_eer": 0.0932
+  },
+  {
+   "epoch": 7,
+   "train_loss": 1.7074,
+   "val_loss": 0.2461,
+   "val_eer": 0.0932
+  },
+  {
+   "epoch": 8,
+   "train_loss": 2.0976,
+   "val_loss": 0.1991,
+   "val_eer": 0.0942
+  },
+  {
+   "epoch": 9,
+   "train_loss": 1.394,
+   "val_loss": 0.2407,
+   "val_eer": 0.1044
+  },
+  {
+   "epoch": 10,
+   "train_loss": 1.9634,
+   "val_loss": 0.1922,
+   "val_eer": 0.0886
+  },
+  {
+   "epoch": 11,
+   "train_loss": 1.7488,
+   "val_loss": 0.1948,
+   "val_eer": 0.0886
+  },
+  {
+   "epoch": 12,
+   "train_loss": 1.5964,
+   "val_loss": 0.2412,
+   "val_eer": 0.1091
+  },
+  {
+   "epoch": 13,
+   "train_loss": 1.9251,
+   "val_loss": 0.2866,
+   "val_eer": 0.0988
+  },
+  {
+   "epoch": 14,
+   "train_loss": 1.8377,
+   "val_loss": 0.2225,
+   "val_eer": 0.1034
+  },
+  {
+   "epoch": 15,
+   "train_loss": 1.4941,
+   "val_loss": 0.1986,
+   "val_eer": 0.0932
+  },
+  {
+   "epoch": 16,
+   "train_loss": 2.145,
+   "val_loss": 0.2868,
+   "val_eer": 0.1398
+  }
+ ],
+ "best_epoch": 10,
+ "model_hash": "dbcda1b111b2077234e434f2a3cc6b6cea6f18bbf930cd2da8932228d1f5de32",
+ "checkpoint_hash": "4cc77814de0c9922c2d849ef68d6d8723376dec77b8fe577a985231e73969bdf",
+ "parameters": 364557,
+ "runtime_seconds": 540.8,
+ "hardware": {
+  "threads": 4,
+  "torch": "2.14.0+cu130"
+ }
+}
