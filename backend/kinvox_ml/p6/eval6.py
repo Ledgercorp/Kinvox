@@ -203,6 +203,14 @@ def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
     if getattr(model, "proj", None) is not None:
         Pj = score(model, cf, embed="proj")
         res["corpus_probe_projection"] = probe(Pj[bona], list(corpus[bona]))
+    # natural-utterance corpora only (VCTK vs LibriSpeech: same read-sentence content, different device/
+    # channel). The 5-corpus probe also separates digit/word-string CONTENT from sentences, which any
+    # embedding that keeps phonetic content will do; this isolates the recording-channel shortcut.
+    nat = bona & np.array([construction(c or None) == "natural-utterance" for c in corpus])
+    res["corpus_probe_natural_embedding"] = probe(E[nat], list(corpus[nat]))
+    res["corpus_probe_natural_backbone"] = probe(raw[nat], list(corpus[nat]))
+    if getattr(model, "proj", None) is not None:
+        res["corpus_probe_natural_projection"] = probe(Pj[nat], list(corpus[nat]))
     # corpus dependence of spoof separability (train-val fit, calib-a test)
     tb, tf = banks.get("train"), feats.get("train")
     if tb is not None:
@@ -228,5 +236,6 @@ def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
                           "telephone_bonafide_rejection": res["bonafide_rejection_by_group"].get("telephone", {}).get("rate", float("nan")),
                           "corpus_probe_advantage": res["corpus_probe_embedding"].get("advantage", float("nan")),
                           "corpus_probe_projection_advantage": res.get("corpus_probe_projection", {}).get("advantage"),
+                          "corpus_probe_natural_advantage": res["corpus_probe_natural_embedding"].get("advantage"),
                           "unseen_families": unseen}
     return res

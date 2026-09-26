@@ -47,6 +47,9 @@ def rows() -> list[dict]:
             "corpus_probe_backbone": _adv(d.get("corpus_probe_backbone")),
             "corpus_probe_projection": _adv(d.get("corpus_probe_projection")),
             "corpus_probe_embedding": _adv(d.get("corpus_probe_embedding")),
+            "corpus_probe_natural_backbone": _adv(d.get("corpus_probe_natural_backbone")),
+            "corpus_probe_natural_projection": _adv(d.get("corpus_probe_natural_projection")),
+            "corpus_probe_natural_embedding": _adv(d.get("corpus_probe_natural_embedding")),
             "construction_probe_embedding": _adv(d.get("construction_probe_embedding")),
             "dependence_eer_before": dep.get("eer_before"), "dependence_eer_after": dep.get("eer_after"),
             "dependence_eer_after_random_null": dep.get("eer_after_random_null"),
@@ -79,6 +82,7 @@ def annotate(rows: list[dict]) -> list[dict]:
 def markdown(rows: list[dict]) -> str:
     hdr = ["run", "eer_calib_a", "unseen_family_acceptance", "worst_corpus_bonafide_rejection",
            "corpus_probe_backbone", "corpus_probe_projection", "corpus_probe_embedding",
+           "corpus_probe_natural_backbone", "corpus_probe_natural_projection", "corpus_probe_natural_embedding",
            "construction_probe_embedding", "dependence_ratio_vs_random", "latency_ms_2s_4threads", "promotable"]
     lines = ["# Phase 6 development triage", "",
              "Development data only (calib-a / dev-eval / train-val). Probe values are balanced-accuracy"
