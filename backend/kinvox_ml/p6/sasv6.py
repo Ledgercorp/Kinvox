@@ -79,7 +79,7 @@ def _pair_feats(sc: dict, E_cm: np.ndarray) -> np.ndarray:
     return np.hstack([sc["X"] * sc["E"], np.abs(sc["X"] - sc["E"]), E_cm])
 
 
-def study(run_dir: str) -> Path:
+def study(run_dir: str, out: str = "sasv.json") -> Path:
     from sklearn.linear_model import LogisticRegression
 
     run_dir = Path(run_dir)
@@ -150,11 +150,11 @@ def study(run_dir: str) -> Path:
     strong = test & veto
     res["monotonic_safety"] = {name: int(acc[strong].sum()) for name, acc in systems.items()}
     DOCS.mkdir(parents=True, exist_ok=True)
-    p = DOCS / "sasv.json"
+    p = DOCS / out
     p.write_text(json.dumps(res, indent=1, default=float))
     return p
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "study":
-        print(study(sys.argv[2]))
+        print(study(sys.argv[2], *sys.argv[3:]))

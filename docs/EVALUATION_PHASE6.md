@@ -1,0 +1,235 @@
+# Phase 6 evaluation: development record
+
+Phase 6 asks one question: can an entirely open, locally runnable stack tell a genuine caller
+from a modern target-speaker clone across unseen speakers, unseen synthesis families, unseen
+recording domains and realistic telephone conditions, fast enough to matter during a live call?
+
+This document is the **development record**. Every number in it comes from TRAIN and CALIB data
+(plus the dev-eval generators and the development replay/diagnostic banks). Model selection,
+anti-shortcut training, thresholds, streaming parameters and the two champion freezes were all
+made on these numbers, so **none of them is evidence of security**. The frozen bar
+(docs/KINVOX_CM_SECURITY_BAR_PHASE6.md, committed before any Phase 6 detector was trained) is
+measured only on the untouched final set, once, after the freeze; that result is reported
+separately.
+
+Phase 5 is unchanged: docs/EVALUATION_PHASE5.md and its final numbers stand as historical
+evidence and nothing here retunes, rescores or reuses them.
+
+## 1. Data actually used
+
+Genuine speech, by split (kinvox_ml/p6/gen6.py, partitions committed before any final
+generation):
+
+| Split | Corpora | Speakers | Clips | Construction label |
+|---|---|---|---|---|
+| TRAIN | vctk56 / librispeech | 43 / 170 | 1,720 / 255 | natural-utterance |
+| TRAIN | speech_commands / audiomnist / fsdd | 165 / 38 / 6 | 1,650 / 379 / 240 | constructed-isolated-clips |
+| CALIB | vctk56 / librispeech | 15 / 91 | 600 / 109 | natural-utterance |
+| CALIB | speech_commands / audiomnist | 85 / 22 | 850 / 219 | constructed-isolated-clips |
+| FINAL | crema_d / ears | 91 / 106 | 1,820 / 632 | natural-utterance (untouched) |
+
+Every corpus built by concatenating isolated word or digit recordings carries
+`construction = "constructed-isolated-clips"` and is never described as conversational or
+telephone speech. Those corpora are capped at **25 % of the bona fide half** of every training
+batch and of every threshold-fitting pool (`cap_constructed`, `balanced_weights` in
+kinvox_ml/p6/heads.py, `eval6.cap_constructed`), and false-alarm budgets and streaming
+parameters are fitted on natural genuine calls only. Constructed and natural genuine speech are
+also reported separately everywhere (`bonafide_rejection_by_construction`).
+
+Only **15 natural CALIB speakers** exist (VCTK56). This is the hard limit of the development
+set: development results can never satisfy the bar's 30-speaker minimum, which is why the final
+set is the authoritative measurement and why development numbers here are used for ranking, not
+for claims.
+
+## 2. Attack generators
+
+Development spoof: FreeVC and Tortoise (seen in training), kNN-VC, Kitten, Pocket, Supertonic,
+YourTTS and **ZipVoice** as held-out dev-eval families. ZipVoice was Phase 5's strongest failure,
+so its presence in dev-eval preserves a partial regression comparison even though storage did not
+permit adding it to the Phase 6 final set (see §9).
+
+Every generator that counts toward a target-speaker clone row was audited first
+(kinvox_ml/p6/capability6.py, docs/eval/phase6/generator_capability.json, criterion in
+docs/eval/phase6/METHODOLOGY_AUDIT.md §1): TRAIN speakers only, audio held in memory, never
+CM-scored, and it must place ≥ 80 % of conversions closer to a held-out utterance of the target
+than to the source with a mean similarity gain ≥ 0.10 over the source-target baseline. kNN-VC is
+the positive control. Generators that fail — including weak FreeVC output — remain
+synthetic-speech training material labelled `synthetic_audio = true`,
+`validated_target_impersonation = false`, and are excluded from clone-acceptance, SASV and
+speaker-compromise rows. Fixed-voice TTS is never substituted for a cloning attack.
+
+## 3. The experiment matrix
+
+Three frozen SSL backbones (Whisper-base ONNX, HuBERT-Base, WavLM-Large), eight training modes
+(plain, corpus-balanced, DANN, Group DRO, projection-DANN, matched, matched_plus,
+matched+projection-DANN), two licence tracks (commercial-safe, research-only; research-only runs
+are barred from ever becoming a champion). The full table with every probe is in
+docs/eval/phase6/triage.{json,md}; docs/eval/phase6/dev_matrix.json holds the raw metrics.
+
+Head: softmax over layer weights → LayerNorm → optional 256-d trainable bottleneck projection →
+MLP(256→128) → logit, with an optional corpus branch behind a gradient-reversal layer. When the
+projection exists the adversary attaches to the **projection**, not to the final head, so the
+learned representation itself is pushed away from corpus identity.
+
+## 4. Corpus shortcut: what we found
+
+Corpus recoverability is measured at three depths as balanced-accuracy advantage over chance:
+
+| | raw backbone | learned projection | detector embedding | natural corpora only (backbone → embedding) |
+|---|---|---|---|---|
+| Whisper (matched+proj-DANN) | 0.747 | 0.735 | 0.685 | 0.498 → 0.414 |
+| HuBERT (matched+proj-DANN) | 0.743 | 0.619 | 0.276 | 0.494 → 0.113 |
+| WavLM (Group DRO) | 0.746 | – | 0.603 | 0.496 → 0.365 |
+
+All three frozen backbones expose **near-perfect recording-corpus identity** (advantage 0.74 of a
+possible 0.75 over four classes; 0.50 of 0.50 between the two natural corpora). Head-level
+anti-shortcut objectives barely move that: they reduce recoverability in the final embedding but
+never remove it. Attaching the adversary to a trainable projection is the only thing that moves
+the *representation* (HuBERT 0.743 → 0.619 → 0.276).
+
+Whether the detector actually *depends* on that information is a separate question, and the
+honest answer needed a control. We null the corpus subspace with INLP and compare against
+removing the same **number** of directions at random (5 draws):
+`ratio_vs_random = EER after corpus nulling / EER after random nulling`.
+
+| run | EER before | after corpus nulling | after random nulling | ratio |
+|---|---|---|---|---|
+| wavlm-groupdro-commercial | 0.158 | 0.148 | 0.159 | **0.93** |
+| whisper-matched_proj_dann-commercial | 0.206 | 0.219 | 0.205 | **1.07** |
+| hubert-matched_proj_dann-commercial | 0.222 | 0.42 | 0.222 | **1.89** (guard fires) |
+
+For most runs the ratio sits near 1: removing corpus identity costs no more than removing the
+same number of arbitrary directions, so their spoof cue is **not routed through corpus
+identity**, even though corpus identity is sitting right there in the features. That reframes the
+unseen-family failures below as genuine generalisation weakness rather than a shortcut. Runs
+whose ratio exceeds 1.5 are refused promotion outright (`champion6.GUARD_DEPENDENCE`), which is
+what removed hubert-matched_proj_dann and several plain/balanced runs from contention.
+
+Construction (constructed vs natural genuine speech) is recoverable at ~0.49 of 0.50 from every
+backbone — the concatenated corpora are trivially distinguishable, which is exactly why they are
+capped, separately labelled and excluded from the false-alarm budget.
+
+## 5. Matched-domain / counterfactual training
+
+kinvox_ml/p6/matched6.py builds 650 FreeVC **self-conversion** pairs: each bona fide TRAIN clip is
+re-voiced using other clips of the *same* speaker as reference. Inside a pair, corpus, device,
+channel, text, duration, trimming, loudness and sample rate are identical, so nuisance variables
+carry no label information at all.
+
+The result is a clear trap, and worth recording plainly. Matched-pairs-only training gives the
+**best** genuine acceptance in the matrix (worst-corpus bona fide rejection 0.043 Whisper, 0.051
+HuBERT, 0.090 WavLM) and the **worst** generalisation (unseen-family acceptance 1.000 HuBERT,
+0.983 Whisper, 0.975 WavLM). With only one resynthesis process in the spoof half, the detector
+learns FreeVC's resynthesis signature and nothing else. Matched pairs are useful only as an
+*addition* to a diverse spoof set (`matched_plus`) or combined with the projection adversary
+(`matched_proj_dann`), which is how the deployment champion was trained.
+
+## 6. Where the detectors still fail (development)
+
+Unseen-family acceptance, dev-eval generators, at each champion's operating point:
+
+| generator (held out) | research champion (WavLM Group DRO) | deployment champion (Whisper matched+proj-DANN) |
+|---|---|---|
+| kNN-VC (retrieval VC) | 0.268 | 0.585 |
+| ZipVoice (flow matching) | 0.234 | 0.302 |
+| Supertonic (flow matching) | 0.042 | 0.217 |
+| Kitten TTS | 0.078 | 0.200 |
+| Pocket (continuous-latent AR LM) | 0.070 | 0.095 |
+| YourTTS (VITS) | 0.078 | 0.047 |
+| **aggregate unseen family** | **0.302** | **0.588** |
+
+Retrieval voice conversion is the standing hole in both models: kNN-VC copies real speech frames,
+so there is little synthesis artefact to find. Worst-corpus bona fide rejection is 0.148
+(research) and 0.137 (deployment); telephone bona fide rejection is 0.018 and 0.015. Spoof
+acceptance is worst in the telephone and room conditions for the deployment champion (0.657,
+0.426) and in room for the research champion (0.380).
+
+## 7. Speaker check, SASV and streaming
+
+TitaNet + AS-norm with a TRAIN-only cohort. AS-norm is what makes the speaker check usable over
+the phone at all: on CALIB, STANDARD telephone FRR is 0.356 with AS-norm versus 0.701 raw and
+0.655 with z-norm, at FAR 0.0038. Spoof evidence always wins: every SASV variant keeps the hard
+veto `cm_llr ≥ tau_cm → reject`, so speaker similarity can only reject more, never rescue a clip
+the CM condemns (`monotonic_safety` in docs/eval/phase6/sasv_*.json).
+
+Streaming (CUSUM on per-window LLR, kinvox_ml/p6/streaming.py) with states
+NORMAL/WATCH/SUSPICIOUS/HIGH_RISK, hysteresis, persistence and a support-run counter. A single
+window can add at most `a_high / min_high_windows` to the accumulator, so no one spike can drive
+an escalation by itself. On the 48 natural genuine dev calls and 77 clone calls (STANDARD):
+
+| | research | deployment |
+|---|---|---|
+| genuine calls with any warning | 1/48 = 0.021 | 5/48 = 0.104 |
+| constructed genuine calls with any warning | 0/39 | reported separately, not budgeted |
+| clone calls reaching SUSPICIOUS | 30/77 = 0.390 | 31/77 = 0.403 |
+| … within 10 s | 0.312 | 0.312 |
+| median time to SUSPICIOUS | 5.0 s | 6.0 s |
+| genuine HIGH_RISK, no injected spike | 2/158 | 2/158 |
+| … with one injected max-LLR spike | 2/158 | 3/158 |
+| **spike-attributable HIGH_RISK** | **0/158** | **1/158** |
+
+Two readings matter here. First, the streaming layer converts clip-level quality into **fewer
+false alarms** (2.1 % vs 10.4 % of genuine calls warned), not into faster detection — both tracks
+reach SUSPICIOUS on only ~31 % of clone calls within 10 s, far short of the bar's T2 target of
+80 %. Second, the bounded step holds: the one remaining spike-attributable escalation
+(`g:speech_commands:b308773d:0`, deployment track) is a call where 71 % of the *unspiked* windows
+already lean spoof and the accumulator sits at 3.47 before the spike; the spike contributes its
+bounded 2.0 and a later genuine window carries it past the threshold. Driving that to zero is
+possible by raising `min_high_windows`, at a measured cost in clone-detection speed — recorded as
+an open decision for the owner rather than changed silently after seeing results.
+
+## 8. Mobile feasibility (MB1)
+
+MB1 (frozen in the bar): int8 ≤ 150 MB **and** ≤ 0.5 s per 2 s window on one thread. Measured on
+this container's x86 CPU as a proxy — not a phone (docs/eval/phase6/mobile.json):
+
+| backbone | int8 size | 1-thread latency / 2 s window | MB1 |
+|---|---|---|---|
+| Whisper-base | 29.1 MB | 0.012 s | **pass** |
+| HuBERT-Base | 95.2 MB | 0.658 s (int8 ONNX) | fail (latency) |
+| WavLM-Large | 331.3 MB (est.) | 0.482 s (torch fp32) | fail (size) |
+
+Core ML conversion could not be executed (coremltools no longer converts from ONNX and the
+PyTorch weight hosts are unreachable from this container), so no on-device Apple measurement
+exists; ExecuTorch export succeeds for both torch backbones.
+
+## 9. Two champions, and why
+
+The pre-registered promotion rule (Pareto on unseen-family acceptance and worst-corpus genuine
+rejection, with the licence and corpus-dependence guards) selected
+**wavlm-groupdro-commercial-s61**. That model fails MB1 on size. The frozen bar already required
+mobile feasibility, but the promotion rule omitted it — a specification conflict, discovered
+after development and before any final scoring. Rather than resolve it silently, it was escalated
+and the owner's decision is recorded as Amendment 2 in the bar: **dual champions**, no threshold
+changed, no promotion history rewritten.
+
+| | Research champion | Deployment champion |
+|---|---|---|
+| run | wavlm-groupdro-commercial-s61 | whisper-matched_proj_dann-commercial-s61 |
+| backbone | WavLM-Large | Whisper-base ONNX |
+| unseen-family acceptance | 0.302 | 0.588 |
+| worst-corpus bona fide rejection | 0.148 | 0.137 |
+| corpus-dependence ratio | 0.932 | 1.068 |
+| MB1 | fail (331 MB int8) | pass (29 MB, 0.012 s) |
+
+Both are frozen before any final audio is scored, and both are evaluated **once** on the exact
+same untouched final set. MB1 decides whether a model is deployable, not whether its research
+result is valid. Their metrics are never combined and neither compensates for the other.
+
+## 10. Known limitations of this development record
+
+- **No untouched physical-replay partition.** VOiCES speakers, rooms and microphones entered
+  TRAIN/CALIB/DEV before any replay partition was committed, so VOiCES is development data and
+  cannot count as Phase 6 final replay evidence. It is reported as
+  `development_diagnostics` only, the final replay row is hard-coded INSUFFICIENT DATA, and
+  digital RIR/codec augmentation is **not** substituted for physical replay
+  (docs/eval/phase6/METHODOLOGY_AUDIT.md §3).
+- **ZipVoice is a dev-eval family, not a final one** (storage). The Phase 6 final report
+  therefore loses the direct Phase 5 regression comparison; the dev-eval acceptance above is the
+  closest available substitute.
+- **15 natural CALIB speakers**, so no development number can meet the bar's speaker minimum.
+- **Mobile numbers are an x86 proxy**, with no on-device Apple/Android measurement.
+- **Corpus identity remains fully recoverable from all three frozen backbones.** The dependence
+  control says the champions do not route their spoof decision through it, but the information is
+  still there and a future training change could start using it; the guard stays in the
+  promotion rule for that reason.

@@ -152,10 +152,13 @@ def dev() -> Path:
                 pipe.setdefault(k, {})[model.split("/")[-1] + "+asr"] = round(s, 3)
                 pipe[k][model.split("/")[-1] + "+asr+knnvc"] = round(s + vc_lat[k], 3)
     res["attacker_response_latency_seconds"] = pipe
-    stream = DOCS / "streaming_dev.json"
-    if stream.exists():
-        s = json.loads(stream.read_text())
-        res["kinvox_time_to_suspicious_dev"] = s.get("summary", {}).get("clone_time_to_suspicious")
+    tts = {}
+    for track in ("research", "deployment"):
+        stream = DOCS / f"streaming_dev_{track}.json"
+        if stream.exists():
+            s = json.loads(stream.read_text())
+            tts[track] = {k: v for k, v in s.get("summary", {}).items() if "time_to" in k or "within" in k}
+    res["kinvox_time_to_warning_dev"] = tts
     res["kinvox_window_compute"] = {"whisper_base_2s_window_4threads": 0.11, "hubert_base": 0.18, "wavlm_large": 0.55,
                                     "note": "per 2 s window every 1 s hop, from backbones.py extraction logs; plus head < 1 ms"}
     DOCS.mkdir(parents=True, exist_ok=True)
