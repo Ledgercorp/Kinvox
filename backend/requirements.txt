@@ -14,3 +14,5 @@ alembic>=1.13
 cryptography>=43
 webauthn==3.0.0
 sherpa-onnx>=1.12
+# webrtcvad (via resemblyzer) imports pkg_resources, removed in setuptools 81
+setuptools<81
