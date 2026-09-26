@@ -17,19 +17,22 @@
   "batch_size": 64
  },
  "seed": 61,
+ "bottleneck": 0,
+ "adversarial": true,
+ "adversary_attached_to": "embedding",
  "initialization": {
   "type": "torch default",
-  "state_sha256": "998e954bbdfb6284f3221525583f4c1d5cb58e5703620d36b07c3b38a81a1247"
+  "state_sha256": "6334b2a2af2cb5429e1387677a6615295d9ce0707091b5a08165709f1f86142f"
  },
  "train_windows": 4890,
  "val_windows": 535,
  "train_spoof_windows": 2850,
+ "matched_pair_units": 0,
  "corpora": [
   "audiomnist",
   "fsdd",
   "librispeech",
   "speech_commands",
-  "synthetic",
   "vctk56"
  ],
  "groups": [
@@ -66,140 +69,94 @@
   "vctk56"
  ],
  "training_commercial_safe": "true",
- "bank_index_sha256": "b8c094e3eb9dc7832867c45edcf48e4b0caebfc96c520b10edf2506f4917f30e",
+ "bank_index_sha256": {
+  "train": "b8c094e3eb9dc7832867c45edcf48e4b0caebfc96c520b10edf2506f4917f30e"
+ },
  "history": [
   {
    "epoch": 0,
-   "train_loss": 1.8105,
-   "val_loss": 0.2642,
-   "val_eer": 0.1184
+   "train_loss": 1.8514,
+   "val_loss": 0.2395,
+   "val_eer": 0.1196
   },
   {
    "epoch": 1,
-   "train_loss": 5.3479,
-   "val_loss": 0.1948,
+   "train_loss": 6.7351,
+   "val_loss": 0.2657,
    "val_eer": 0.0779
   },
   {
    "epoch": 2,
-   "train_loss": 7.4796,
-   "val_loss": 0.3244,
+   "train_loss": 6.3252,
+   "val_loss": 0.1959,
    "val_eer": 0.0937
   },
   {
    "epoch": 3,
-   "train_loss": 5.0083,
-   "val_loss": 0.2349,
-   "val_eer": 0.0937
+   "train_loss": 7.1698,
+   "val_loss": 0.173,
+   "val_eer": 0.0846
   },
   {
    "epoch": 4,
-   "train_loss": 4.1296,
-   "val_loss": 0.1754,
-   "val_eer": 0.0689
+   "train_loss": 10.6342,
+   "val_loss": 0.3595,
+   "val_eer": 0.0937
   },
   {
    "epoch": 5,
-   "train_loss": 3.5412,
-   "val_loss": 0.5103,
-   "val_eer": 0.1196
+   "train_loss": 12.3143,
+   "val_loss": 1.469,
+   "val_eer": 0.1027
   },
   {
    "epoch": 6,
-   "train_loss": 4.1276,
-   "val_loss": 0.1826,
-   "val_eer": 0.0846
-  },
-  {
-   "epoch": 7,
-   "train_loss": 3.5439,
-   "val_loss": 0.9733,
-   "val_eer": 0.0858
-  },
-  {
-   "epoch": 8,
-   "train_loss": 4.1579,
-   "val_loss": 0.2051,
-   "val_eer": 0.0925
-  },
-  {
-   "epoch": 9,
-   "train_loss": 3.3931,
-   "val_loss": 0.1429,
+   "train_loss": 20.846,
+   "val_loss": 0.1702,
    "val_eer": 0.0689
   },
   {
-   "epoch": 10,
-   "train_loss": 2.9342,
-   "val_loss": 0.3426,
-   "val_eer": 0.0858
+   "epoch": 7,
+   "train_loss": 18.3417,
+   "val_loss": 0.2711,
+   "val_eer": 0.0767
   },
   {
-   "epoch": 11,
-   "train_loss": 3.4018,
-   "val_loss": 0.1751,
-   "val_eer": 0.0834
+   "epoch": 8,
+   "train_loss": 16.1726,
+   "val_loss": 0.333,
+   "val_eer": 0.061
   },
   {
-   "epoch": 12,
-   "train_loss": 3.3194,
-   "val_loss": 0.3556,
-   "val_eer": 0.1196
-  },
-  {
-   "epoch": 13,
-   "train_loss": 2.6955,
-   "val_loss": 0.9998,
+   "epoch": 9,
+   "train_loss": 8.5093,
+   "val_loss": 0.5919,
    "val_eer": 0.0755
   },
   {
-   "epoch": 14,
-   "train_loss": 2.3225,
-   "val_loss": 0.1385,
-   "val_eer": 0.0677
+   "epoch": 10,
+   "train_loss": 6.4024,
+   "val_loss": 2.2473,
+   "val_eer": 0.0834
   },
   {
-   "epoch": 15,
-   "train_loss": 1.6609,
-   "val_loss": 0.1551,
-   "val_eer": 0.0496
+   "epoch": 11,
+   "train_loss": 6.1657,
+   "val_loss": 0.4029,
+   "val_eer": 0.0689
   },
   {
-   "epoch": 16,
-   "train_loss": 2.5241,
-   "val_loss": 1.7339,
-   "val_eer": 0.0846
-  },
-  {
-   "epoch": 17,
-   "train_loss": 1.8231,
-   "val_loss": 0.3357,
-   "val_eer": 0.0665
-  },
-  {
-   "epoch": 18,
-   "train_loss": 1.9408,
-   "val_loss": 0.3688,
-   "val_eer": 0.087
-  },
-  {
-   "epoch": 19,
-   "train_loss": 2.1433,
-   "val_loss": 0.4505,
-   "val_eer": 0.0586
-  },
-  {
-   "epoch": 20,
-   "train_loss": 2.1768,
-   "val_loss": 0.2253,
-   "val_eer": 0.0767
+   "epoch": 12,
+   "train_loss": 5.3069,
+   "val_loss": 0.3097,
+   "val_eer": 0.0598
   }
  ],
- "best_epoch": 14,
- "model_hash": "119fa1ed5dfb12b0e86064d3897429bea280b4f5be03398be8776173b6b4f07b",
- "checkpoint_hash": "67b8d00bb5e07844fcddc337ceaa788a323fe8309677b270d26099779000a9d1",
- "parameters": 298254,
- "runtime_seconds": 356.8,
+ "best_epoch": 6,
+ "model_hash": "01e9893c402e81a60849a36e4a97f33cd03e192b5dd920e94535717573dc80ac",
+ "checkpoint_hash": "f867668a802bee922fd2f191abd20936bae28339308250b4af11b425390a050e",
+ "parameters": 298125,
+ "runtime_seconds": 9.1,
  "hardware": {
   "threads": 4,
   "torch": "2.14.0+cu130"

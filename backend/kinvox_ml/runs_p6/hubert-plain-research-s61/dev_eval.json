@@ -1,0 +1,235 @@
+{
+ "tau": 0.33471861481666565,
+ "eer_calib_a": 0.2534280947681483,
+ "bonafide_rejection_by_corpus": {
+  "audiomnist": {
+   "k": 3,
+   "n": 440,
+   "rate": 0.006818181818181818,
+   "ci95": [
+    0.0023214092928951022,
+    0.01985226708173945
+   ]
+  },
+  "librispeech": {
+   "k": 72,
+   "n": 256,
+   "rate": 0.28125,
+   "ci95": [
+    0.2297200372980578,
+    0.3392481340801974
+   ]
+  },
+  "speech_commands": {
+   "k": 15,
+   "n": 808,
+   "rate": 0.018564356435643563,
+   "ci95": [
+    0.011281901767734017,
+    0.030403077173970866
+   ]
+  },
+  "vctk56": {
+   "k": 9,
+   "n": 572,
+   "rate": 0.015734265734265736,
+   "ci95": [
+    0.008299417032652245,
+    0.029630458127461227
+   ]
+  }
+ },
+ "bonafide_rejection_by_group": {
+  "clean": {
+   "k": 17,
+   "n": 519,
+   "rate": 0.03275529865125241,
+   "ci95": [
+    0.02054954209490777,
+    0.05182725424264456
+   ]
+  },
+  "noise": {
+   "k": 9,
+   "n": 387,
+   "rate": 0.023255813953488372,
+   "ci95": [
+    0.012282104732076103,
+    0.04360140408581841
+   ]
+  },
+  "room": {
+   "k": 48,
+   "n": 396,
+   "rate": 0.12121212121212122,
+   "ci95": [
+    0.09265415036722918,
+    0.15704873197417799
+   ]
+  },
+  "telephone": {
+   "k": 16,
+   "n": 400,
+   "rate": 0.04,
+   "ci95": [
+    0.024768847722620668,
+    0.06398278162908555
+   ]
+  },
+  "voip": {
+   "k": 9,
+   "n": 374,
+   "rate": 0.02406417112299465,
+   "ci95": [
+    0.012710726127126787,
+    0.04509550801966911
+   ]
+  }
+ },
+ "spoof_acceptance_by_family": {
+  "kitten-tts": {
+   "k": 13,
+   "n": 180,
+   "rate": 0.07222222222222222,
+   "ci95": [
+    0.04268933217596355,
+    0.11963301488803066
+   ],
+   "seen_in_training": false
+  },
+  "vc-knn-retrieval": {
+   "k": 667,
+   "n": 968,
+   "rate": 0.6890495867768595,
+   "ci95": [
+    0.6591902760939015,
+    0.7174143063812672
+   ],
+   "seen_in_training": false
+  }
+ },
+ "spoof_acceptance_by_group": {
+  "clean": {
+   "k": 161,
+   "n": 287,
+   "rate": 0.5609756097560976,
+   "ci95": [
+    0.5031291716832018,
+    0.617211247294001
+   ]
+  },
+  "noise": {
+   "k": 146,
+   "n": 219,
+   "rate": 0.6666666666666666,
+   "ci95": [
+    0.6018323766742752,
+    0.7257545729796493
+   ]
+  },
+  "room": {
+   "k": 116,
+   "n": 216,
+   "rate": 0.5370370370370371,
+   "ci95": [
+    0.47047285565903335,
+    0.602306818433586
+   ]
+  },
+  "telephone": {
+   "k": 125,
+   "n": 207,
+   "rate": 0.6038647342995169,
+   "ci95": [
+    0.5359260822805998,
+    0.6680184903274624
+   ]
+  },
+  "voip": {
+   "k": 132,
+   "n": 219,
+   "rate": 0.6027397260273972,
+   "ci95": [
+    0.536696053604523,
+    0.6652411071410468
+   ]
+  }
+ },
+ "bonafide_rejection_by_construction": {
+  "natural-utterance": {
+   "k": 81,
+   "n": 828,
+   "rate": 0.09782608695652174,
+   "ci95": [
+    0.07940945282943566,
+    0.11995734969642984
+   ]
+  },
+  "constructed-isolated-clips": {
+   "k": 18,
+   "n": 1248,
+   "rate": 0.014423076923076924,
+   "ci95": [
+    0.009142448095472388,
+    0.022683942719467772
+   ]
+  }
+ },
+ "corpus_probe_embedding": {
+  "classes": 4,
+  "n": 4416,
+  "balanced_accuracy": 0.909,
+  "chance": 0.25,
+  "advantage": 0.659
+ },
+ "corpus_probe_backbone": {
+  "classes": 4,
+  "n": 4416,
+  "balanced_accuracy": 0.9927,
+  "chance": 0.25,
+  "advantage": 0.7427
+ },
+ "corpus_dependence": {
+  "eer_before": 0.2578,
+  "eer_after": 0.3964,
+  "rounds": 8,
+  "directions": 25,
+  "corpus_probe_advantage_before": 0.4715,
+  "corpus_probe_advantage_after": 0.0,
+  "ratio": 1.538,
+  "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide"
+ },
+ "construction_probe_embedding": {
+  "classes": 2,
+  "n": 4416,
+  "balanced_accuracy": 0.9894,
+  "chance": 0.5,
+  "advantage": 0.4894
+ },
+ "construction_probe_backbone": {
+  "classes": 2,
+  "n": 4416,
+  "balanced_accuracy": 0.9983,
+  "chance": 0.5,
+  "advantage": 0.4983
+ },
+ "separability": {
+  "label": 0.3858,
+  "corpus_bonafide": 0.0702,
+  "speaker_bonafide": -0.6547,
+  "channel_group": -0.059,
+  "generator_spoof": 0.2579,
+  "construction_bonafide": 0.4181
+ },
+ "dev_metrics": {
+  "unseen_family_acceptance": 0.6890495867768595,
+  "worst_corpus_bonafide_rejection": 0.28125,
+  "telephone_bonafide_rejection": 0.04,
+  "corpus_probe_advantage": 0.659,
+  "corpus_probe_projection_advantage": null,
+  "unseen_families": {
+   "kitten-tts": 0.07222222222222222,
+   "vc-knn-retrieval": 0.6890495867768595
+  }
+ }
+}

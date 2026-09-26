@@ -247,7 +247,7 @@
  "model_hash": "55dc2b2af76ea67ec3b25346d6ac0138a879be0b7d22b772e332ad976319333f",
  "checkpoint_hash": "4d6dbc73e278369a735367e9096b703de6d7b93d125d4b4da676700422af2c63",
  "parameters": 429582,
- "runtime_seconds": 558.2,
+ "runtime_seconds": 630.7,
  "hardware": {
   "threads": 4,
   "torch": "2.14.0+cu130"
