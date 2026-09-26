@@ -428,3 +428,55 @@ def test_voices_is_not_final_replay_evidence():
     assert "replay_final" not in plan and "development" in plan["replay_final_development_diagnostic"]["status"]
     src = (Path(__file__).resolve().parents[1] / "kinvox_ml" / "p6" / "eval_final6.py").read_text()
     assert 'res["rows"]["P1"] = _row(None, None' in src    # P1 stays INSUFFICIENT DATA without an owner-run collection
+
+
+# --------------------------------------------------------------------------- corpus dependence (INLP)
+
+
+def _dep_case(dependent: bool):
+    """5 corpora with bona fide rows in every corpus (as in the real banks). Dependent: the spoof
+    RATE is a function of corpus and nothing else carries the label. Independent: a separate dim."""
+    from kinvox_ml.p6.eval6 import corpus_dependence
+
+    rng = np.random.default_rng(0)
+    n, K = 3000, 5
+    c = rng.integers(0, K, n)
+    E = rng.normal(size=(n, 64))
+    E[np.arange(n), c] += 3.0                                   # corpus lives in dims 0-4
+    if dependent:
+        y = (rng.random(n) < np.array([0.02, 0.20, 0.50, 0.80, 0.98])[c]).astype(int)
+    else:
+        y = rng.integers(0, 2, n)
+        E[:, 6] += 3.0 * y                                      # independent spoof cue in dim 6
+    lab = lambda cc, yy: [str(x) if not v else "" for x, v in zip(cc, yy)]
+    h = n // 2
+    return corpus_dependence(E[:h], y[:h], E[h:], y[h:], lab(c[:h], y[:h]), lab(c[h:], y[h:]))
+
+
+def test_inlp_dependence_separates_corpus_dependent_from_independent_spoof_cues():
+    """The diagnostic must (a) really remove linear corpus identity, (b) leave an independent spoof
+    cue no worse off than nulling the same number of random directions, and (c) drive a corpus-
+    routed cue most of the way to chance while random nulling barely moves it. The production
+    guard (GUARD_DEPENDENCE = 1.5 on ratio_vs_random, pre-registered) is not tuned on this toy:
+    for the real runs (EER ~0.2) it corresponds to nulling costing more than ~10 EER points."""
+    from kinvox_ml.p6.champion6 import GUARD_DEPENDENCE
+
+    ind, dep = _dep_case(False), _dep_case(True)
+    assert ind["corpus_probe_advantage_after"] < 0.06 and dep["corpus_probe_advantage_after"] < 0.06   # (a)
+    assert ind["ratio_vs_random"] <= GUARD_DEPENDENCE                                                    # (b)
+    gap = lambda r, k: (r[k] - r["eer_before"]) / max(0.5 - r["eer_before"], 1e-6)                        # fraction of the way to chance
+    assert gap(dep, "eer_after") > 0.4 and gap(dep, "eer_after_random_null") < 0.15                       # (c)
+    assert dep["ratio_vs_random"] > ind["ratio_vs_random"] + 0.25
+
+
+def test_dependence_guard_rejects_corpus_routed_challenger(tmp_path, monkeypatch):
+    from kinvox_ml.p6 import champion6 as ch
+
+    monkeypatch.setattr(ch, "DIR", tmp_path)
+    base = {"name": "x", "detectors": {}, "fusion": {}, "thresholds": {}, "speaker": {}, "stream": {}, "training_commercial_safe": "true",
+            "dev_metrics": {"unseen_family_acceptance": 0.05, "worst_corpus_bonafide_rejection": 0.05, "telephone_bonafide_rejection": 0.02,
+                            "corpus_probe_advantage": 0.1}}
+    ok, _, reasons = ch.propose({**base, "corpus_dependence": {"eer_before": 0.10, "eer_after": 0.30, "eer_after_random_null": 0.12}})
+    assert not ok and any("depends on corpus" in r for r in reasons)
+    ok, _, _ = ch.propose({**base, "corpus_dependence": {"eer_before": 0.10, "eer_after": 0.30, "eer_after_random_null": 0.28}})   # collateral, not corpus
+    assert ok

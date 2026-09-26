@@ -16,17 +16,18 @@ from ..registry import BACKEND
 from . import champion6
 from .bank6 import Bank6
 from .eval6 import evaluate_head
-from .heads import train_head
+from .heads import RUNS6, train_head
 
 DOCS = BACKEND.parent / "docs" / "eval" / "phase6"
 BACKBONES = ("whisper", "hubert", "wavlm")
-MODES = ("plain", "balanced", "dann", "groupdro")
+MODES = ("plain", "balanced", "dann", "groupdro")                                   # both data tracks
+MODES_COUNTERFACTUAL = ("proj_dann", "matched", "matched_plus", "matched_proj_dann")   # commercial track (matched bank is commercial-safe)
 TRACKS = {"commercial": ["true"], "research": ["true", "unknown", "false"]}
 
 
 def _load(backbone: str):
     banks, feats = {}, {}
-    for n in ("train", "calib", "deveval", "replay"):
+    for n in ("train", "calib", "deveval", "replay", "matched"):
         p = BACKEND / "p6_cache" / f"bank_{n}" / f"feat_{backbone}.npy"
         if p.exists():
             banks[n] = Bank6(n)
@@ -38,7 +39,10 @@ def run_one(backbone: str, mode: str, track: str, seed: int = 61, extra: dict | 
     banks, feats = _load(backbone)
     cfg = {"experiment_id": name or f"{backbone}-{mode}-{track}-s{seed}", "backbone": backbone, "mode": mode, "seed": seed,
            "commercial_states": TRACKS[track], "max_epochs": 40, "patience": 6, "lr": 1e-3, "weight_decay": 0.01, "batch_size": 64, **(extra or {})}
-    out, model = train_head(banks["train"], feats["train"], cfg)
+    extra = [(banks["matched"], feats["matched"])] if mode.startswith("matched") else None
+    if mode.startswith("matched") and "matched" not in banks:
+        raise SystemExit("matched bank features missing for " + backbone)
+    out, model = train_head(banks["train"], feats["train"], cfg, extra=extra)
     exp = json.loads((out / "experiment.json").read_text())
     res = evaluate_head(model, exp, banks, feats)
     (out / "dev_eval.json").write_text(json.dumps(res, indent=1, default=float))
@@ -55,16 +59,51 @@ def matrix(backbones=BACKBONES) -> Path:
         if not all((BACKEND / "p6_cache" / f"bank_{b}" / f"feat_{bb}.npy").exists() for b in ("train", "calib")):
             print(bb, "features not ready, skipped", flush=True)
             continue
-        for track in TRACKS:
-            for mode in MODES:
+        plan = [(t, m) for t in TRACKS for m in MODES] + [("commercial", m) for m in MODES_COUNTERFACTUAL]
+        for track, mode in plan:
+            if True:
                 eid = f"{bb}-{mode}-{track}-s61"
                 if eid in done:
+                    continue
+                if mode in MODES_COUNTERFACTUAL and not (BACKEND / "p6_cache" / "bank_matched" / f"feat_{bb}.npy").exists():
+                    print(eid, "skipped: matched features missing", flush=True)
                     continue
                 r = run_one(bb, mode, track)
                 rows.append(r)
                 out.write_text(json.dumps(rows, indent=1, default=float))
                 m = r["dev"]["dev_metrics"]
                 print(eid, {k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items() if k != "unseen_families"}, flush=True)
+    return out
+
+
+def reeval(backbones=BACKBONES) -> Path:
+    """Re-score every existing run's checkpoint with the current eval6 (no retraining): used when a
+    diagnostic changes (single-round -> INLP corpus dependence) or when a new bank (dev-eval,
+    replay) becomes available. Rewrites the run's dev_eval.json and its dev_matrix.json row."""
+    from .heads import load_head
+
+    out = DOCS / "dev_matrix.json"
+    rows = json.loads(out.read_text()) if out.exists() else []
+    by = {r["experiment"]["experiment_id"]: r for r in rows}
+    for bb in backbones:
+        banks, feats = _load(bb)
+        if "train" not in banks or "calib" not in banks:
+            continue
+        for rd in sorted(RUNS6.glob(f"{bb}-*")):
+            ep = rd / "experiment.json"
+            if not ep.exists() or not (rd / "checkpoint.pt").exists():
+                continue
+            exp = json.loads(ep.read_text())
+            model = load_head(rd, feats["calib"].shape[1:])
+            res = evaluate_head(model, exp, banks, feats)
+            (rd / "dev_eval.json").write_text(json.dumps(res, indent=1, default=float))
+            rec = {"run": str(rd.relative_to(BACKEND)), "experiment": {k: exp.get(k) for k in ("experiment_id", "backbone", "mode", "training_commercial_safe",
+                   "train_windows", "best_epoch", "checkpoint_hash", "parameters", "runtime_seconds", "trained_generators", "trained_bonafide_corpora", "bottleneck")},
+                   "dev": res, "reevaluated_with_banks": sorted(banks)}
+            by[exp["experiment_id"]] = rec
+            print("reeval", exp["experiment_id"], {k: (round(v, 4) if isinstance(v, float) else v) for k, v in res["dev_metrics"].items() if k != "unseen_families"},
+                  "dep", res.get("corpus_dependence", {}).get("ratio"), flush=True)
+    out.write_text(json.dumps(list(by.values()), indent=1, default=float))
     return out
 
 
@@ -118,6 +157,8 @@ def independence(run_a: str, run_b: str) -> Path:
 if __name__ == "__main__":
     if sys.argv[1] == "matrix":
         print(matrix(tuple(sys.argv[2:]) or BACKBONES))
+    elif sys.argv[1] == "reeval":
+        print(reeval(tuple(sys.argv[2:]) or BACKBONES))
     elif sys.argv[1] == "independence":
         print(independence(sys.argv[2], sys.argv[3]))
     elif sys.argv[1] == "loco":

@@ -26,7 +26,10 @@ challenger whose spoof separability depends on corpus identity is not promotable
 Dependence is measured in eval6 ("corpus_dependence"): the (K-1) LDA corpus directions are
 projected out of the detector embedding, a logistic spoof classifier is refitted on train-val, and
 the calib-a EER is compared with the same refit on the intact embedding.
-    GUARD_DEPENDENCE: eer_after_corpus_nulling <= 1.5 * eer_before  (else rejected)
+    GUARD_DEPENDENCE: eer_after_corpus_nulling <= 1.5 * eer_after_RANDOM_nulling  (else rejected)
+The comparison is against nulling the same number of random directions (not the intact EER), so
+collateral damage from removing directions in a low-dimensional embedding does not count as
+corpus dependence. Refined 2026-09-26 on synthetic checks, before any real run was judged by it.
 """
 
 from __future__ import annotations
@@ -59,8 +62,11 @@ def compare(champ: dict | None, chal: dict) -> tuple[bool, list[str]]:
     if m["worst_corpus_bonafide_rejection"] > GUARD_WORST_CORPUS:
         return False, [f"guard: worst-corpus bona fide rejection {m['worst_corpus_bonafide_rejection']:.3f} > {GUARD_WORST_CORPUS}"]
     dep = chal.get("corpus_dependence") or {}
-    if dep.get("eer_before") is not None and dep["eer_after"] > GUARD_DEPENDENCE * max(dep["eer_before"], 1e-6):
-        return False, [f"guard: spoof separability depends on corpus identity (EER {dep['eer_before']:.3f} -> {dep['eer_after']:.3f} after corpus nulling)"]
+    if dep.get("eer_after") is not None:
+        ref = dep.get("eer_after_random_null", dep.get("eer_before"))
+        if dep["eer_after"] > GUARD_DEPENDENCE * max(ref, 1e-6):
+            return False, [f"guard: spoof separability depends on corpus identity (EER {dep['eer_before']:.3f} -> {dep['eer_after']:.3f} after corpus nulling, "
+                           f"vs {ref:.3f} after random nulling)"]
     if champ is None:
         return True, ["first Phase 6 champion"]
     c = champ["dev_metrics"]

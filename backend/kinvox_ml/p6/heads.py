@@ -40,25 +40,36 @@ class GradReverse(torch.autograd.Function):
 
 
 class Head(nn.Module):
-    def __init__(self, n_layers: int, dim2: int, n_corpora: int = 0, hidden: int = 256, emb: int = 128, dropout: float = 0.3):
+    """softmax layer weights -> LayerNorm -> [optional bottleneck projection] -> MLP embedding -> logit.
+    With a bottleneck the corpus adversary (GRL) is attached to the PROJECTION, the learned
+    representation between the frozen backbone and the classifier; without one, to the embedding."""
+
+    def __init__(self, n_layers: int, dim2: int, n_corpora: int = 0, hidden: int = 256, emb: int = 128, dropout: float = 0.3, bottleneck: int = 0):
         super().__init__()
         self.layer_w = nn.Parameter(torch.zeros(n_layers))
         self.norm = nn.LayerNorm(dim2)
-        self.mlp = nn.Sequential(nn.Dropout(dropout), nn.Linear(dim2, hidden), nn.GELU(), nn.Dropout(dropout), nn.Linear(hidden, emb), nn.GELU())
+        self.proj = nn.Sequential(nn.Linear(dim2, bottleneck), nn.GELU()) if bottleneck else None
+        self.mlp = nn.Sequential(nn.Dropout(dropout), nn.Linear(bottleneck or dim2, hidden), nn.GELU(), nn.Dropout(dropout), nn.Linear(hidden, emb), nn.GELU())
         self.out = nn.Linear(emb, 1)
-        self.corpus = nn.Linear(emb, n_corpora) if n_corpora else None
-        self.family = {"model_family": "frozen-backbone+mlp-head", "representation_family": "ssl-or-asr-encoder", "training_dataset_family": "kinvox-p6"}
+        self.corpus = nn.Linear(bottleneck if bottleneck else emb, n_corpora) if n_corpora else None
+        self.family = {"model_family": "frozen-backbone+mlp-head" + ("+bottleneck" if bottleneck else ""), "representation_family": "ssl-or-asr-encoder",
+                       "training_dataset_family": "kinvox-p6"}
+
+    def project(self, x):
+        w = torch.softmax(self.layer_w, 0)
+        h = self.norm((x * w[None, :, None]).sum(1))
+        return self.proj(h) if self.proj is not None else h
 
     def embed(self, x):
-        w = torch.softmax(self.layer_w, 0)
-        return self.mlp(self.norm((x * w[None, :, None]).sum(1)))
+        return self.mlp(self.project(x))
 
     def forward(self, x, lam: float = 0.0):
-        e = self.embed(x)
+        p = self.project(x)
+        e = self.mlp(p)
         z = self.out(e).squeeze(-1)
         if self.corpus is None:
             return z, None
-        return z, self.corpus(GradReverse.apply(e, lam))
+        return z, self.corpus(GradReverse.apply(p if self.proj is not None else e, lam))
 
 
 def _state_hash(m: nn.Module) -> str:
@@ -109,17 +120,61 @@ def balanced_weights(fit: np.ndarray, grp: np.ndarray, idx: list[dict], share: f
     return p / p.sum()
 
 
-def train_head(bank, feats: np.ndarray, cfg: dict) -> tuple[Path, Head]:
-    """bank: Bank6 (index rows), feats: (N, L, 2D) memmap. Returns run dir and trained model."""
+ADVERSARIAL = ("dann", "proj_dann", "matched_proj_dann")
+MATCHED = ("matched", "matched_plus", "matched_proj_dann")
+MODES = ("plain", "balanced", "dann", "groupdro", "proj_dann", "matched", "matched_plus", "matched_proj_dann")
+
+
+class _Feats:
+    """Row-indexed access over several feature memmaps concatenated logically."""
+
+    def __init__(self, parts):
+        self.parts, lo = [], 0
+        for f in parts:
+            self.parts.append((f, lo, lo + len(f)))
+            lo += len(f)
+        self.shape = (lo,) + tuple(parts[0].shape[1:])
+
+    def __len__(self):
+        return self.shape[0]
+
+    def __getitem__(self, ids):
+        ids = np.asarray(ids)
+        out = np.empty((len(ids),) + self.shape[1:], np.float32)
+        for f, lo, hi in self.parts:
+            m = (ids >= lo) & (ids < hi)
+            if m.any():
+                out[m] = np.asarray(f[ids[m] - lo], np.float32)
+        return out
+
+
+def train_head(bank, feats: np.ndarray, cfg: dict, extra: list | None = None) -> tuple[Path, Head]:
+    """bank: Bank6 (index rows), feats: (N, L, 2D) memmap; extra: [(Bank6, feats), ...] further banks
+    (the matched-pair bank). Returns run dir and trained model.
+
+    Modes  plain / balanced / dann / groupdro   regular TRAIN rows (rows carrying a pair_id are ignored)
+           proj_dann                            balanced + bottleneck projection + GRL corpus adversary on the projection
+           matched                              matched pairs only, both members of a pair in every batch
+           matched_plus                         half of each batch matched pairs, half balanced regular rows
+           matched_proj_dann                    matched_plus + bottleneck projection + adversary on the projection
+    The corpus adversary predicts the RECORDING corpus of bona fide rows and the TARGET corpus of
+    spoof rows; spoof rows without a known target corpus are masked out of the adversarial loss (the
+    first version used a "synthetic" class, which equals the spoof label and made the reversal
+    remove spoof information)."""
     t0 = time.time()
     seed = int(cfg.get("seed", 0))
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     torch.set_num_threads(int(cfg.get("threads", 4)))
-    idx = bank.index
-    y = bank.labels().astype(np.float32)
+    mode = cfg.get("mode", "plain")
+    assert mode in MODES, mode
+    banks = [(bank, feats)] + list(extra or [])
+    idx = [r for b, _ in banks for r in b.index]
+    feats = _Feats([f for _, f in banks])
+    y = np.array([0 if r["label"] == "bonafide" else 1 for r in idx], np.float32)
     allowed = set(cfg.get("commercial_states", ["true"]))
     exclude_corpora = set(cfg.get("exclude_corpora", []))
+    share = cfg.get("max_constructed_share", MAX_CONSTRUCTED_SHARE)
 
     def ok(r):
         if r.get("commercial_safe", "unknown") not in allowed:
@@ -130,37 +185,67 @@ def train_head(bank, feats: np.ndarray, cfg: dict) -> tuple[Path, Head]:
             return False
         return True
 
-    fit = cap_constructed([i for i, r in enumerate(idx) if r["sub_split"] == "train-fit" and ok(r)], idx, cfg.get("max_constructed_share", MAX_CONSTRUCTED_SHARE))
-    val = cap_constructed([i for i, r in enumerate(idx) if r["sub_split"] == "train-val" and ok(r)], idx, cfg.get("max_constructed_share", MAX_CONSTRUCTED_SHARE))
-    corpora = sorted({(r.get("corpus") if r["label"] == "bonafide" else "synthetic") for r in idx})
-    cid = np.array([corpora.index(r.get("corpus") if r["label"] == "bonafide" else "synthetic") for r in idx])
-    # genuine corpus groups for balancing / DRO; spoofs grouped by the corpus they imitate when known
-    grp = np.array([(r.get("corpus") if r["label"] == "bonafide" else (r.get("target_corpus") or "synthetic")) + "|" + r["label"] for r in idx])
-    mode = cfg.get("mode", "plain")
+    is_pair = np.array([bool(r.get("pair_id")) for r in idx])
+    reg_fit = cap_constructed([i for i, r in enumerate(idx) if r["sub_split"] == "train-fit" and ok(r) and not is_pair[i]], idx, share)
+    reg_val = cap_constructed([i for i, r in enumerate(idx) if r["sub_split"] == "train-val" and ok(r) and not is_pair[i]], idx, share)
+    pair_fit = np.array([i for i, r in enumerate(idx) if r["sub_split"] == "train-fit" and ok(r) and is_pair[i]], np.int64)
+    pair_val = np.array([i for i, r in enumerate(idx) if r["sub_split"] == "train-val" and ok(r) and is_pair[i]], np.int64)
+    if mode in MATCHED and not len(pair_fit):
+        raise ValueError("matched modes need the matched-pair bank")
+    if mode == "matched":
+        fit, val = pair_fit, pair_val
+    elif mode in MATCHED:
+        fit, val = np.concatenate([reg_fit, pair_fit]), np.concatenate([reg_val, pair_val])
+    else:
+        fit, val = reg_fit, reg_val
+    units = {}
+    for i in pair_fit:
+        units.setdefault((idx[i]["pair_id"], idx[i]["condition"]), []).append(i)
+    units = [sorted(v) for v in units.values() if len(v) == 2]
+
+    def corpus_of(r):
+        c = r.get("corpus") if r["label"] == "bonafide" else r.get("target_corpus")
+        return c if c and c != "synthetic" else None
+    corpora = sorted({c for r in idx for c in [corpus_of(r)] if c})
+    cid = np.array([corpora.index(corpus_of(r)) if corpus_of(r) else -1 for r in idx])
+    grp = np.array([(corpus_of(r) or "synthetic") + "|" + r["label"] for r in idx])
     L, D = feats.shape[1], feats.shape[2]
-    model = Head(L, D, n_corpora=len(corpora) if mode == "dann" else 0)
+    bottleneck = int(cfg.get("bottleneck", 256 if "proj" in mode else 0))
+    adversarial = mode in ADVERSARIAL
+    model = Head(L, D, n_corpora=len(corpora) if adversarial else 0, bottleneck=bottleneck)
     init_hash = _state_hash(model)
     opt = torch.optim.AdamW(model.parameters(), lr=float(cfg.get("lr", 1e-3)), weight_decay=float(cfg.get("weight_decay", 0.01)))
     pos = max(1.0, y[fit].sum())
     lossf = nn.BCEWithLogitsLoss(pos_weight=torch.tensor((len(fit) - pos) / pos), reduction="none")
     bs, epochs, patience = int(cfg.get("batch_size", 64)), int(cfg.get("max_epochs", 40)), int(cfg.get("patience", 6))
     groups = sorted(set(grp[fit]))
-    if mode in ("balanced", "dann", "groupdro"):
-        p = balanced_weights(fit, grp, idx, cfg.get("max_constructed_share", MAX_CONSTRUCTED_SHARE))
-    else:
-        p = None
-    q = np.ones(len(groups)) / len(groups)  # group DRO weights
-    X = lambda ids: torch.from_numpy(np.asarray(feats[ids], np.float32))
+    reg_p = balanced_weights(reg_fit, grp, idx, share) if (mode in ("balanced", "dann", "groupdro", "proj_dann", "matched_plus", "matched_proj_dann") and len(reg_fit)) else None
+    q = np.ones(len(groups)) / len(groups)
+    X = lambda ids: torch.from_numpy(feats[ids])
     out = RUNS6 / cfg["experiment_id"]
     out.mkdir(parents=True, exist_ok=True)
+
+    def batches():
+        if mode == "matched":
+            order = rng.permutation(len(units))
+            for s in range(0, len(order), bs // 2):
+                yield np.sort(np.concatenate([units[k] for k in order[s:s + bs // 2]]))
+        elif mode in MATCHED:
+            order = rng.permutation(len(units))
+            for s in range(0, len(order), bs // 4):
+                reg = rng.choice(reg_fit, size=max(1, bs // 2), replace=True, p=reg_p)
+                yield np.sort(np.concatenate([np.concatenate([units[k] for k in order[s:s + bs // 4]]), reg]))
+        else:
+            order = rng.choice(fit, size=len(fit), replace=reg_p is not None, p=reg_p)
+            for s in range(0, len(order), bs):
+                yield np.sort(order[s:s + bs])
+
     best, best_ep, bad, hist = float("inf"), -1, 0, []
     for ep in range(epochs):
         model.train()
-        order = rng.choice(fit, size=len(fit), replace=p is not None, p=p)
         lam = float(cfg.get("dann_lambda", 0.3)) * min(1.0, ep / 5.0)
-        tot = 0.0
-        for s in range(0, len(order), bs):
-            ids = np.sort(order[s:s + bs])
+        tot, n_seen = 0.0, 0
+        for ids in batches():
             z, c = model(X(ids), lam)
             l = lossf(z, torch.from_numpy(y[ids]))
             if mode == "groupdro":
@@ -172,18 +257,21 @@ def train_head(bank, feats: np.ndarray, cfg: dict) -> tuple[Path, Head]:
             else:
                 loss = l.mean()
             if c is not None:
-                loss = loss + nn.functional.cross_entropy(c, torch.from_numpy(cid[ids]))
+                known = torch.from_numpy(cid[ids] >= 0)
+                if known.any():
+                    loss = loss + nn.functional.cross_entropy(c[known], torch.from_numpy(cid[ids][cid[ids] >= 0]))
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             opt.step()
-            tot += float(loss) * len(ids)
+            tot += float(loss.detach()) * len(ids)
+            n_seen += len(ids)
         model.eval()
         with torch.inference_mode():
             zv = torch.cat([model(X(val[s:s + 512]))[0] for s in range(0, len(val), 512)])
         vl = float(lossf(zv, torch.from_numpy(y[val])).mean())
         ve = eer(zv.numpy()[y[val] == 0], zv.numpy()[y[val] == 1])
-        hist.append({"epoch": ep, "train_loss": round(tot / len(order), 4), "val_loss": round(vl, 4), "val_eer": round(ve, 4)})
+        hist.append({"epoch": ep, "train_loss": round(tot / max(1, n_seen), 4), "val_loss": round(vl, 4), "val_eer": round(ve, 4)})
         if vl < best - 1e-4:
             best, best_ep, bad = vl, ep, 0
             torch.save(model.state_dict(), out / "checkpoint.pt")
@@ -196,14 +284,15 @@ def train_head(bank, feats: np.ndarray, cfg: dict) -> tuple[Path, Head]:
     ck = out / "checkpoint.pt"
     fit_states = [idx[i].get("commercial_safe", "unknown") for i in fit]
     rec = {"experiment_id": cfg["experiment_id"], "backbone": cfg["backbone"], "mode": mode, "config": cfg, "seed": seed,
+           "bottleneck": bottleneck, "adversarial": adversarial, "adversary_attached_to": ("projection" if bottleneck else "embedding") if adversarial else None,
            "initialization": {"type": "torch default", "state_sha256": init_hash}, "train_windows": int(len(fit)), "val_windows": int(len(val)),
-           "train_spoof_windows": int(y[fit].sum()), "corpora": corpora, "groups": groups,
+           "train_spoof_windows": int(y[fit].sum()), "matched_pair_units": len(units) if mode in MATCHED else 0, "corpora": corpora, "groups": groups,
            "bonafide_windows_by_construction": {k: int(sum(1 for i in fit if idx[i]["label"] == "bonafide" and construction(idx[i].get("corpus")) == k))
                                                 for k in ("natural-utterance", "constructed-isolated-clips")},
            "trained_generators": sorted({idx[i].get("generator") for i in fit if idx[i]["label"] != "bonafide" and idx[i].get("generator")}),
            "trained_bonafide_corpora": sorted({idx[i].get("corpus") for i in fit if idx[i]["label"] == "bonafide"}),
            "training_commercial_safe": "true" if set(fit_states) == {"true"} else ("false" if "false" in fit_states else "unknown"),
-           "bank_index_sha256": bank.meta["index_sha256"], "history": hist, "best_epoch": best_ep,
+           "bank_index_sha256": {b.meta.get("name", str(k)): b.meta["index_sha256"] for k, (b, _) in enumerate(banks)}, "history": hist, "best_epoch": best_ep,
            "model_hash": _state_hash(model), "checkpoint_hash": hashlib.sha256(ck.read_bytes()).hexdigest(),
            "parameters": int(sum(p.numel() for p in model.parameters())), "runtime_seconds": round(time.time() - t0, 1),
            "hardware": {"threads": torch.get_num_threads(), "torch": torch.__version__}}
@@ -216,16 +305,19 @@ def load_head(run_dir: Path, feats_shape: tuple[int, int]) -> Head:
     ck = Path(run_dir) / "checkpoint.pt"
     if hashlib.sha256(ck.read_bytes()).hexdigest() != exp["checkpoint_hash"]:
         raise RuntimeError(f"{run_dir}: checkpoint hash mismatch")
-    m = Head(feats_shape[0], feats_shape[1], n_corpora=len(exp["corpora"]) if exp["mode"] == "dann" else 0)
+    adversarial = exp.get("adversarial", exp["mode"] == "dann")
+    m = Head(feats_shape[0], feats_shape[1], n_corpora=len(exp["corpora"]) if adversarial else 0, bottleneck=int(exp.get("bottleneck", 0)))
     m.load_state_dict(torch.load(ck, map_location="cpu", weights_only=True))
     return m.eval()
 
 
-def score(model: Head, feats: np.ndarray, ids=None, embed: bool = False, bs: int = 512) -> np.ndarray:
+def score(model: Head, feats: np.ndarray, ids=None, embed=False, bs: int = 512) -> np.ndarray:
+    """embed=False: spoof logit; True: final embedding; "proj": the learned projection (or the
+    layer-weighted normalised backbone statistics when the head has no bottleneck)."""
     ids = np.arange(len(feats)) if ids is None else ids
     out = []
     with torch.inference_mode():
         for s in range(0, len(ids), bs):
             x = torch.from_numpy(np.asarray(feats[ids[s:s + bs]], np.float32))
-            out.append((model.embed(x) if embed else model(x)[0]).numpy())
+            out.append((model.project(x) if embed == "proj" else model.embed(x) if embed else model(x)[0]).numpy())
     return np.concatenate(out) if out else np.zeros(0)

@@ -76,31 +76,65 @@ def silhouettes(E: np.ndarray, groups: dict[str, np.ndarray]) -> dict:
     return out
 
 
-def corpus_dependence(E_fit: np.ndarray, y_fit: np.ndarray, E_a: np.ndarray, y_a: np.ndarray, corpus_fit: list, seed: int = 0) -> dict:
-    """Does spoof separability depend on corpus identity? Project the (K-1) LDA corpus directions
-    (fitted on bona fide train-val embeddings) out of the embedding, refit a logistic spoof
-    classifier on train-val, and compare calib-a EER with the same refit on the intact embedding."""
-    from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+def corpus_dependence(E_fit: np.ndarray, y_fit: np.ndarray, E_a: np.ndarray, y_a: np.ndarray, corpus_fit: list, corpus_a: list,
+                      seed: int = 0, max_rounds: int = 8, stop_advantage: float = 0.05) -> dict:
+    """Does spoof separability depend on corpus identity?  Iterative nullspace projection (INLP):
+    repeatedly fit a linear corpus probe on bona fide train-val embeddings, project its directions
+    out of every embedding, until corpus is no longer recoverable on calib-a bona fide (balanced-
+    accuracy advantage < stop_advantage) or max_rounds.  Then refit a logistic spoof classifier on
+    the nulled train-val embeddings and compare calib-a EER with the same refit on the intact ones.
+    A single LDA round (the first version) left corpus recoverable and is too weak a test."""
     from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import balanced_accuracy_score
 
-    cf = np.asarray(corpus_fit)
-    bona = (y_fit == 0) & (cf != "") & (cf != "None")
-    classes = np.unique(cf[bona])
-    if len(classes) < 2:
-        return {"eer_before": None, "eer_after": None, "directions": 0}
-    lda = LinearDiscriminantAnalysis(n_components=min(len(classes) - 1, E_fit.shape[1] - 1)).fit(E_fit[bona], cf[bona])
-    W = lda.scalings_[:, : len(classes) - 1]
-    Q, _ = np.linalg.qr(W)
-    null = lambda E: E - (E @ Q) @ Q.T
+    cf, ca = np.asarray(corpus_fit), np.asarray(corpus_a)
+    bf = (y_fit == 0) & (cf != "") & (cf != "None")
+    ba = (y_a == 0) & (ca != "") & (ca != "None")
+    classes = np.unique(cf[bf])
+    if len(classes) < 2 or ba.sum() < 20:
+        return {"eer_before": None, "eer_after": None, "rounds": 0, "directions": 0}
+    keep_a = np.isin(ca, classes) & ba
 
     def refit_eer(F_fit, F_a):
         clf = LogisticRegression(max_iter=3000, C=1.0, class_weight="balanced", random_state=seed).fit(F_fit, y_fit)
         s = clf.decision_function(F_a)
         return eer(s[y_a == 0], s[y_a == 1])
 
-    before, after = refit_eer(E_fit, E_a), refit_eer(null(E_fit), null(E_a))
-    return {"eer_before": round(float(before), 4), "eer_after": round(float(after), 4), "directions": int(Q.shape[1]),
-            "ratio": round(float(after / max(before, 1e-6)), 3)}
+    def probe_adv(F_fit, F_a):
+        pr = LogisticRegression(max_iter=3000, C=0.5, class_weight="balanced", random_state=seed).fit(F_fit[bf], cf[bf])
+        return balanced_accuracy_score(ca[keep_a], pr.predict(F_a[keep_a])) - 1.0 / len(classes), pr
+
+    Nf, Na = E_fit.astype(np.float64), E_a.astype(np.float64)
+    before = refit_eer(Nf, Na)
+    adv0, _ = probe_adv(Nf, Na)
+    P = np.eye(Nf.shape[1])
+    rounds, adv = 0, adv0
+    for _ in range(max_rounds):
+        adv, pr = probe_adv(Nf, Na)
+        if adv < stop_advantage:
+            break
+        W = pr.coef_.T if pr.coef_.shape[0] > 1 else pr.coef_.T   # (d, K) or (d, 1)
+        Q, _ = np.linalg.qr(W)
+        Pn = np.eye(Nf.shape[1]) - Q @ Q.T
+        Nf, Na, P = Nf @ Pn, Na @ Pn, P @ Pn
+        rounds += 1
+    adv_after, _ = probe_adv(Nf, Na)
+    after = refit_eer(Nf, Na)
+    # control: removing the same NUMBER of directions at random (5 draws) measures collateral damage
+    # that has nothing to do with corpus identity; the guard compares against this, not the intact EER
+    d, k = E_fit.shape[1], int(d_removed := (E_fit.shape[1] - np.linalg.matrix_rank(P, tol=1e-6)))
+    rnd = []
+    for r_ in range(5):
+        R, _ = np.linalg.qr(np.random.default_rng(seed + r_).normal(size=(d, max(k, 1))))
+        Pr = np.eye(d) - R @ R.T
+        rnd.append(refit_eer(E_fit.astype(np.float64) @ Pr, E_a.astype(np.float64) @ Pr))
+    after_random = float(np.mean(rnd)) if k else float(before)
+    return {"eer_before": round(float(before), 4), "eer_after": round(float(after), 4), "eer_after_random_null": round(after_random, 4),
+            "ratio_vs_random": round(float(after / max(after_random, 1e-6)), 3), "rounds": rounds,
+            "directions": int(Nf.shape[1] - np.linalg.matrix_rank(P, tol=1e-6)), "corpus_probe_advantage_before": round(float(adv0), 4),
+            "corpus_probe_advantage_after": round(float(adv_after), 4), "ratio": round(float(after / max(before, 1e-6)), 3),
+            "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; "
+                      "ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"}
 
 
 def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
@@ -177,7 +211,8 @@ def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
             E_fit = score(model, tf, ids=tv, embed=True)
             y_fit = np.array([tb.index[i]["label"] != "bonafide" for i in tv]).astype(int)
             c_fit = [str(tb.index[i].get("corpus") or "") if tb.index[i]["label"] == "bonafide" else "" for i in tv]
-            res["corpus_dependence"] = corpus_dependence(E_fit, y_fit, E[a], y[a].astype(int), c_fit)
+            c_a = [str(corpus[i]) if not y[i] else "" for i in np.where(a)[0]]
+            res["corpus_dependence"] = corpus_dependence(E_fit, y_fit, E[a], y[a].astype(int), c_fit, c_a)
     # constructed (isolated clips joined) vs natural utterances: can the detector's representation tell them apart?
     res["construction_probe_embedding"] = probe(E[bona], list(cons[bona]))
     res["construction_probe_backbone"] = probe(raw[bona], list(cons[bona]))
