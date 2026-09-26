@@ -47,16 +47,29 @@ def _concat(paths: list[str], key: str) -> np.ndarray:
     return np.concatenate(parts).astype(np.float32)
 
 
+CALL_CLIPS = 5          # clips per genuine call
+MAX_CALLS_PER_SPEAKER = 6
+
+
 def dev_sessions(max_genuine: int = 160, max_attack: int = 160, max_auto: int = 40) -> list[dict]:
+    """Genuine calls: SEVERAL disjoint calls per speaker, so the false-warning budget is fitted on
+    more than a handful of calls. Only 15 CALIB speakers have enough natural (non-constructed)
+    speech for a conversational call (6 in calib-a, 9 in calib-b) - a hard ceiling of the Phase 6
+    speaker split, so development F1 can never reach the bar's 30-speaker minimum. The authoritative
+    false-warning measurement is therefore the final set (CREMA-D + EARS), and the development
+    number is reported as fitting evidence only."""
     recs = load6()
     cal = [r for r in recs if r["split"] == "calib" and r["label"] == "bonafide"]
     ro = roles(cal)
     out = []
     for spk in sorted(ro, key=lambda s: _h("kinvox-p6-sess-g", s))[:max_genuine]:
-        tr = ro[spk]["trial"][:8]
-        if len(tr) >= 4:
-            out.append({"session": f"g:{spk}", "label": "bonafide", "kind": "genuine", "speaker": spk, "corpus": tr[0]["corpus"],
-                        "paths": [r["path"] for r in tr]})
+        tr = ro[spk]["trial"]
+        for k in range(MAX_CALLS_PER_SPEAKER):
+            clips = tr[k * CALL_CLIPS:(k + 1) * CALL_CLIPS]
+            if len(clips) < 4:
+                break
+            out.append({"session": f"g:{spk}:{k}", "label": "bonafide", "kind": "genuine", "speaker": spk, "corpus": clips[0]["corpus"],
+                        "paths": [r["path"] for r in clips]})
     by = collections.defaultdict(list)
     for r in recs:
         if r["label"] == "spoof" and r["split"] in ("calib", "dev-eval") and r.get("speaker") and r.get("validated_target_impersonation"):
