@@ -49,7 +49,8 @@ def rows() -> list[dict]:
             "corpus_probe_embedding": _adv(d.get("corpus_probe_embedding")),
             "construction_probe_embedding": _adv(d.get("construction_probe_embedding")),
             "dependence_eer_before": dep.get("eer_before"), "dependence_eer_after": dep.get("eer_after"),
-            "dependence_ratio": dep.get("ratio"),
+            "dependence_eer_after_random_null": dep.get("eer_after_random_null"),
+            "dependence_ratio_vs_random": dep.get("ratio_vs_random"), "dependence_rounds": dep.get("rounds"),
             "latency_ms_2s_4threads": round(1000 * LAT.get(e["backbone"], float("nan"))),
         })
     return out
@@ -67,9 +68,9 @@ def annotate(rows: list[dict]) -> list[dict]:
         wc = r["worst_corpus_bonafide_rejection"]
         if isinstance(wc, (int, float)) and wc > GUARD_WORST_CORPUS:
             flags.append(f"worst-corpus rejection {wc:.2f} > {GUARD_WORST_CORPUS}")
-        b, a = r["dependence_eer_before"], r["dependence_eer_after"]
-        if isinstance(b, (int, float)) and isinstance(a, (int, float)) and a > GUARD_DEPENDENCE * max(b, 1e-6):
-            flags.append(f"spoof separability depends on corpus (EER {b:.2f}->{a:.2f})")
+        a, ref = r["dependence_eer_after"], r.get("dependence_eer_after_random_null") or r["dependence_eer_before"]
+        if isinstance(a, (int, float)) and isinstance(ref, (int, float)) and a > GUARD_DEPENDENCE * max(ref, 1e-6):
+            flags.append(f"spoof separability depends on corpus (EER {r['dependence_eer_before']:.2f}->{a:.2f} after corpus nulling vs {ref:.2f} after random nulling)")
         r["promotable"] = not flags and r["commercial_safe"] == "true"
         r["flags"] = flags
     return rows
@@ -78,11 +79,12 @@ def annotate(rows: list[dict]) -> list[dict]:
 def markdown(rows: list[dict]) -> str:
     hdr = ["run", "eer_calib_a", "unseen_family_acceptance", "worst_corpus_bonafide_rejection",
            "corpus_probe_backbone", "corpus_probe_projection", "corpus_probe_embedding",
-           "construction_probe_embedding", "dependence_ratio", "latency_ms_2s_4threads", "promotable"]
+           "construction_probe_embedding", "dependence_ratio_vs_random", "latency_ms_2s_4threads", "promotable"]
     lines = ["# Phase 6 development triage", "",
              "Development data only (calib-a / dev-eval / train-val). Probe values are balanced-accuracy"
-             " advantage over chance; dependence_ratio = calib-a spoof EER after nulling the corpus"
-             " subspace / before (near 1 = spoof cue is corpus-independent; large = corpus-dependent).", "",
+             " advantage over chance; dependence_ratio_vs_random = calib-a spoof EER after INLP-nulling the corpus"
+             " subspace / EER after nulling the same number of random directions (near 1 = the spoof cue"
+             " does not route through corpus identity; > 1.5 = guard fires).", "",
              "| " + " | ".join(hdr) + " |", "|" + "|".join(["---"] * len(hdr)) + "|"]
     for r in rows:
         lines.append("| " + " | ".join(str(r.get(h) if r.get(h) is not None else "-") for h in hdr) + " |")
