@@ -171,8 +171,11 @@ def decide_clip(profile: dict, cm_llr: float | None, spk: float | None, availabl
     return "ACCEPT"
 
 
-def stream_dev() -> Path:
-    bundle = json.loads((BACKEND / "kinvox_ml" / "champion_p6" / "bundle.json").read_text())
+def stream_dev(track: str = "deployment") -> Path:
+    """Streaming evaluation of one frozen champion track on sess_dev (development calls)."""
+    from .champion6 import track_dir
+
+    bundle = json.loads((track_dir(track) / "bundle.json").read_text())
     bb = bundle["backbone"]
     model = load_head(BACKEND / bundle["run"], _feats("calib", bb).shape[1:])
     calls = session_llrs(model, bb, bundle["calibration"])
@@ -189,7 +192,8 @@ def stream_dev() -> Path:
     p = streaming.StreamParams(**bundle["profiles"]["STANDARD"]["stream"])
     spikes = [streaming.run(np.r_[c["llr"][:3], [p.llr_clip * 10], c["llr"][3:]], p).states for c in calls.values() if c["meta"]["kind"] == "genuine"]
     res["single_spike_high_risk"] = rate(sum("HIGH_RISK" in s for s in spikes), len(spikes))
-    p_out = DOCS / "streaming_dev.json"
+    res["track"], res["champion"], res["backbone"] = track, bundle.get("name"), bb
+    p_out = DOCS / f"streaming_dev_{track}.json"
     p_out.write_text(json.dumps(res, indent=1, default=float))
     return p_out
 
@@ -198,4 +202,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "fit":
         print(json.dumps(fit(sys.argv[2]), indent=1, default=float))
     elif sys.argv[1] == "stream-dev":
-        print(stream_dev())
+        print(stream_dev(sys.argv[2] if len(sys.argv) > 2 else "deployment"))
