@@ -256,8 +256,166 @@
    "evidence": "single-speaker LJSpeech model"
   },
   "triaan_vc": {
-   "verdict": "pending",
-   "evidence": "weights reachable (GitHub release v1.0), ~1 GB; download after the train-bank audio is freed"
+   "verdict": "reference-conversion-validated",
+   "resemblyzer_closer": "8/8",
+   "mean_out_target": 0.7878,
+   "mean_out_source": 0.6396,
+   "gain": 0.2362,
+   "campp_closer": "1/8",
+   "campp_gain": 0.0977,
+   "evidence": "checks.triaan_vc (TRAIN speakers, kNN-VC control on the same pairs)"
+  }
+ },
+ "checks": {
+  "triaan_vc": {
+   "generator": "triaan_vc",
+   "speakers": "TRAIN only",
+   "audio_kept": false,
+   "cm_scored": false,
+   "pairs": [
+    {
+     "source": "vctk56:p316",
+     "target": "vctk56:p307",
+     "rsz_src_tgt": 0.5097,
+     "cam_src_tgt": 0.0855,
+     "rsz_triaan_vc_tgt": 0.7954,
+     "rsz_triaan_vc_src": 0.636,
+     "cam_triaan_vc_tgt": 0.1981,
+     "cam_triaan_vc_src": 0.264,
+     "rsz_knnvc_control_tgt": 0.8022,
+     "rsz_knnvc_control_src": 0.5506,
+     "cam_knnvc_control_tgt": 0.2389,
+     "cam_knnvc_control_src": 0.1779
+    },
+    {
+     "source": "vctk56:p305",
+     "target": "vctk56:p303",
+     "rsz_src_tgt": 0.7382,
+     "cam_src_tgt": 0.4382,
+     "rsz_triaan_vc_tgt": 0.8807,
+     "rsz_triaan_vc_src": 0.8157,
+     "cam_triaan_vc_tgt": 0.4969,
+     "cam_triaan_vc_src": 0.8478,
+     "rsz_knnvc_control_tgt": 0.8673,
+     "rsz_knnvc_control_src": 0.7464,
+     "cam_knnvc_control_tgt": 0.5649,
+     "cam_knnvc_control_src": 0.8709
+    },
+    {
+     "source": "vctk56:p237",
+     "target": "librispeech:ls-1998",
+     "rsz_src_tgt": 0.4441,
+     "cam_src_tgt": 0.7219,
+     "rsz_triaan_vc_tgt": 0.7729,
+     "rsz_triaan_vc_src": 0.4767,
+     "cam_triaan_vc_tgt": 0.809,
+     "cam_triaan_vc_src": 0.885,
+     "rsz_knnvc_control_tgt": 0.7095,
+     "rsz_knnvc_control_src": 0.3477,
+     "cam_knnvc_control_tgt": 0.8736,
+     "cam_knnvc_control_src": 0.8041
+    },
+    {
+     "source": "vctk56:p351",
+     "target": "vctk56:p241",
+     "rsz_src_tgt": 0.596,
+     "cam_src_tgt": 0.7412,
+     "rsz_triaan_vc_tgt": 0.7086,
+     "rsz_triaan_vc_src": 0.6086,
+     "cam_triaan_vc_tgt": 0.7255,
+     "cam_triaan_vc_src": 0.7361,
+     "rsz_knnvc_control_tgt": 0.7767,
+     "rsz_knnvc_control_src": 0.5688,
+     "cam_knnvc_control_tgt": 0.7541,
+     "cam_knnvc_control_src": 0.7074
+    },
+    {
+     "source": "librispeech:ls-2033",
+     "target": "vctk56:p323",
+     "rsz_src_tgt": 0.5602,
+     "cam_src_tgt": 0.0209,
+     "rsz_triaan_vc_tgt": 0.7816,
+     "rsz_triaan_vc_src": 0.7034,
+     "cam_triaan_vc_tgt": 0.1985,
+     "cam_triaan_vc_src": 0.2705,
+     "rsz_knnvc_control_tgt": 0.7993,
+     "rsz_knnvc_control_src": 0.5955,
+     "cam_knnvc_control_tgt": 0.1822,
+     "cam_knnvc_control_src": 0.2281
+    },
+    {
+     "source": "vctk56:p271",
+     "target": "vctk56:p263",
+     "rsz_src_tgt": 0.5709,
+     "cam_src_tgt": 0.4235,
+     "rsz_triaan_vc_tgt": 0.8399,
+     "rsz_triaan_vc_src": 0.6159,
+     "cam_triaan_vc_tgt": 0.4517,
+     "cam_triaan_vc_src": 0.7225,
+     "rsz_knnvc_control_tgt": 0.8394,
+     "rsz_knnvc_control_src": 0.6218,
+     "cam_knnvc_control_tgt": 0.4552,
+     "cam_knnvc_control_src": 0.7176
+    },
+    {
+     "source": "vctk56:p285",
+     "target": "librispeech:ls-3005",
+     "rsz_src_tgt": 0.5062,
+     "cam_src_tgt": 0.0705,
+     "rsz_triaan_vc_tgt": 0.733,
+     "rsz_triaan_vc_src": 0.6573,
+     "cam_triaan_vc_tgt": 0.0224,
+     "cam_triaan_vc_src": 0.3416,
+     "rsz_knnvc_control_tgt": 0.8331,
+     "rsz_knnvc_control_src": 0.5259,
+     "cam_knnvc_control_tgt": 0.1685,
+     "cam_knnvc_control_src": 0.1397
+    },
+    {
+     "source": "vctk56:p308",
+     "target": "vctk56:p281",
+     "rsz_src_tgt": 0.4874,
+     "cam_src_tgt": 0.2391,
+     "rsz_triaan_vc_tgt": 0.79,
+     "rsz_triaan_vc_src": 0.6029,
+     "cam_triaan_vc_tgt": 0.6205,
+     "cam_triaan_vc_src": 0.4235,
+     "rsz_knnvc_control_tgt": 0.7368,
+     "rsz_knnvc_control_src": 0.501,
+     "cam_knnvc_control_tgt": 0.6305,
+     "cam_knnvc_control_src": 0.3027
+    }
+   ],
+   "summary": {
+    "rsz": {
+     "closer_to_target": "8/8",
+     "mean_out_target": 0.7878,
+     "mean_out_source": 0.6396,
+     "gain": 0.2362
+    },
+    "cam": {
+     "closer_to_target": "1/8",
+     "mean_out_target": 0.4403,
+     "mean_out_source": 0.5614,
+     "gain": 0.0977
+    },
+    "verdict": "reference-conversion-validated"
+   },
+   "control_knnvc": {
+    "rsz": {
+     "closer_to_target": "8/8",
+     "mean_out_target": 0.7955,
+     "mean_out_source": 0.5572,
+     "gain": 0.244
+    },
+    "cam": {
+     "closer_to_target": "5/8",
+     "mean_out_target": 0.4835,
+     "mean_out_source": 0.4935,
+     "gain": 0.1409
+    },
+    "verdict": "reference-conversion-validated"
+   }
   }
  }
 }

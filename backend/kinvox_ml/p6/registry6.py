@@ -144,7 +144,7 @@ CAPABILITY = {
     "toucan": ("fixed-voice-tts", "GAN-sampled voices; zero-shot cloning needs SpeechBrain ECAPA (Hugging Face only, unreachable)"),
     "toucan_search": ("voice-search-lookalike", "picks among fixed GAN voices using a speaker oracle; the synthesiser never receives target audio"),
     "vqmivc": ("reference-conversion-not-demonstrated", "takes reference audio; capability check 5/8 closer to target (Resemblyzer), gain 0.07; CAM++ 0/8"),
-    "triaan_vc": ("pending", "not yet downloaded or checked"),
+    "triaan_vc": ("reference-conversion-validated", "GitHub release v1.0 weights; capability check 8/8 closer to target (Resemblyzer), gain 0.2362; CAM++ 1/8, gain 0.0977"),
     "knnvc": ("reference-conversion-validated", "positive control: 8/8 closer to target (Resemblyzer), gain 0.24"),
     "freevc": ("reference-conversion-validated", "natural-speech references: 22/25 closer to target (Resemblyzer), gain 0.24; with constructed digit/command references 15/24, gain 0.06 (fails)"),
     "zipvoice": ("reference-cloning-seen-family", "Phase 5 FINAL family, now development; not downloaded (disk)"),

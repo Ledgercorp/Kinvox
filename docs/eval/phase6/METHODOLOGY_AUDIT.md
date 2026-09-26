@@ -37,13 +37,14 @@ Evidence: `docs/eval/phase6/generator_capability.json`.
 | IMS-Toucan v3.0, GAN voices | FINAL | no: cloning needs SpeechBrain ECAPA (Hugging Face only, unreachable) | n/a | fixed-voice TTS | no |
 | Toucan voice search | FINAL | no: picks one of 240 fixed GAN voices with a Resemblyzer oracle | n/a | lookalike diagnostic | no |
 | VQMIVC (VQ-CPC + MI disentanglement, ParallelWaveGAN) | FINAL | yes | Resemblyzer 5/8, gain 0.07; CAM++ 0/8 | reference conversion, identity transfer **not demonstrated** | no (diagnostic) |
-| TriAAN-VC (triple adaptive attention, CPC, ParallelWaveGAN) | FINAL | yes | pending (about 1 GB of weights; downloaded once the train-bank audio is freed) | pending | only if it passes |
+| TriAAN-VC (triple adaptive attention, CPC, ParallelWaveGAN) | FINAL | yes | Resemblyzer 8/8, gain 0.2362; CAM++ 1/8, gain 0.0977 | **validated** held-out cloner | yes (A1, X1, X2) |
 | kNN-VC | seen control | yes | Resemblyzer 8/8, gain 0.24 | **validated** | yes (A3, R1, R2, A4/A5/T) |
 | FreeVC | seen control | yes | natural references 22/25, gain 0.24; constructed references 15/24, gain 0.06 | **validated** (natural references) | yes (A3, A4/A5/T) |
 | ZipVoice | development (Phase 5 FINAL) | yes | not downloaded (disk) | seen-family regression control | would count in A3 |
 
-**Consequence.** Right now no held-out family is a validated target-speaker cloner. Unless
-TriAAN-VC passes, A1, X1 and X2 are INSUFFICIENT DATA. The Phase 6 final set would then measure
+**Consequence (updated after the TriAAN-VC check).** TriAAN-VC passed, so Phase 6 has one
+validated held-out target-speaker cloning family for A1, X1 and X2 (a single family: the report
+says so). Before that check no held-out family qualified. The Phase 6 final set would then measure
 unseen **speakers, corpora and channels** against *seen* cloning families, plus unseen *synthetic*
 families that are not clones. It would not measure unseen **cloning** families. The final report
 will state this plainly.
