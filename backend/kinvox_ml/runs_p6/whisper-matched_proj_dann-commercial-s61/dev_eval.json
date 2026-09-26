@@ -175,6 +175,99 @@
    ]
   }
  },
+ "deveval_acceptance_by_generator": {
+  "freevc": {
+   "k": 3,
+   "n": 384,
+   "rate": 0.0078125,
+   "ci95": [
+    0.0026603928996866994,
+    0.022714914957954156
+   ],
+   "seen_in_training": true
+  },
+  "knnvc": {
+   "k": 227,
+   "n": 388,
+   "rate": 0.5850515463917526,
+   "ci95": [
+    0.5354246091580507,
+    0.6330107994356261
+   ],
+   "seen_in_training": false
+  },
+  "pocket": {
+   "k": 68,
+   "n": 718,
+   "rate": 0.0947075208913649,
+   "ci95": [
+    0.07539482993344769,
+    0.11833409896175591
+   ],
+   "seen_in_training": false
+  },
+  "supertonic": {
+   "k": 26,
+   "n": 120,
+   "rate": 0.21666666666666667,
+   "ci95": [
+    0.15236622842757383,
+    0.2985452585041196
+   ],
+   "seen_in_training": false
+  },
+  "tortoise": {
+   "k": 20,
+   "n": 104,
+   "rate": 0.19230769230769232,
+   "ci95": [
+    0.12808047966842862,
+    0.27845651533164556
+   ],
+   "seen_in_training": true
+  },
+  "yourtts": {
+   "k": 22,
+   "n": 464,
+   "rate": 0.04741379310344827,
+   "ci95": [
+    0.03151682357195302,
+    0.070743428615967
+   ],
+   "seen_in_training": false
+  },
+  "zipvoice": {
+   "k": 58,
+   "n": 192,
+   "rate": 0.3020833333333333,
+   "ci95": [
+    0.2415399999204219,
+    0.37039127515086007
+   ],
+   "seen_in_training": false
+  }
+ },
+ "replay": {
+  "flagged_physical_replays": {
+   "k": 62,
+   "n": 1344,
+   "rate": 0.046130952380952384,
+   "ci95": [
+    0.03615114957772989,
+    0.05869797809424581
+   ]
+  },
+  "flagged_replay_sources": {
+   "k": 86,
+   "n": 400,
+   "rate": 0.215,
+   "ci95": [
+    0.17755084865785345,
+    0.25787135648396453
+   ]
+  },
+  "gap": -0.1689
+ },
  "corpus_probe_embedding": {
   "classes": 4,
   "n": 4416,
@@ -267,7 +360,12 @@
   "corpus_probe_natural_advantage": 0.4142,
   "unseen_families": {
    "kitten-tts": 0.2,
-   "vc-knn-retrieval": 0.5878099173553719
+   "vc-knn-retrieval": 0.5878099173553719,
+   "vc-knn-retrieval:knnvc": 0.5850515463917526,
+   "ar-continuous-latent-lm:pocket": 0.0947075208913649,
+   "flow-matching:supertonic": 0.21666666666666667,
+   "vits:yourtts": 0.04741379310344827,
+   "flow-matching:zipvoice": 0.3020833333333333
   }
  }
 }

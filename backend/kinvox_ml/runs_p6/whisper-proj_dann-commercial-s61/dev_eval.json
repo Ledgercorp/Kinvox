@@ -175,6 +175,99 @@
    ]
   }
  },
+ "deveval_acceptance_by_generator": {
+  "freevc": {
+   "k": 5,
+   "n": 384,
+   "rate": 0.013020833333333334,
+   "ci95": [
+    0.005574118046011553,
+    0.03011467861736855
+   ],
+   "seen_in_training": true
+  },
+  "knnvc": {
+   "k": 286,
+   "n": 388,
+   "rate": 0.7371134020618557,
+   "ci95": [
+    0.6911402855627533,
+    0.7784372171832543
+   ],
+   "seen_in_training": false
+  },
+  "pocket": {
+   "k": 18,
+   "n": 718,
+   "rate": 0.025069637883008356,
+   "ci95": [
+    0.015915455002869776,
+    0.039278925592540634
+   ],
+   "seen_in_training": false
+  },
+  "supertonic": {
+   "k": 3,
+   "n": 120,
+   "rate": 0.025,
+   "ci95": [
+    0.00853802009878548,
+    0.07093123740434756
+   ],
+   "seen_in_training": false
+  },
+  "tortoise": {
+   "k": 8,
+   "n": 104,
+   "rate": 0.07692307692307693,
+   "ci95": [
+    0.039491280778462964,
+    0.14449708734663902
+   ],
+   "seen_in_training": true
+  },
+  "yourtts": {
+   "k": 29,
+   "n": 464,
+   "rate": 0.0625,
+   "ci95": [
+    0.043865486680731036,
+    0.08831942376759166
+   ],
+   "seen_in_training": false
+  },
+  "zipvoice": {
+   "k": 51,
+   "n": 192,
+   "rate": 0.265625,
+   "ci95": [
+    0.20819369060945583,
+    0.3322512403960097
+   ],
+   "seen_in_training": false
+  }
+ },
+ "replay": {
+  "flagged_physical_replays": {
+   "k": 127,
+   "n": 1344,
+   "rate": 0.09449404761904762,
+   "ci95": [
+    0.07999057545711406,
+    0.11130905500391337
+   ]
+  },
+  "flagged_replay_sources": {
+   "k": 96,
+   "n": 400,
+   "rate": 0.24,
+   "ci95": [
+    0.20074532480639665,
+    0.28420124830543736
+   ]
+  },
+  "gap": -0.1455
+ },
  "corpus_probe_embedding": {
   "classes": 4,
   "n": 4416,
@@ -220,8 +313,8 @@
  "corpus_dependence": {
   "eer_before": 0.2379,
   "eer_after": 0.2537,
-  "eer_after_random_null": 0.2376,
-  "ratio_vs_random": 1.068,
+  "eer_after_random_null": 0.2379,
+  "ratio_vs_random": 1.066,
   "rounds": 8,
   "directions": 25,
   "corpus_probe_advantage_before": 0.5547,
@@ -259,7 +352,7 @@
   "construction_bonafide": 0.0495
  },
  "dev_metrics": {
-  "unseen_family_acceptance": 0.6807851239669421,
+  "unseen_family_acceptance": 0.7371134020618557,
   "worst_corpus_bonafide_rejection": 0.15234375,
   "telephone_bonafide_rejection": 0.025,
   "corpus_probe_advantage": 0.6944,
@@ -267,7 +360,12 @@
   "corpus_probe_natural_advantage": 0.4175,
   "unseen_families": {
    "kitten-tts": 0.16666666666666666,
-   "vc-knn-retrieval": 0.6807851239669421
+   "vc-knn-retrieval": 0.6807851239669421,
+   "vc-knn-retrieval:knnvc": 0.7371134020618557,
+   "ar-continuous-latent-lm:pocket": 0.025069637883008356,
+   "flow-matching:supertonic": 0.025,
+   "vits:yourtts": 0.0625,
+   "flow-matching:zipvoice": 0.265625
   }
  }
 }
