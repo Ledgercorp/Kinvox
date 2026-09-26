@@ -1,0 +1,185 @@
+{
+ "machine": "4 x86 cores, no GPU (attacker latencies are upper bounds)",
+ "live_vc": [
+  {
+   "target": "librispeech:ls-3080",
+   "source_seconds": 2.68,
+   "matching_prep_seconds": 2.08,
+   "chunk_compute_mean": 0.3,
+   "chunk_compute_max": 0.332,
+   "real_time_factor": 0.3
+  },
+  {
+   "target": "vctk56:p234",
+   "source_seconds": 2.97,
+   "matching_prep_seconds": 0.52,
+   "chunk_compute_mean": 0.278,
+   "chunk_compute_max": 0.337,
+   "real_time_factor": 0.278
+  },
+  {
+   "target": "vctk56:p247",
+   "source_seconds": 5.52,
+   "matching_prep_seconds": 0.69,
+   "chunk_compute_mean": 0.313,
+   "chunk_compute_max": 0.433,
+   "real_time_factor": 0.313
+  },
+  {
+   "target": "vctk56:p249",
+   "source_seconds": 4.77,
+   "matching_prep_seconds": 0.82,
+   "chunk_compute_mean": 0.26,
+   "chunk_compute_max": 0.324,
+   "real_time_factor": 0.26
+  },
+  {
+   "target": "vctk56:p272",
+   "source_seconds": 4.75,
+   "matching_prep_seconds": 1.01,
+   "chunk_compute_mean": 0.266,
+   "chunk_compute_max": 0.313,
+   "real_time_factor": 0.266
+  },
+  {
+   "target": "vctk56:p275",
+   "source_seconds": 5.12,
+   "matching_prep_seconds": 0.68,
+   "chunk_compute_mean": 0.234,
+   "chunk_compute_max": 0.263,
+   "real_time_factor": 0.234
+  }
+ ],
+ "chunk_s": 1.0,
+ "context_s": 0.5,
+ "live_vc_summary": {
+  "real_time_capable_on_this_cpu": true,
+  "added_delay_seconds": 1.275
+ },
+ "asr": {
+  "model": "whisper-base.en (sherpa-onnx, 2 threads)",
+  "mean_seconds": 0.534,
+  "p90_seconds": 0.626,
+  "mean_audio_seconds": 3.61
+ },
+ "tts": {
+  "tts_models/en/ljspeech/glow-tts": {
+   "load_seconds": 41.94,
+   "by_challenge": {
+    "repeat_phrase": {
+     "synth_seconds": 0.215,
+     "audio_seconds": 2.52
+    },
+    "random_phrase": {
+     "synth_seconds": 0.229,
+     "audio_seconds": 2.381
+    },
+    "digits": {
+     "synth_seconds": 0.126,
+     "audio_seconds": 2.311
+    },
+    "arithmetic": {
+     "synth_seconds": 0.069,
+     "audio_seconds": 1.429
+    },
+    "reversed_words": {
+     "synth_seconds": 0.106,
+     "audio_seconds": 1.87
+    },
+    "urgent_statement": {
+     "synth_seconds": 0.331,
+     "audio_seconds": 5.887
+    }
+   }
+  },
+  "tts_models/en/ljspeech/fast_pitch": {
+   "load_seconds": 36.2,
+   "by_challenge": {
+    "repeat_phrase": {
+     "synth_seconds": 0.301,
+     "audio_seconds": 2.311
+    },
+    "random_phrase": {
+     "synth_seconds": 0.463,
+     "audio_seconds": 3.112
+    },
+    "digits": {
+     "synth_seconds": 0.359,
+     "audio_seconds": 2.915
+    },
+    "arithmetic": {
+     "synth_seconds": 0.278,
+     "audio_seconds": 1.603
+    },
+    "reversed_words": {
+     "synth_seconds": 0.276,
+     "audio_seconds": 2.079
+    },
+    "urgent_statement": {
+     "synth_seconds": 0.698,
+     "audio_seconds": 5.55
+    }
+   }
+  }
+ },
+ "answer_vc_seconds": {
+  "repeat_phrase": 0.374,
+  "random_phrase": 0.434,
+  "digits": 0.326,
+  "arithmetic": 0.344,
+  "reversed_words": 0.346,
+  "urgent_statement": 0.682
+ },
+ "attacker_response_latency_seconds": {
+  "repeat_phrase": {
+   "glow-tts+asr": 0.749,
+   "glow-tts+asr+knnvc": 1.123,
+   "fast_pitch+asr": 0.835,
+   "fast_pitch+asr+knnvc": 1.209
+  },
+  "random_phrase": {
+   "glow-tts+asr": 0.763,
+   "glow-tts+asr+knnvc": 1.197,
+   "fast_pitch+asr": 0.997,
+   "fast_pitch+asr+knnvc": 1.431
+  },
+  "digits": {
+   "glow-tts+asr": 0.66,
+   "glow-tts+asr+knnvc": 0.986,
+   "fast_pitch+asr": 0.893,
+   "fast_pitch+asr+knnvc": 1.219
+  },
+  "arithmetic": {
+   "glow-tts+asr": 0.603,
+   "glow-tts+asr+knnvc": 0.947,
+   "fast_pitch+asr": 0.812,
+   "fast_pitch+asr+knnvc": 1.156
+  },
+  "reversed_words": {
+   "glow-tts+asr": 0.64,
+   "glow-tts+asr+knnvc": 0.986,
+   "fast_pitch+asr": 0.81,
+   "fast_pitch+asr+knnvc": 1.156
+  },
+  "urgent_statement": {
+   "glow-tts+asr": 0.865,
+   "glow-tts+asr+knnvc": 1.547,
+   "fast_pitch+asr": 1.232,
+   "fast_pitch+asr+knnvc": 1.914
+  }
+ },
+ "kinvox_time_to_warning_dev": {
+  "research": {
+   "clone_time_to_suspicious": 5.0
+  },
+  "deployment": {
+   "clone_time_to_suspicious": 6.0
+  }
+ },
+ "kinvox_window_compute": {
+  "whisper_base_2s_window_4threads": 0.11,
+  "hubert_base": 0.18,
+  "wavlm_large": 0.55,
+  "note": "per 2 s window every 1 s hop, from backbones.py extraction logs; plus head < 1 ms"
+ }
+}

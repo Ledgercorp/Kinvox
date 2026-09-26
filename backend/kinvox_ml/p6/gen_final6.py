@@ -1,6 +1,6 @@
 """Phase 6 FINAL attack generation. Refuses to run before the Phase 6 freeze (freeze6.require_frozen).
 
-    python -m kinvox_ml.p6.gen_final6 toucan|toucan_search|challenge|knnvc|knnvc_rt|coqui-jobs
+    python -m kinvox_ml.p6.gen_final6 toucan|toucan_search|triaan_vc|vqmivc|challenge|knnvc|knnvc_rt|coqui-jobs
     TTS_HOME=... ttsvenv/bin/python kinvox_ml/p6/run_coqui6.py p6_data/final_gen/coqui_jobs.json p6_data/final_gen
 
 Targets, references and counts come from docs/eval/phase6/final_partition.json (committed before the
@@ -160,6 +160,33 @@ def vqmivc() -> None:
                      **_meta("vqmivc", [ro[tgt]["ref"][0]["corpus"], src["corpus"]])})
 
 
+def triaan_vc() -> None:
+    """The one validated held-out target-speaker cloner in the FINAL set (capability check: 8/8 closer
+    to the target, Resemblyzer gain 0.2362). TriAAN-VC conversion of other final speakers' `ref` speech
+    into each target; references = the target's `ref` clips, never enrolment clips."""
+    from .triaan6 import TriAAN
+
+    p, ro = _plan(), _roles()
+    w, vc = FinalWriter("triaan_vc"), TriAAN()
+    speakers = sorted(ro)
+    rng = np.random.default_rng(6604)
+    for tgt in p["attack_targets"]["triaan_vc"]:
+        refs = None
+        for j in range(p["attack_plan"]["triaan_vc"]):
+            name = f"{tgt.replace(':', '_')}_{j:02d}.wav"
+            src_spk = speakers[int(rng.integers(len(speakers)))]
+            if src_spk == tgt:
+                src_spk = speakers[(speakers.index(tgt) + 1) % len(speakers)]
+            src = ro[src_spk]["ref"][int(rng.integers(len(ro[src_spk]["ref"])))]
+            if name in w.done:
+                continue
+            refs = refs or [trim_silence(load(r["path"])) for r in ro[tgt]["ref"]]
+            w.write(name, vc.convert(trim_silence(load(src["path"]))[: 8 * SR], refs),
+                    {"clip_kind": "clone", "speaker": tgt, "cloning": True, "capability": "reference-conversion-validated",
+                     "content_from": src_spk, "references": [r["path"] for r in ro[tgt]["ref"]],
+                     **_meta("triaan_vc", [ro[tgt]["ref"][0]["corpus"], src["corpus"]])})
+
+
 def toucan_search(generator: str = "toucan_search", texts=None) -> None:
     from resemblyzer import VoiceEncoder, preprocess_wav
 
@@ -260,6 +287,8 @@ if __name__ == "__main__":
         challenge()
     elif cmd == "vqmivc":
         vqmivc()
+    elif cmd == "triaan_vc":
+        triaan_vc()
     elif cmd == "knnvc":
         knnvc()
     elif cmd == "knnvc_rt":

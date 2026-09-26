@@ -244,6 +244,22 @@ def test_final_generation_and_evaluation_refused_before_freeze(frozen_tmp, monke
         frozen_tmp.start_final()
 
 
+def test_every_planned_final_generator_has_a_runner():
+    """A generator can sit in the plan and the evaluator and still have no way to produce audio:
+    triaan_vc, the only validated held-out cloner, was missing its gen_final6 command."""
+    import inspect
+
+    from kinvox_ml.p6 import eval_final6, gen_final6
+
+    plan = json.loads((Path(__file__).resolve().parents[2] / "docs" / "eval" / "phase6" / "final_partition.json").read_text())
+    src = inspect.getsource(gen_final6)
+    runners = {"freevc", "overflow", "neuralhmm"}  # produced by the coqui jobs file, not by a command
+    for gen in plan["attack_plan"]:
+        assert gen in runners or f'cmd == "{gen}"' in src, f"{gen} is planned but gen_final6 cannot generate it"
+    for att in eval_final6.CLONE_ATTACKS:
+        assert att in plan["attack_plan"], att
+
+
 def test_final_is_one_shot_and_policy_change_invalidates_it(frozen_tmp):
     frozen_tmp.FROZEN.write_text(json.dumps({"policy_sha256": frozen_tmp.policy_hash()}))
     s = frozen_tmp.start_final()

@@ -46,7 +46,7 @@ for claims.
 Development spoof: FreeVC and Tortoise (seen in training), kNN-VC, Kitten, Pocket, Supertonic,
 YourTTS and **ZipVoice** as held-out dev-eval families. ZipVoice was Phase 5's strongest failure,
 so its presence in dev-eval preserves a partial regression comparison even though storage did not
-permit adding it to the Phase 6 final set (see §9).
+permit adding it to the Phase 6 final set (see §11).
 
 Every generator that counts toward a target-speaker clone row was audited first
 (kinvox_ml/p6/capability6.py, docs/eval/phase6/generator_capability.json, criterion in
@@ -152,6 +152,24 @@ the phone at all: on CALIB, STANDARD telephone FRR is 0.356 with AS-norm versus 
 veto `cm_llr ≥ tau_cm → reject`, so speaker similarity can only reject more, never rescue a clip
 the CM condemns (`monotonic_safety` in docs/eval/phase6/sasv_*.json).
 
+SASV systems on calib-b, all thresholded to the cascade's target rejection on calib-a so they are
+compared at equal user cost (docs/eval/phase6/sasv_research.json, sasv_deployment.json). Clone rows
+count only validated target-speaker clones:
+
+| system | research: clone acceptance / speakers defeated | deployment: clone acceptance / speakers defeated |
+|---|---|---|
+| cascade (AS-norm AND CM veto) | 0.137 / 37 of 64 | 0.310 / 49 of 64 |
+| score-LR (+ veto) | **0.104 / 31 of 64** | **0.254 / 44 of 64** |
+| embedding MLP (+ veto) | 0.143 / 38 of 64 | 0.300 / 50 of 64 |
+| multitask (+ veto) | 0.110 / 32 of 64 | 0.282 / 49 of 64 |
+| score-LR, **veto removed** | 0.366 / 46 of 64 | 0.397 / 48 of 64 |
+
+The learned joint scores beat the plain cascade by a modest margin, and removing the spoof veto
+roughly triples clone acceptance — which is the whole argument for keeping it. Every veto-bearing
+system accepts **zero** strong-spoof trials; every no-veto variant accepts dozens (research: 219,
+174, 70). Speaker-level compromise stays high in both tracks: on development data a determined
+attacker defeats half to three quarters of attacked speakers at least once.
+
 Streaming (CUSUM on per-window LLR, kinvox_ml/p6/streaming.py) with states
 NORMAL/WATCH/SUSPICIOUS/HIGH_RISK, hysteresis, persistence and a support-run counter. A single
 window can add at most `a_high / min_high_windows` to the accumulator, so no one spike can drive
@@ -178,7 +196,46 @@ bounded 2.0 and a later genuine window carries it past the threshold. Driving th
 possible by raising `min_high_windows`, at a measured cost in clone-detection speed — recorded as
 an open decision for the owner rather than changed silently after seeing results.
 
-## 8. Mobile feasibility (MB1)
+## 8. Can the attacker out-run the detector? (real-time harness)
+
+kinvox_ml/p6/rt_harness.py measures the attacker side on the same 4-core CPU, no GPU
+(docs/eval/phase6/realtime_harness.json). These are upper bounds: a real attacker would use a GPU.
+
+**Live voice conversion.** kNN-VC in 1 s chunks with 0.5 s of context, 6 target speakers:
+real-time factor 0.23–0.33 (mean compute 0.23–0.31 s per 1 s chunk, worst chunk 0.43 s), target
+matching-set preparation 0.5–2.1 s once per target. Live conversion is **comfortably real-time on
+CPU**, adding ~1.28 s of end-to-end delay — within normal telephone latency tolerance.
+
+**Answering a challenge.** Local ASR (whisper-base.en, sherpa-onnx, 2 threads) transcribes a 3.6 s
+prompt in 0.53 s mean / 0.63 s p90. Coqui glow-tts and fast_pitch synthesise an answer in
+0.07–0.70 s, and converting that answer into the target voice costs a further 0.33–0.68 s. End to
+end:
+
+| challenge type | ASR+TTS | ASR+TTS+kNN-VC |
+|---|---|---|
+| repeat phrase | 0.75–0.84 s | 1.12–1.21 s |
+| random phrase | 0.76–1.00 s | 1.20–1.43 s |
+| digits | 0.66–0.89 s | 0.99–1.22 s |
+| arithmetic | 0.60–0.81 s | 0.95–1.16 s |
+| reversed words | 0.64–0.81 s | 0.99–1.16 s |
+| urgent statement | 0.87–1.23 s | 1.55–1.91 s |
+
+**Against Kinvox's own clock.** Feature extraction costs 0.11 s (Whisper-base), 0.18 s (HuBERT) or
+0.55 s (WavLM-Large) per 2 s window at a 1 s hop, so the research champion's backbone consumes
+roughly half of each hop on four cores and the deployment champion about a tenth. That is not the
+bottleneck — *evidence accumulation* is. Median time to SUSPICIOUS on development clone calls is
+**5.0 s (research) / 6.0 s (deployment)**, and only ~31 % of clone calls reach SUSPICIOUS within
+10 s at all.
+
+The conclusion is uncomfortable and should be stated plainly: **on this hardware the attacker
+answers a challenge in 0.6–1.9 s and sustains live conversion faster than real time, while Kinvox
+needs 5–6 s of speech to raise a warning on the minority of clone calls it catches.** A
+challenge-response exchange does not, on these numbers, out-run a CPU-only cloning pipeline, and
+the T2 speed requirement in the bar is not met in development. Nothing here was tuned to make that
+number look better, and it is the main reason the Phase 6 conclusion cannot be "Kinvox is fast
+enough to protect a live call".
+
+## 9. Mobile feasibility (MB1)
 
 MB1 (frozen in the bar): int8 ≤ 150 MB **and** ≤ 0.5 s per 2 s window on one thread. Measured on
 this container's x86 CPU as a proxy — not a phone (docs/eval/phase6/mobile.json):
@@ -193,7 +250,7 @@ Core ML conversion could not be executed (coremltools no longer converts from ON
 PyTorch weight hosts are unreachable from this container), so no on-device Apple measurement
 exists; ExecuTorch export succeeds for both torch backbones.
 
-## 9. Two champions, and why
+## 10. Two champions, and why
 
 The pre-registered promotion rule (Pareto on unseen-family acceptance and worst-corpus genuine
 rejection, with the licence and corpus-dependence guards) selected
@@ -216,7 +273,7 @@ Both are frozen before any final audio is scored, and both are evaluated **once*
 same untouched final set. MB1 decides whether a model is deployable, not whether its research
 result is valid. Their metrics are never combined and neither compensates for the other.
 
-## 10. Known limitations of this development record
+## 11. Known limitations of this development record
 
 - **No untouched physical-replay partition.** VOiCES speakers, rooms and microphones entered
   TRAIN/CALIB/DEV before any replay partition was committed, so VOiCES is development data and
