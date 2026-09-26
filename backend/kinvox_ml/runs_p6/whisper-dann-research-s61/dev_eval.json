@@ -189,6 +189,20 @@
   "chance": 0.25,
   "advantage": 0.747
  },
+ "corpus_probe_natural_embedding": {
+  "classes": 2,
+  "n": 1940,
+  "balanced_accuracy": 0.9386,
+  "chance": 0.5,
+  "advantage": 0.4386
+ },
+ "corpus_probe_natural_backbone": {
+  "classes": 2,
+  "n": 1940,
+  "balanced_accuracy": 0.9982,
+  "chance": 0.5,
+  "advantage": 0.4982
+ },
  "corpus_dependence": {
   "eer_before": 0.201,
   "eer_after": 0.2022,
@@ -229,6 +243,7 @@
   "telephone_bonafide_rejection": 0.025,
   "corpus_probe_advantage": 0.7091,
   "corpus_probe_projection_advantage": null,
+  "corpus_probe_natural_advantage": 0.4386,
   "unseen_families": {
    "kitten-tts": 0.15555555555555556,
    "vc-knn-retrieval": 0.640495867768595

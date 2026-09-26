@@ -1,0 +1,252 @@
+{
+ "tau": 1.0834380388259888,
+ "eer_calib_a": 0.13426970252361484,
+ "bonafide_rejection_by_corpus": {
+  "audiomnist": {
+   "k": 38,
+   "n": 440,
+   "rate": 0.08636363636363636,
+   "ci95": [
+    0.06356640749537633,
+    0.11632119204463974
+   ]
+  },
+  "librispeech": {
+   "k": 16,
+   "n": 256,
+   "rate": 0.0625,
+   "ci95": [
+    0.03883330463849077,
+    0.09910303811801935
+   ]
+  },
+  "speech_commands": {
+   "k": 109,
+   "n": 808,
+   "rate": 0.1349009900990099,
+   "ci95": [
+    0.11306557999690862,
+    0.16019166624423004
+   ]
+  },
+  "vctk56": {
+   "k": 4,
+   "n": 572,
+   "rate": 0.006993006993006993,
+   "ci95": [
+    0.002722662359554702,
+    0.017841326070596922
+   ]
+  }
+ },
+ "bonafide_rejection_by_group": {
+  "clean": {
+   "k": 1,
+   "n": 519,
+   "rate": 0.0019267822736030828,
+   "ci95": [
+    0.0003401966404420571,
+    0.010832594507010632
+   ]
+  },
+  "noise": {
+   "k": 43,
+   "n": 387,
+   "rate": 0.1111111111111111,
+   "ci95": [
+    0.08354274287453968,
+    0.14632429277366155
+   ]
+  },
+  "room": {
+   "k": 115,
+   "n": 396,
+   "rate": 0.2904040404040404,
+   "ci95": [
+    0.24787645653714824,
+    0.33695913835843033
+   ]
+  },
+  "telephone": {
+   "k": 8,
+   "n": 400,
+   "rate": 0.02,
+   "ci95": [
+    0.010168264597915496,
+    0.038963870377777945
+   ]
+  },
+  "voip": {
+   "k": 0,
+   "n": 374,
+   "rate": 0.0,
+   "ci95": [
+    0.0,
+    0.010167223513768732
+   ]
+  }
+ },
+ "spoof_acceptance_by_family": {
+  "kitten-tts": {
+   "k": 10,
+   "n": 180,
+   "rate": 0.05555555555555555,
+   "ci95": [
+    0.03045294395962398,
+    0.09923261143153883
+   ],
+   "seen_in_training": false
+  },
+  "vc-knn-retrieval": {
+   "k": 229,
+   "n": 968,
+   "rate": 0.2365702479338843,
+   "ci95": [
+    0.21087210971143586,
+    0.2643510130690666
+   ],
+   "seen_in_training": false
+  }
+ },
+ "spoof_acceptance_by_group": {
+  "clean": {
+   "k": 43,
+   "n": 287,
+   "rate": 0.14982578397212543,
+   "ci95": [
+    0.1131730722125179,
+    0.19572909308983225
+   ]
+  },
+  "noise": {
+   "k": 38,
+   "n": 219,
+   "rate": 0.1735159817351598,
+   "ci95": [
+    0.12910517215371034,
+    0.22918340592147848
+   ]
+  },
+  "room": {
+   "k": 71,
+   "n": 216,
+   "rate": 0.3287037037037037,
+   "ci95": [
+    0.26952933854714894,
+    0.3938646687744864
+   ]
+  },
+  "telephone": {
+   "k": 46,
+   "n": 207,
+   "rate": 0.2222222222222222,
+   "ci95": [
+    0.1709380064062067,
+    0.2836288342931619
+   ]
+  },
+  "voip": {
+   "k": 41,
+   "n": 219,
+   "rate": 0.1872146118721461,
+   "ci95": [
+    0.14110651460631923,
+    0.24410701823494557
+   ]
+  }
+ },
+ "bonafide_rejection_by_construction": {
+  "natural-utterance": {
+   "k": 20,
+   "n": 828,
+   "rate": 0.024154589371980676,
+   "ci95": [
+    0.01568980857224347,
+    0.037014456278179966
+   ]
+  },
+  "constructed-isolated-clips": {
+   "k": 147,
+   "n": 1248,
+   "rate": 0.11778846153846154,
+   "ci95": [
+    0.10106546138605332,
+    0.13685729178016193
+   ]
+  }
+ },
+ "corpus_probe_embedding": {
+  "classes": 4,
+  "n": 4416,
+  "balanced_accuracy": 0.927,
+  "chance": 0.25,
+  "advantage": 0.677
+ },
+ "corpus_probe_backbone": {
+  "classes": 4,
+  "n": 4416,
+  "balanced_accuracy": 0.9961,
+  "chance": 0.25,
+  "advantage": 0.7461
+ },
+ "corpus_probe_natural_embedding": {
+  "classes": 2,
+  "n": 1940,
+  "balanced_accuracy": 0.9526,
+  "chance": 0.5,
+  "advantage": 0.4526
+ },
+ "corpus_probe_natural_backbone": {
+  "classes": 2,
+  "n": 1940,
+  "balanced_accuracy": 0.9962,
+  "chance": 0.5,
+  "advantage": 0.4962
+ },
+ "corpus_dependence": {
+  "eer_before": 0.1638,
+  "eer_after": 0.1343,
+  "eer_after_random_null": 0.165,
+  "ratio_vs_random": 0.814,
+  "rounds": 8,
+  "directions": 25,
+  "corpus_probe_advantage_before": 0.5785,
+  "corpus_probe_advantage_after": 0.2585,
+  "ratio": 0.82,
+  "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
+ },
+ "construction_probe_embedding": {
+  "classes": 2,
+  "n": 4416,
+  "balanced_accuracy": 0.9859,
+  "chance": 0.5,
+  "advantage": 0.4859
+ },
+ "construction_probe_backbone": {
+  "classes": 2,
+  "n": 4416,
+  "balanced_accuracy": 0.999,
+  "chance": 0.5,
+  "advantage": 0.499
+ },
+ "separability": {
+  "label": 0.3759,
+  "corpus_bonafide": 0.1011,
+  "speaker_bonafide": -0.6232,
+  "channel_group": -0.0365,
+  "generator_spoof": 0.1298,
+  "construction_bonafide": 0.3106
+ },
+ "dev_metrics": {
+  "unseen_family_acceptance": 0.2365702479338843,
+  "worst_corpus_bonafide_rejection": 0.1349009900990099,
+  "telephone_bonafide_rejection": 0.02,
+  "corpus_probe_advantage": 0.677,
+  "corpus_probe_projection_advantage": null,
+  "corpus_probe_natural_advantage": 0.4526,
+  "unseen_families": {
+   "kitten-tts": 0.05555555555555555,
+   "vc-knn-retrieval": 0.2365702479338843
+  }
+ }
+}

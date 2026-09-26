@@ -1,0 +1,206 @@
+{
+ "experiment_id": "hubert-proj_dann-commercial-s61",
+ "backbone": "hubert",
+ "mode": "proj_dann",
+ "config": {
+  "experiment_id": "hubert-proj_dann-commercial-s61",
+  "backbone": "hubert",
+  "mode": "proj_dann",
+  "seed": 61,
+  "commercial_states": [
+   "true"
+  ],
+  "max_epochs": 40,
+  "patience": 6,
+  "lr": 0.001,
+  "weight_decay": 0.01,
+  "batch_size": 64
+ },
+ "seed": 61,
+ "bottleneck": 256,
+ "adversarial": true,
+ "adversary_attached_to": "projection",
+ "initialization": {
+  "type": "torch default",
+  "state_sha256": "09f72cb9e4408e4d91ad238488bc2ae1534bb61f0c54f77d9d5064e31b6ad8a2"
+ },
+ "train_windows": 4890,
+ "val_windows": 535,
+ "train_spoof_windows": 2850,
+ "matched_pair_units": 0,
+ "corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "groups": [
+  "audiomnist|bonafide",
+  "fsdd|bonafide",
+  "librispeech|bonafide",
+  "speech_commands|bonafide",
+  "synthetic|spoof",
+  "vctk56|bonafide"
+ ],
+ "bonafide_windows_by_construction": {
+  "natural-utterance": 1530,
+  "constructed-isolated-clips": 510
+ },
+ "trained_generators": [
+  "cv_vits",
+  "fastpitch",
+  "freevc",
+  "glowtts",
+  "kokoro",
+  "lj_vits",
+  "matcha",
+  "softvc",
+  "speedyspeech",
+  "tacotron2",
+  "tortoise",
+  "vctk_vits"
+ ],
+ "trained_bonafide_corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "training_commercial_safe": "true",
+ "bank_index_sha256": {
+  "train": "b8c094e3eb9dc7832867c45edcf48e4b0caebfc96c520b10edf2506f4917f30e"
+ },
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 2.0416,
+   "val_loss": 0.6178,
+   "val_eer": 0.2212
+  },
+  {
+   "epoch": 1,
+   "train_loss": 1.8169,
+   "val_loss": 0.2401,
+   "val_eer": 0.1015
+  },
+  {
+   "epoch": 2,
+   "train_loss": 1.8698,
+   "val_loss": 0.1445,
+   "val_eer": 0.0689
+  },
+  {
+   "epoch": 3,
+   "train_loss": 1.7255,
+   "val_loss": 0.1758,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 4,
+   "train_loss": 1.6717,
+   "val_loss": 0.2391,
+   "val_eer": 0.0508
+  },
+  {
+   "epoch": 5,
+   "train_loss": 1.6649,
+   "val_loss": 0.1502,
+   "val_eer": 0.0496
+  },
+  {
+   "epoch": 6,
+   "train_loss": 1.6067,
+   "val_loss": 0.0969,
+   "val_eer": 0.0441
+  },
+  {
+   "epoch": 7,
+   "train_loss": 1.5491,
+   "val_loss": 0.1062,
+   "val_eer": 0.0508
+  },
+  {
+   "epoch": 8,
+   "train_loss": 1.5412,
+   "val_loss": 0.0912,
+   "val_eer": 0.0429
+  },
+  {
+   "epoch": 9,
+   "train_loss": 1.5783,
+   "val_loss": 0.1374,
+   "val_eer": 0.0496
+  },
+  {
+   "epoch": 10,
+   "train_loss": 1.578,
+   "val_loss": 0.184,
+   "val_eer": 0.0429
+  },
+  {
+   "epoch": 11,
+   "train_loss": 1.5072,
+   "val_loss": 0.1059,
+   "val_eer": 0.0429
+  },
+  {
+   "epoch": 12,
+   "train_loss": 1.5096,
+   "val_loss": 0.0855,
+   "val_eer": 0.0338
+  },
+  {
+   "epoch": 13,
+   "train_loss": 1.5089,
+   "val_loss": 0.081,
+   "val_eer": 0.0326
+  },
+  {
+   "epoch": 14,
+   "train_loss": 1.4928,
+   "val_loss": 0.0841,
+   "val_eer": 0.0338
+  },
+  {
+   "epoch": 15,
+   "train_loss": 1.4914,
+   "val_loss": 0.3133,
+   "val_eer": 0.0429
+  },
+  {
+   "epoch": 16,
+   "train_loss": 1.4956,
+   "val_loss": 0.296,
+   "val_eer": 0.0429
+  },
+  {
+   "epoch": 17,
+   "train_loss": 1.4911,
+   "val_loss": 0.2689,
+   "val_eer": 0.0338
+  },
+  {
+   "epoch": 18,
+   "train_loss": 1.4818,
+   "val_loss": 0.1659,
+   "val_eer": 0.0429
+  },
+  {
+   "epoch": 19,
+   "train_loss": 1.4874,
+   "val_loss": 0.1663,
+   "val_eer": 0.0429
+  }
+ ],
+ "best_epoch": 13,
+ "model_hash": "076f04de00c985dc9cf5e0938d167a9fc60d489a5946fb1be63311f6738c1b11",
+ "checkpoint_hash": "602facf1fd8c60a398971198e4be2344d1563b6dc3c32df8d09530ebda4f25e5",
+ "parameters": 496659,
+ "runtime_seconds": 547.4,
+ "hardware": {
+  "threads": 4,
+  "torch": "2.14.0+cu130"
+ }
+}

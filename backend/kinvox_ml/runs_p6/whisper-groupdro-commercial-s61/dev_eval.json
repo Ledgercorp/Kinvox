@@ -189,11 +189,31 @@
   "chance": 0.25,
   "advantage": 0.747
  },
+ "corpus_probe_natural_embedding": {
+  "classes": 2,
+  "n": 1940,
+  "balanced_accuracy": 0.9045,
+  "chance": 0.5,
+  "advantage": 0.4045
+ },
+ "corpus_probe_natural_backbone": {
+  "classes": 2,
+  "n": 1940,
+  "balanced_accuracy": 0.9982,
+  "chance": 0.5,
+  "advantage": 0.4982
+ },
  "corpus_dependence": {
   "eer_before": 0.2258,
-  "eer_after": 0.2255,
-  "directions": 3,
-  "ratio": 0.999
+  "eer_after": 0.304,
+  "eer_after_random_null": 0.2261,
+  "ratio_vs_random": 1.344,
+  "rounds": 8,
+  "directions": 25,
+  "corpus_probe_advantage_before": 0.6135,
+  "corpus_probe_advantage_after": 0.1151,
+  "ratio": 1.346,
+  "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
  },
  "construction_probe_embedding": {
   "classes": 2,
@@ -223,6 +243,7 @@
   "telephone_bonafide_rejection": 0.0175,
   "corpus_probe_advantage": 0.6946,
   "corpus_probe_projection_advantage": null,
+  "corpus_probe_natural_advantage": 0.4045,
   "unseen_families": {
    "kitten-tts": 0.16666666666666666,
    "vc-knn-retrieval": 0.6549586776859504
