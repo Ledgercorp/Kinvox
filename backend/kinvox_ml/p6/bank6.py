@@ -145,6 +145,38 @@ class Bank6:
         return np.array(keep, dtype=np.int64)
 
 
+def relabel(name: str) -> dict:
+    """Backfill metadata-only fields (validated_target_impersonation, synthetic_audio, construction,
+    target_corpus) on an existing bank index from the current manifest, by clip_id. Row order and
+    the feature arrays are untouched; bank.json records the previous index hash."""
+    recs = {r["clip_id"]: r for r in load6()}
+    d = CACHE6 / f"bank_{name}"
+    rows = [json.loads(l) for l in (d / "index.jsonl").read_text().splitlines() if l.strip()]
+    changed = 0
+    for r in rows:
+        m = recs.get(r.get("clip_id"))
+        if m is None or "error" in r:
+            continue
+        new = {"synthetic_audio": m.get("synthetic_audio", r["label"] != "bonafide"), "validated_target_impersonation": m.get("validated_target_impersonation"),
+               "construction": construction(m.get("corpus")) if r["label"] == "bonafide" else None, "target_corpus": m.get("target_corpus")}
+        if any(r.get(k) != v for k, v in new.items()):
+            r.update(new)
+            changed += 1
+    (d / "index.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    meta = json.loads((d / "bank.json").read_text())
+    meta["index_sha256_before_relabel"] = meta.get("index_sha256")
+    meta["index_sha256"] = hashlib.sha256((d / "index.jsonl").read_bytes()).hexdigest()
+    meta["relabelled"] = "validated_target_impersonation/synthetic_audio/construction/target_corpus backfilled from manifest (metadata only)"
+    (d / "bank.json").write_text(json.dumps(meta, indent=1))
+    out = {"bank": name, "rows": len(rows), "changed": changed, "validated_clones": sum(1 for r in rows if r.get("validated_target_impersonation"))}
+    print(out, flush=True)
+    return out
+
+
 if __name__ == "__main__":
-    for n in sys.argv[1:]:
-        build(n)
+    if sys.argv[1] == "relabel":
+        for n in sys.argv[2:]:
+            relabel(n)
+    else:
+        for n in sys.argv[1:]:
+            build(n)
