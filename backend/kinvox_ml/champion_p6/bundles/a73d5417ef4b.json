@@ -72,28 +72,47 @@
   "GUARDIAN": null
  },
  "dev_metrics": {
-  "unseen_family_acceptance": 0.3987603305785124,
+  "unseen_family_acceptance": 0.9427083333333334,
   "worst_corpus_bonafide_rejection": 0.15346534653465346,
   "telephone_bonafide_rejection": 0.015,
-  "corpus_probe_advantage": 0.6879,
+  "corpus_probe_advantage": 0.6876,
   "corpus_probe_projection_advantage": null,
-  "corpus_probe_natural_advantage": 0.4492,
+  "corpus_probe_natural_advantage": 0.4488,
   "unseen_families": {
    "kitten-tts": 0.1111111111111111,
-   "vc-knn-retrieval": 0.3987603305785124
+   "vc-knn-retrieval": 0.3987603305785124,
+   "vc-knn-retrieval:knnvc": 0.6211340206185567,
+   "ar-continuous-latent-lm:pocket": 0.3147632311977716,
+   "flow-matching:supertonic": 0.725,
+   "vits:yourtts": 0.3254310344827586,
+   "flow-matching:zipvoice": 0.9427083333333334
   }
  },
  "corpus_dependence": {
-  "eer_before": 0.2255,
-  "eer_after": 0.1855,
-  "eer_after_random_null": 0.224,
-  "ratio_vs_random": 0.828,
+  "eer_before": 0.2248,
+  "eer_after": 0.1812,
+  "eer_after_random_null": 0.2244,
+  "ratio_vs_random": 0.807,
   "rounds": 8,
   "directions": 25,
-  "corpus_probe_advantage_before": 0.5149,
-  "corpus_probe_advantage_after": 0.1232,
-  "ratio": 0.823,
+  "corpus_probe_advantage_before": 0.5126,
+  "corpus_probe_advantage_after": 0.1296,
+  "ratio": 0.806,
   "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
  },
+ "mobile_feasible": false,
+ "mobile_evidence": {
+  "mobile_feasible": false,
+  "backbone": "wavlm",
+  "int8_mb": 331.3,
+  "latency_2s_1thread_s": 0.482,
+  "reason": "int8 331 MB > 150 MB",
+  "source": "docs/eval/phase6/mobile.json",
+  "thresholds": {
+   "int8_mb": 150.0,
+   "latency_2s_1thread_s": 0.5
+  }
+ },
+ "metric_scope": "complete: CALIB + DEV-EVAL unseen families, replay bank included",
  "bundle_id": "a73d5417ef4b"
 }

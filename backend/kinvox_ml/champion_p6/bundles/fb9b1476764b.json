@@ -72,25 +72,47 @@
   "GUARDIAN": null
  },
  "dev_metrics": {
-  "unseen_family_acceptance": 0.7799586776859504,
+  "unseen_family_acceptance": 0.8015463917525774,
   "worst_corpus_bonafide_rejection": 0.12995049504950495,
   "telephone_bonafide_rejection": 0.0275,
   "corpus_probe_advantage": 0.6572,
   "corpus_probe_projection_advantage": null,
+  "corpus_probe_natural_advantage": 0.383,
   "unseen_families": {
    "kitten-tts": 0.36666666666666664,
-   "vc-knn-retrieval": 0.7799586776859504
+   "vc-knn-retrieval": 0.7799586776859504,
+   "vc-knn-retrieval:knnvc": 0.8015463917525774,
+   "ar-continuous-latent-lm:pocket": 0.13788300835654596,
+   "flow-matching:supertonic": 0.06666666666666667,
+   "vits:yourtts": 0.1400862068965517,
+   "flow-matching:zipvoice": 0.4270833333333333
   }
  },
  "corpus_dependence": {
   "eer_before": 0.3154,
   "eer_after": 0.3129,
+  "eer_after_random_null": 0.316,
+  "ratio_vs_random": 0.99,
   "rounds": 4,
   "directions": 13,
   "corpus_probe_advantage_before": 0.3311,
   "corpus_probe_advantage_after": 0.0306,
   "ratio": 0.992,
-  "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide"
+  "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
  },
+ "mobile_feasible": true,
+ "mobile_evidence": {
+  "mobile_feasible": true,
+  "backbone": "hubert",
+  "int8_mb": 95.22,
+  "latency_2s_1thread_s": 0.269,
+  "reason": "meets MB1",
+  "source": "docs/eval/phase6/mobile.json",
+  "thresholds": {
+   "int8_mb": 150.0,
+   "latency_2s_1thread_s": 0.5
+  }
+ },
+ "metric_scope": "complete: CALIB + DEV-EVAL unseen families, replay bank included",
  "bundle_id": "fb9b1476764b"
 }

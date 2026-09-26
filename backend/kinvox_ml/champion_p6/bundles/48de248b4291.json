@@ -72,28 +72,47 @@
   "GUARDIAN": null
  },
  "dev_metrics": {
-  "unseen_family_acceptance": 0.4090909090909091,
+  "unseen_family_acceptance": 0.921875,
   "worst_corpus_bonafide_rejection": 0.15965346534653466,
   "telephone_bonafide_rejection": 0.0175,
-  "corpus_probe_advantage": 0.6376,
-  "corpus_probe_projection_advantage": 0.7233,
+  "corpus_probe_advantage": 0.6377,
+  "corpus_probe_projection_advantage": 0.7227,
   "corpus_probe_natural_advantage": 0.3909,
   "unseen_families": {
    "kitten-tts": 0.10555555555555556,
-   "vc-knn-retrieval": 0.4090909090909091
+   "vc-knn-retrieval": 0.4090909090909091,
+   "vc-knn-retrieval:knnvc": 0.6726804123711341,
+   "ar-continuous-latent-lm:pocket": 0.36629526462395545,
+   "flow-matching:supertonic": 0.725,
+   "vits:yourtts": 0.3103448275862069,
+   "flow-matching:zipvoice": 0.921875
   }
  },
  "corpus_dependence": {
   "eer_before": 0.1864,
-  "eer_after": 0.1951,
-  "eer_after_random_null": 0.1867,
-  "ratio_vs_random": 1.045,
+  "eer_after": 0.175,
+  "eer_after_random_null": 0.1863,
+  "ratio_vs_random": 0.939,
   "rounds": 8,
   "directions": 25,
-  "corpus_probe_advantage_before": 0.4136,
-  "corpus_probe_advantage_after": 0.0785,
-  "ratio": 1.047,
+  "corpus_probe_advantage_before": 0.4146,
+  "corpus_probe_advantage_after": 0.0745,
+  "ratio": 0.939,
   "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
  },
+ "mobile_feasible": false,
+ "mobile_evidence": {
+  "mobile_feasible": false,
+  "backbone": "wavlm",
+  "int8_mb": 331.3,
+  "latency_2s_1thread_s": 0.482,
+  "reason": "int8 331 MB > 150 MB",
+  "source": "docs/eval/phase6/mobile.json",
+  "thresholds": {
+   "int8_mb": 150.0,
+   "latency_2s_1thread_s": 0.5
+  }
+ },
+ "metric_scope": "complete: CALIB + DEV-EVAL unseen families, replay bank included",
  "bundle_id": "48de248b4291"
 }

@@ -1,0 +1,156 @@
+[
+ {
+  "at": "2026-09-26T11:00:37Z",
+  "challenger": "828fa2faa540",
+  "name": "whisper-balanced-commercial-s61",
+  "champion_before": null,
+  "promoted": true,
+  "reasons": [
+   "first Phase 6 champion"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:00:38Z",
+  "challenger": "5bb2f9f59c12",
+  "name": "whisper-groupdro-commercial-s61",
+  "champion_before": "828fa2faa540",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.655 ; worst_corpus_bonafide_rejection 0.184 -> 0.168 ; telephone_bonafide_rejection 0.025 -> 0.018 ; corpus_probe_advantage 0.708 -> 0.695",
+   "worse beyond tolerance on: unseen_family_acceptance",
+   "not better by the margin on any metric"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:00:40Z",
+  "challenger": "fb9b1476764b",
+  "name": "hubert-groupdro-commercial-s61",
+  "champion_before": "828fa2faa540",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.780 ; worst_corpus_bonafide_rejection 0.184 -> 0.130 ; telephone_bonafide_rejection 0.025 -> 0.028 ; corpus_probe_advantage 0.708 -> 0.657",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:00:41Z",
+  "challenger": "2aa5f276e07a",
+  "name": "whisper-proj_dann-commercial-s61",
+  "champion_before": "828fa2faa540",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.681 ; worst_corpus_bonafide_rejection 0.184 -> 0.152 ; telephone_bonafide_rejection 0.025 -> 0.025 ; corpus_probe_advantage 0.708 -> 0.694",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:00:41Z",
+  "challenger": "8a86e7908e0c",
+  "name": "whisper-matched-commercial-s61",
+  "champion_before": "828fa2faa540",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.822 ; worst_corpus_bonafide_rejection 0.184 -> 0.043 ; telephone_bonafide_rejection 0.025 -> 0.005 ; corpus_probe_advantage 0.708 -> 0.695",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:00:43Z",
+  "challenger": "9ed48c940abb",
+  "name": "whisper-matched_proj_dann-commercial-s61",
+  "champion_before": "828fa2faa540",
+  "promoted": true,
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.588 ; worst_corpus_bonafide_rejection 0.184 -> 0.137 ; telephone_bonafide_rejection 0.025 -> 0.015 ; corpus_probe_advantage 0.708 -> 0.685"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:00:44Z",
+  "challenger": "61f5074d4de5",
+  "name": "hubert-dann-commercial-s61",
+  "champion_before": "9ed48c940abb",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.588 -> 0.782 ; worst_corpus_bonafide_rejection 0.137 -> 0.191 ; telephone_bonafide_rejection 0.015 -> 0.020 ; corpus_probe_advantage 0.685 -> 0.700",
+   "worse beyond tolerance on: unseen_family_acceptance, worst_corpus_bonafide_rejection",
+   "not better by the margin on any metric"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:05:07Z",
+  "challenger": "dd7f005d1cd8",
+  "name": "wavlm-balanced-commercial-s61",
+  "champion_before": "9ed48c940abb",
+  "promoted": true,
+  "reasons": [
+   "unseen_family_acceptance 0.588 -> 0.376 ; worst_corpus_bonafide_rejection 0.137 -> 0.156 ; telephone_bonafide_rejection 0.015 -> 0.022 ; corpus_probe_advantage 0.685 -> 0.669"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:05:09Z",
+  "challenger": "a73d5417ef4b",
+  "name": "wavlm-dann-commercial-s61",
+  "champion_before": "dd7f005d1cd8",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.376 -> 0.399 ; worst_corpus_bonafide_rejection 0.156 -> 0.153 ; telephone_bonafide_rejection 0.022 -> 0.015 ; corpus_probe_advantage 0.669 -> 0.688",
+   "worse beyond tolerance on: unseen_family_acceptance",
+   "not better by the margin on any metric"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:05:11Z",
+  "challenger": "fb34ef0caf49",
+  "name": "wavlm-groupdro-commercial-s61",
+  "champion_before": "dd7f005d1cd8",
+  "promoted": true,
+  "reasons": [
+   "unseen_family_acceptance 0.376 -> 0.302 ; worst_corpus_bonafide_rejection 0.156 -> 0.148 ; telephone_bonafide_rejection 0.022 -> 0.018 ; corpus_probe_advantage 0.669 -> 0.603"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:05:12Z",
+  "challenger": "48de248b4291",
+  "name": "wavlm-proj_dann-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.409 ; worst_corpus_bonafide_rejection 0.148 -> 0.160 ; telephone_bonafide_rejection 0.018 -> 0.018 ; corpus_probe_advantage 0.603 -> 0.638",
+   "worse beyond tolerance on: unseen_family_acceptance",
+   "not better by the margin on any metric"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:05:14Z",
+  "challenger": "a3145ca015f7",
+  "name": "wavlm-matched-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.506 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.022 ; corpus_probe_advantage 0.603 -> 0.658",
+   "worse beyond tolerance on: unseen_family_acceptance, corpus_probe_advantage"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:05:15Z",
+  "challenger": "a74c0ce182d4",
+  "name": "wavlm-matched_plus-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.370 ; worst_corpus_bonafide_rejection 0.148 -> 0.082 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.603 -> 0.640",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "at": "2026-09-26T11:05:17Z",
+  "challenger": "64d6065e7a47",
+  "name": "wavlm-matched_proj_dann-commercial-s61",
+  "champion_before": "fb34ef0caf49",
+  "promoted": false,
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.398 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.015 ; corpus_probe_advantage 0.603 -> 0.637",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ }
+]
