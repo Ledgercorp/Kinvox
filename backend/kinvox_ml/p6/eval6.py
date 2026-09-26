@@ -76,6 +76,33 @@ def silhouettes(E: np.ndarray, groups: dict[str, np.ndarray]) -> dict:
     return out
 
 
+def corpus_dependence(E_fit: np.ndarray, y_fit: np.ndarray, E_a: np.ndarray, y_a: np.ndarray, corpus_fit: list, seed: int = 0) -> dict:
+    """Does spoof separability depend on corpus identity? Project the (K-1) LDA corpus directions
+    (fitted on bona fide train-val embeddings) out of the embedding, refit a logistic spoof
+    classifier on train-val, and compare calib-a EER with the same refit on the intact embedding."""
+    from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+    from sklearn.linear_model import LogisticRegression
+
+    cf = np.asarray(corpus_fit)
+    bona = (y_fit == 0) & (cf != "") & (cf != "None")
+    classes = np.unique(cf[bona])
+    if len(classes) < 2:
+        return {"eer_before": None, "eer_after": None, "directions": 0}
+    lda = LinearDiscriminantAnalysis(n_components=min(len(classes) - 1, E_fit.shape[1] - 1)).fit(E_fit[bona], cf[bona])
+    W = lda.scalings_[:, : len(classes) - 1]
+    Q, _ = np.linalg.qr(W)
+    null = lambda E: E - (E @ Q) @ Q.T
+
+    def refit_eer(F_fit, F_a):
+        clf = LogisticRegression(max_iter=3000, C=1.0, class_weight="balanced", random_state=seed).fit(F_fit, y_fit)
+        s = clf.decision_function(F_a)
+        return eer(s[y_a == 0], s[y_a == 1])
+
+    before, after = refit_eer(E_fit, E_a), refit_eer(null(E_fit), null(E_a))
+    return {"eer_before": round(float(before), 4), "eer_after": round(float(after), 4), "directions": int(Q.shape[1]),
+            "ratio": round(float(after / max(before, 1e-6)), 3)}
+
+
 def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
     """banks: {'calib': Bank6, 'deveval': Bank6|None, 'replay': Bank6|None}; feats: same keys -> (N,L,2D)."""
     cb, cf = banks["calib"], feats["calib"]
@@ -133,15 +160,29 @@ def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
         rl = np.array([r["label"] for r in rb.index])
         res["replay"] = {"flagged_physical_replays": _rej(sr[rl == "replay"], thr), "flagged_replay_sources": _rej(sr[rl == "bonafide"], thr)}
         res["replay"]["gap"] = round(res["replay"]["flagged_physical_replays"]["rate"] - res["replay"]["flagged_replay_sources"]["rate"], 4)
-    # shortcut diagnostics on bona fide calib windows
+    # shortcut diagnostics on bona fide calib windows, at three levels: raw backbone, learned projection, final embedding
     E = score(model, cf, embed=True)
     bona = ~y
     res["corpus_probe_embedding"] = probe(E[bona], list(corpus[bona]))
     raw = np.asarray(cf, np.float32).mean(1)
     res["corpus_probe_backbone"] = probe(raw[bona], list(corpus[bona]))
+    if getattr(model, "proj", None) is not None:
+        Pj = score(model, cf, embed="proj")
+        res["corpus_probe_projection"] = probe(Pj[bona], list(corpus[bona]))
+    # corpus dependence of spoof separability (train-val fit, calib-a test)
+    tb, tf = banks.get("train"), feats.get("train")
+    if tb is not None:
+        tv = np.array([i for i, r in enumerate(tb.index) if r["sub_split"] == "train-val"])
+        if len(tv):
+            E_fit = score(model, tf, ids=tv, embed=True)
+            y_fit = np.array([tb.index[i]["label"] != "bonafide" for i in tv]).astype(int)
+            c_fit = [str(tb.index[i].get("corpus") or "") if tb.index[i]["label"] == "bonafide" else "" for i in tv]
+            res["corpus_dependence"] = corpus_dependence(E_fit, y_fit, E[a], y[a].astype(int), c_fit)
     # constructed (isolated clips joined) vs natural utterances: can the detector's representation tell them apart?
     res["construction_probe_embedding"] = probe(E[bona], list(cons[bona]))
     res["construction_probe_backbone"] = probe(raw[bona], list(cons[bona]))
+    if getattr(model, "proj", None) is not None:
+        res["construction_probe_projection"] = probe(Pj[bona], list(cons[bona]))
     res["separability"] = silhouettes(E, {"label": lab, "corpus_bonafide": np.where(bona, corpus, None),
                                           "speaker_bonafide": np.array([r.get("speaker") if r["label"] == "bonafide" else None for r in idx], dtype=object),
                                           "channel_group": group, "generator_spoof": np.where(y, gen, None),
@@ -151,5 +192,6 @@ def evaluate_head(model, run: dict, banks: dict, feats: dict) -> dict:
                           "worst_corpus_bonafide_rejection": wc,
                           "telephone_bonafide_rejection": res["bonafide_rejection_by_group"].get("telephone", {}).get("rate", float("nan")),
                           "corpus_probe_advantage": res["corpus_probe_embedding"].get("advantage", float("nan")),
+                          "corpus_probe_projection_advantage": res.get("corpus_probe_projection", {}).get("advantage"),
                           "unseen_families": unseen}
     return res

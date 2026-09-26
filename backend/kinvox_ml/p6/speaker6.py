@@ -120,7 +120,7 @@ def trials(b: Bank6, en: dict, nontarget_per_row: int = 6, seed: int = 0) -> dic
             pick += list(rng.choice(other, nontarget_per_row - len(pick), replace=False))
             for s in pick:
                 R.append(i); C.append(str(s)); K.append("nontarget")
-        elif r["label"] == "spoof" and spk in en and en[spk]["split"] == "calib" and r.get("cloning"):
+        elif r["label"] == "spoof" and spk in en and en[spk]["split"] == "calib" and r.get("validated_target_impersonation"):
             R.append(i); C.append(spk); K.append("target_spoof")
     return {"row": np.array(R), "claimed": C, "kind": np.array(K)}
 

@@ -59,6 +59,18 @@ def _split(gen: str, target_split: str | None, cloning: bool) -> str:
     return g.split if target_split == need else DEV_EVAL
 
 
+def validated_impersonation(generator: str, target_corpus: str | None, speaker: str | None) -> bool:
+    """A spoof clip counts as a target-speaker clone only if its generator passed the capability
+    check (registry6.CAPABILITY) with the kind of reference it was given: FreeVC only with natural-
+    speech references (its constructed-reference outputs are synthetic audio, not validated clones)."""
+    from .registry6 import CAPABILITY, construction
+
+    if speaker is None or CAPABILITY.get(generator, ("",))[0] != "reference-conversion-validated":
+        return False
+    tc = target_corpus or speaker.split(":")[0]
+    return construction(tc) != "constructed-isolated-clips" if generator == "freevc" else True
+
+
 def spoof_records(libri_p5: dict) -> list[dict]:
     out = []
     # Phase 3/4 trees + Phase 5 development generation (read-only Phase 5 collector)
@@ -114,7 +126,8 @@ def spoof_records(libri_p5: dict) -> list[dict]:
                 inputs.append(c)
         prov = provenance.derivative(inputs)
         recs.append({**r, "clip_id": _sha16(p), "architecture_family": g.architecture_family, "vocoder_family": g.vocoder_family,
-                     "cloning": g.cloning, "corpus": "synthetic", "commercial_safe": prov["commercial_safe"], "provenance_blocking": prov["blocking"]})
+                     "cloning": g.cloning, "corpus": "synthetic", "commercial_safe": prov["commercial_safe"], "provenance_blocking": prov["blocking"],
+                     "synthetic_audio": True, "validated_target_impersonation": validated_impersonation(r["generator"], r.get("target_corpus"), r.get("speaker"))})
     return recs
 
 

@@ -59,7 +59,7 @@ def dev_sessions(max_genuine: int = 160, max_attack: int = 160, max_auto: int = 
                         "paths": [r["path"] for r in tr]})
     by = collections.defaultdict(list)
     for r in recs:
-        if r["label"] == "spoof" and r["split"] in ("calib", "dev-eval") and r.get("speaker") and r.get("cloning"):
+        if r["label"] == "spoof" and r["split"] in ("calib", "dev-eval") and r.get("speaker") and r.get("validated_target_impersonation"):
             by[(r["generator"], r["speaker"])].append(r)
     keys = sorted([k for k, v in by.items() if len(v) >= 2], key=lambda k: _h("kinvox-p6-sess-a", *k))[:max_attack]
     for gen, spk in keys:

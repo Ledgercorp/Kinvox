@@ -19,6 +19,14 @@ metric and better by at least MARGIN on at least one. Hard guards (absolute):
     the commercial candidate must have training_commercial_safe == "true"
 Research-track challengers (non-commercial training data) are recorded but can never become the
 commercial champion.
+
+Guard added 2026-09-26 (owner instruction) AFTER the Whisper and HuBERT-commercial matrices were
+read and BEFORE any WavLM, HuBERT-research, projection or matched-domain result existed: a
+challenger whose spoof separability depends on corpus identity is not promotable, whatever its EER.
+Dependence is measured in eval6 ("corpus_dependence"): the (K-1) LDA corpus directions are
+projected out of the detector embedding, a logistic spoof classifier is refitted on train-val, and
+the calib-a EER is compared with the same refit on the intact embedding.
+    GUARD_DEPENDENCE: eer_after_corpus_nulling <= 1.5 * eer_before  (else rejected)
 """
 
 from __future__ import annotations
@@ -35,6 +43,7 @@ METRICS = ("unseen_family_acceptance", "worst_corpus_bonafide_rejection", "telep
 TOL = {"unseen_family_acceptance": 0.01, "worst_corpus_bonafide_rejection": 0.02, "telephone_bonafide_rejection": 0.02, "corpus_probe_advantage": 0.05}
 MARGIN = {"unseen_family_acceptance": 0.01, "worst_corpus_bonafide_rejection": 0.02, "telephone_bonafide_rejection": 0.02, "corpus_probe_advantage": 0.05}
 GUARD_WORST_CORPUS = 0.20
+GUARD_DEPENDENCE = 1.5
 
 
 def bundle_id(b: dict) -> str:
@@ -49,6 +58,9 @@ def compare(champ: dict | None, chal: dict) -> tuple[bool, list[str]]:
         return False, ["research-track (non-commercial training data): recorded, never the commercial champion"]
     if m["worst_corpus_bonafide_rejection"] > GUARD_WORST_CORPUS:
         return False, [f"guard: worst-corpus bona fide rejection {m['worst_corpus_bonafide_rejection']:.3f} > {GUARD_WORST_CORPUS}"]
+    dep = chal.get("corpus_dependence") or {}
+    if dep.get("eer_before") is not None and dep["eer_after"] > GUARD_DEPENDENCE * max(dep["eer_before"], 1e-6):
+        return False, [f"guard: spoof separability depends on corpus identity (EER {dep['eer_before']:.3f} -> {dep['eer_after']:.3f} after corpus nulling)"]
     if champ is None:
         return True, ["first Phase 6 champion"]
     c = champ["dev_metrics"]

@@ -26,6 +26,7 @@ from ..audio import load, trim_silence, windows
 from ..registry import BACKEND
 from .augment6 import CONDITIONS6, apply_chain6, conditions_for, group_of6, sample_chain6
 from .manifest6 import load6
+from .registry6 import construction
 
 CACHE6 = BACKEND / "p6_cache"
 WIN = 64000
@@ -98,6 +99,8 @@ def build(name: str, recs: list[dict] | None = None, progress_every: int = 250) 
                          "domain": r.get("domain"), "speaker": r.get("speaker"), "voice": r.get("voice"), "generator": r.get("generator"),
                          "architecture_family": r.get("architecture_family"), "vocoder_family": r.get("vocoder_family"),
                          "clip_kind": r.get("clip_kind") or r.get("kind"), "cloning": r.get("cloning"), "commercial_safe": r.get("commercial_safe"),
+                         "synthetic_audio": r.get("synthetic_audio", r["label"] != "bonafide"), "validated_target_impersonation": r.get("validated_target_impersonation"),
+                         "construction": construction(r.get("corpus")) if r["label"] == "bonafide" else None, "target_corpus": r.get("target_corpus"),
                          "segment": r.get("segment"), "room": r.get("room"), "mic": r.get("mic"), "style": r.get("style")})
         if progress_every and i % progress_every == 0:
             print(f"  bank6 {name}: {i}/{len(recs)} clips, {len(audio)} windows", flush=True)
