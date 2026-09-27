@@ -290,3 +290,129 @@ result is valid. Their metrics are never combined and neither compensates for th
   control says the champions do not route their spoof decision through it, but the information is
   still there and a future training change could start using it; the guard stays in the
   promotion rule for that reason.
+
+---
+
+# Final evaluation (scored once, after the freeze)
+
+Policy fingerprint `676dcf4cf8c9a079…`, frozen 2026-09-26T17:27:50Z with zero final generator output
+in existence; scored 2026-09-27T14:52:30Z in a single pass over one untouched final set. Both frozen
+champions saw identical data and identical code. Row-by-row numbers with confidence intervals:
+docs/eval/phase6/FINAL-P6.md, raw: FINAL-P6.json. Nothing was retuned, and no threshold was changed
+after seeing any of it.
+
+Final data: 197 unseen speakers from two corpora never used in development (CREMA-D, EARS), 1,274
+genuine trial windows under the plan's channel conditions, and 2,525 attack clips from generators
+audited before use — TriAAN-VC as the one validated held-out target-speaker cloner (472 clips),
+kNN-VC and FreeVC as validated seen-family controls, kNN-VC in 1 s chunks as the real-time attacker,
+Toucan / Overflow / Neural-HMM as non-cloning synthetic families, Toucan-voice-search and VQMIVC as
+lookalike/unvalidated diagnostics that are reported but never counted as clones.
+
+## The result
+
+**Both champions fail the frozen Phase 6 security bar, and they fail it broadly.** Of 25 rows, the
+research champion meets **one** (A2) and the deployment champion meets **two** (G1, A2); five rows
+are INSUFFICIENT DATA and every remaining row is NOT MET.
+
+The core question Phase 6 asked — can an open, locally runnable stack reliably separate genuine
+callers from modern target-speaker cloning across unseen speakers, architectures and channels, fast
+enough to protect a live call — is answered **no** on this evidence.
+
+The most load-bearing numbers, clip level, a clip counted as accepted if any of its four channel
+conditions is accepted (the attacker-favourable reading; per-condition rates are in the JSON and are
+roughly a third as high):
+
+| | research | deployment | bar |
+|---|---|---|---|
+| held-out validated cloner (TriAAN-VC) accepted | 0.102 | 0.152 | ≤ 0.05 |
+| seen-family clones on unseen speakers (kNN-VC, FreeVC) | 0.305 | 0.420 | ≤ 0.05 |
+| real-time kNN-VC (1 s chunks) accepted | 0.464 | 0.616 | ≤ 0.05 |
+| speakers defeated at least once | 55 of 59 | 56 of 59 | ≤ 10 % |
+| clone calls reaching SUSPICIOUS within 10 s | 0.210 | 0.203 | ≥ 0.80 |
+| median time to SUSPICIOUS | 11.5 s | 14.5 s | ≤ 6 s |
+| 90th-percentile seconds fooled | 57 s | 56 s | ≤ 15 s |
+
+Two failures are qualitatively different from the rest and worth separating:
+
+- **The speaker check itself fails on this domain.** Impostor acceptance is 0.026 (IDENTITY) and
+  0.041 (STANDARD) against targets of 0.005 and 0.02 — five and two times over. That is the TitaNet
+  + AS-norm layer, not the countermeasure, measured on CREMA-D's short emotional sentences. Genuine
+  acceptance collapses in the same domain: telephone 0.28 against a 0.80 requirement, noise+room
+  0.58 against 0.75. Kinvox's speaker layer, calibrated on VCTK and LibriSpeech, does not transfer
+  to this corpus at either end of the decision.
+- **Two rows fail on sample size rather than on observed failures.** F2 (benign automation
+  mislabelled) saw **zero** failures in 60 calls and R2 (clone speaking the issued challenge) 3 and 6
+  failures in 163 clips; their Wilson upper bounds (0.060, and 0.053 / 0.078) simply cannot
+  demonstrate the required 1 % and 5 %. Reported as NOT MET because that is what the frozen rule
+  says, but the honest reading is "not demonstrated", not "observed to fail".
+
+What did hold: A2 — no unseen *non-cloning* synthetic family is accepted against final voiceprints
+at any meaningful rate (worst family Neural-HMM at 0.013 over 11,820 pairs, and Toucan voice-search
+at 1 acceptance in 92,984 pairs). Kinvox rejects synthetic speech that is not aimed at a specific
+person. It is target-speaker conversion that defeats it, which is exactly the threat Phase 6 was
+about.
+
+## Research vs deployment, kept separate
+
+| | Research champion | Deployment champion |
+|---|---|---|
+| model | wavlm-groupdro-commercial-s61 | whisper-matched_proj_dann-commercial-s61 |
+| held-out cloner accepted | **0.102** | 0.152 |
+| seen-family clones | **0.305** | 0.420 |
+| real-time VC | **0.464** | 0.616 |
+| genuine acceptance, clean | 0.899 (just under the bar) | **0.922** (MET) |
+| genuine calls warned (streaming) | **0/91** | 6/91 |
+| MB1 mobile envelope | **FAILS** (331 MB int8) | **PASSES** (29 MB, 0.012 s) |
+| bar rows met | 1 of 25 | 2 of 25 |
+
+The research champion is consistently the stronger security model — roughly a third lower acceptance
+on every clone row — and it does not fit on a phone. The deployment champion fits comfortably and is
+materially weaker. Their metrics are not combined and neither excuses the other, so both conclusions
+stand on their own:
+
+- **Kinvox has not demonstrated the capability at all, at any resource budget.** The stronger
+  model's ceiling is 10 % acceptance of a held-out cloner and 46 % of a real-time one; there is no
+  "compress this and ship it" result waiting to be distilled, because the uncompressed result does
+  not clear the bar either.
+- **Kinvox does not have a deployable security model.** The only MB1-feasible champion fails the
+  security bar by wide margins.
+
+Both statements are worse than "Kinvox improved". Phase 6 did improve on Phase 5's development
+numbers in places, and that improvement is irrelevant to this conclusion: the bar was written before
+any Phase 6 detector existed precisely so that improvement could not be mistaken for security.
+Accordingly **"Likely authentic" stays disabled, automatic call termination stays disabled, and no
+LLM may end a call.**
+
+## What the final set could not measure
+
+- **Physical replay (P1, P2): INSUFFICIENT DATA, by construction.** VOiCES entered development
+  before any replay partition was committed, so it is development data; the final bank holds its 264
+  *source* recordings as a diagnostic (accepted as the speaker 0.947 research / 0.818 deployment —
+  that is a development number about VOiCES sources, not replay evidence) and no physical replays at
+  all. Digital RIR and codec augmentation was not substituted for physical replay. Phase 6 therefore
+  says nothing about loudspeaker replay attacks.
+- **EARS contributed no genuine trials.** Of the 197 final speakers, only the 91 CREMA-D speakers
+  had enough clips for `roles()` to assign trial audio; all 106 EARS speakers gave enrolment and
+  reference audio (so they are attack targets) but zero trials. Every genuine-side row — G1–G4, D1,
+  I1, I2, F1, X3 — is therefore **single-corpus**, and D1 (worst-corpus rejection) is INSUFFICIENT
+  DATA because it has only one corpus to compare. The unseen-domain claim holds for the attack rows
+  and for enrolment, not for genuine acceptance.
+- **Call-level rows are short of their sample requirement.** F1 and X3 have 91 genuine calls against
+  a 100-call minimum, hence INSUFFICIENT DATA; the 138 clone calls behind T1–T3 do exceed their 60.
+- **One planned target was unattackable**: `ears:p090` has too few clips for any reference audio, so
+  59 of 60 planned targets were attacked. The generators skip such targets rather than crash.
+- **ZipVoice is absent from the final set** (storage), so the direct Phase 5 regression comparison is
+  lost; its dev-eval acceptance (0.234 research / 0.302 deployment) is the closest substitute.
+- **Mobile numbers remain an x86 proxy.** No on-device measurement exists.
+
+## Reproducing this
+
+    python -m kinvox_ml.p6.freeze6 check          # 676dcf4cf8c9… must match FROZEN6.json
+    python -m kinvox_ml.p6.eval_final6 data       # final bank, final calls, final enrolments
+    python -m kinvox_ml.p6.backbones final whisper && python -m kinvox_ml.p6.backbones sess_final whisper
+    python -m kinvox_ml.p6.speaker6 embed final
+    python -m kinvox_ml.p6.backbones final wavlm  && python -m kinvox_ml.p6.backbones sess_final wavlm
+    python -m kinvox_ml.p6.eval_final6 run        # refuses a second start
+
+`FINAL_STARTED.json` records the single start; a second start, or any change to a frozen policy file,
+is refused.
