@@ -1,0 +1,55 @@
+{
+  "version": "test",
+  "status": "provisional",
+  "quality": {
+    "narrowband_hf_ratio_max": 0.001,
+    "snr_db_degraded": 15.0,
+    "snr_db_poor": 5.0,
+    "clipping_ratio_degraded": 0.01,
+    "clipping_ratio_poor": 0.05
+  },
+  "profiles": {
+    "wideband": {
+      "speaker_accept": 0.9,
+      "speaker_reject": 0.6,
+      "clone_resistance_validated": true,
+      "spoof": {
+        "aasist": {
+          "clear": 0.3,
+          "flag": 0.7,
+          "flag_reliable": true
+        },
+        "aasist-l": {
+          "clear": 0.3,
+          "flag": 0.7,
+          "flag_reliable": true
+        }
+      },
+      "spoof_required": [
+        "aasist",
+        "aasist-l"
+      ]
+    },
+    "narrowband": {
+      "speaker_accept": 0.9,
+      "speaker_reject": 0.6,
+      "clone_resistance_validated": true,
+      "spoof": {
+        "aasist": {
+          "clear": 0.3,
+          "flag": 0.7,
+          "flag_reliable": true
+        },
+        "aasist-l": {
+          "clear": 0.3,
+          "flag": 0.7,
+          "flag_reliable": true
+        }
+      },
+      "spoof_required": [
+        "aasist",
+        "aasist-l"
+      ]
+    }
+  }
+}

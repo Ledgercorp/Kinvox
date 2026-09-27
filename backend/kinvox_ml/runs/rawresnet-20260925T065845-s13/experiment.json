@@ -1,0 +1,125 @@
+{
+ "experiment_id": "rawresnet-20260925T065845-s13",
+ "git_commit": "9604d5e0698b630fee6db19b78bff2f1ad7a27bd",
+ "git_dirty": false,
+ "architecture": "rawresnet",
+ "model_family": {
+  "model_family": "raw-resnet-se",
+  "representation_family": "raw-waveform-learned",
+  "training_dataset_family": "kinvox-p5"
+ },
+ "parameters": 327605,
+ "initialization": {
+  "type": "torch default (random)",
+  "seed": 13,
+  "state_sha256": "73999a795ed70d5710fa9c03b08b0b72252e1b21b98352f9242cbcf58d00fdac"
+ },
+ "seed": 13,
+ "train_manifest": {
+  "manifest": "p5_data/manifest_v1.jsonl",
+  "manifest_sha256": "6400310b33a11f345ff35fbd02082574e66559a05de84baf467c2bead3b42489",
+  "bank": "train",
+  "bank_index_sha256": "30098d8af1fac3b22285b4a845f8157d0452918261d1dcb829c3181d189f4c85",
+  "sub_split": "train-fit",
+  "filter": {},
+  "windows": 9387,
+  "spoof_windows": 5778
+ },
+ "validation_manifest": {
+  "bank": "train",
+  "sub_split": "train-val",
+  "windows": 1596
+ },
+ "augmentation": {
+  "bank_variants": 3,
+  "max_ops": 3,
+  "module": "kinvox_ml/augment.py",
+  "random_crop_seconds": 2.5
+ },
+ "optimizer": "AdamW",
+ "learning_rate": 0.001,
+ "weight_decay": 0.0001,
+ "scheduler": "CosineAnnealingLR(T_max=14)",
+ "max_epochs": 14,
+ "epochs_run": 5,
+ "samples_per_epoch": 3000,
+ "early_stopping": {
+  "monitor": "train-val BCE",
+  "patience": 4,
+  "best_epoch": 0
+ },
+ "batch_size": 32,
+ "crop_seconds": 2.5,
+ "class_balance": {
+  "pos_weight": 0.6246
+ },
+ "model_hash": "c1a4afc1d59e3bc52ed25d88cc52ffc0b08792b2a8edcab6809c00a4e77271ef",
+ "checkpoint_hash": "82f9da50d889ffe0f7fdd01e153aab5c1d847814647d084e0941adb3f8ed98ab",
+ "metrics": {
+  "history": [
+   {
+    "epoch": 0,
+    "train_loss": 0.4401,
+    "val_loss": 0.3646,
+    "val_eer": 0.2212,
+    "seconds": 126.0
+   },
+   {
+    "epoch": 1,
+    "train_loss": 0.3636,
+    "val_loss": 0.3935,
+    "val_eer": 0.2644,
+    "seconds": 182.1
+   },
+   {
+    "epoch": 2,
+    "train_loss": 0.3462,
+    "val_loss": 0.4974,
+    "val_eer": 0.235,
+    "seconds": 166.7
+   },
+   {
+    "epoch": 3,
+    "train_loss": 0.3157,
+    "val_loss": 0.38,
+    "val_eer": 0.2456,
+    "seconds": 121.4
+   },
+   {
+    "epoch": 4,
+    "train_loss": 0.3102,
+    "val_loss": 0.3731,
+    "val_eer": 0.2136,
+    "seconds": 164.5
+   }
+  ],
+  "best_epoch": 0,
+  "train_val_eer": 0.2211810889230244,
+  "calib_eer_all": 0.32748610998689887
+ },
+ "hardware": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.80GHz",
+  "threads": 2,
+  "gpu": false,
+  "torch": "2.14.0+cu130",
+  "python": "3.11.15"
+ },
+ "runtime_seconds": 945.6,
+ "config": {
+  "architecture": "rawresnet",
+  "train_bank": "train",
+  "score_banks": [
+   "calib"
+  ],
+  "seed": 13,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "max_epochs": 14,
+  "samples_per_epoch": 3000,
+  "batch_size": 32,
+  "crop_seconds": 2.5,
+  "patience": 4,
+  "threads": 2
+ },
+ "hard_negative": null
+}

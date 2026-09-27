@@ -1,0 +1,125 @@
+{
+ "experiment_id": "lcnn-20260925T052022-s12",
+ "git_commit": "bf2bdc76dc3c4b9d29d56209e173e22d187dd23e",
+ "git_dirty": true,
+ "architecture": "lcnn",
+ "model_family": {
+  "model_family": "lfcc-lcnn",
+  "representation_family": "cepstral-linear",
+  "training_dataset_family": "kinvox-p5"
+ },
+ "parameters": 201425,
+ "initialization": {
+  "type": "torch default (random)",
+  "seed": 12,
+  "state_sha256": "8b6dc0a6f5ab18cb6532e65c6d0c7004fe7beb0a191ec581e00af66a58986419"
+ },
+ "seed": 12,
+ "train_manifest": {
+  "manifest": "p5_data/manifest_v1.jsonl",
+  "manifest_sha256": "6400310b33a11f345ff35fbd02082574e66559a05de84baf467c2bead3b42489",
+  "bank": "train",
+  "bank_index_sha256": "30098d8af1fac3b22285b4a845f8157d0452918261d1dcb829c3181d189f4c85",
+  "sub_split": "train-fit",
+  "filter": {},
+  "windows": 9387,
+  "spoof_windows": 5778
+ },
+ "validation_manifest": {
+  "bank": "train",
+  "sub_split": "train-val",
+  "windows": 1596
+ },
+ "augmentation": {
+  "bank_variants": 3,
+  "max_ops": 3,
+  "module": "kinvox_ml/augment.py",
+  "random_crop_seconds": 2.5
+ },
+ "optimizer": "AdamW",
+ "learning_rate": 0.001,
+ "weight_decay": 0.0001,
+ "scheduler": "CosineAnnealingLR(T_max=14)",
+ "max_epochs": 14,
+ "epochs_run": 5,
+ "samples_per_epoch": 3000,
+ "early_stopping": {
+  "monitor": "train-val BCE",
+  "patience": 4,
+  "best_epoch": 0
+ },
+ "batch_size": 32,
+ "crop_seconds": 2.5,
+ "class_balance": {
+  "pos_weight": 0.6246
+ },
+ "model_hash": "808321c079e2cf7627a7890e584b6f77a46c5f457aba52eccc6e5bc1e75078d6",
+ "checkpoint_hash": "785fa80e1d870ed2d56d20da34f6c48660e0d0f2c2477ee37e1a93bd33b7fb32",
+ "metrics": {
+  "history": [
+   {
+    "epoch": 0,
+    "train_loss": 0.488,
+    "val_loss": 0.415,
+    "val_eer": 0.2946,
+    "seconds": 234.7
+   },
+   {
+    "epoch": 1,
+    "train_loss": 0.3686,
+    "val_loss": 0.4841,
+    "val_eer": 0.2782,
+    "seconds": 242.7
+   },
+   {
+    "epoch": 2,
+    "train_loss": 0.3107,
+    "val_loss": 0.4545,
+    "val_eer": 0.2123,
+    "seconds": 239.8
+   },
+   {
+    "epoch": 3,
+    "train_loss": 0.2487,
+    "val_loss": 0.991,
+    "val_eer": 0.2331,
+    "seconds": 233.3
+   },
+   {
+    "epoch": 4,
+    "train_loss": 0.2085,
+    "val_loss": 0.7827,
+    "val_eer": 0.2092,
+    "seconds": 240.7
+   }
+  ],
+  "best_epoch": 0,
+  "train_val_eer": 0.2945553848779655,
+  "calib_eer_all": 0.34020414187273684
+ },
+ "hardware": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.80GHz",
+  "threads": 2,
+  "gpu": false,
+  "torch": "2.14.0+cu130",
+  "python": "3.11.15"
+ },
+ "runtime_seconds": 1651.3,
+ "config": {
+  "architecture": "lcnn",
+  "train_bank": "train",
+  "score_banks": [
+   "calib"
+  ],
+  "seed": 12,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "max_epochs": 14,
+  "samples_per_epoch": 3000,
+  "batch_size": 32,
+  "crop_seconds": 2.5,
+  "patience": 4,
+  "threads": 2
+ },
+ "hard_negative": null
+}

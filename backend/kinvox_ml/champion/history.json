@@ -1,0 +1,140 @@
+[
+ {
+  "at": "2026-09-25T08:32:01Z",
+  "challenger": "187569fffb7d",
+  "champion_before": null,
+  "promoted": true,
+  "reasons": [
+   "first champion"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:32:01Z",
+  "challenger": "63dbbae8de46",
+  "champion_before": "187569fffb7d",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.051 -> 0.053; worst family 0.054 -> 0.043",
+   "guard: impostor acceptance 0.0118 > 0.01"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:32:01Z",
+  "challenger": "b38a55b41838",
+  "champion_before": "187569fffb7d",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.051 -> 0.079; worst family 0.054 -> 0.054",
+   "guard: genuine noise 0.944 -> 0.876 (tolerance 0.05)",
+   "guard: impostor acceptance 0.0118 > 0.01"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:32:39Z",
+  "voided": "187569fffb7d",
+  "reason": "impostor guard was not applied to the first champion (code fix in the same commit); re-proposed after re-measuring impostor acceptance on all enrolled-speaker pairs"
+ },
+ {
+  "at": "2026-09-25T08:34:42Z",
+  "challenger": "1d8406f306c9",
+  "champion_before": null,
+  "promoted": false,
+  "reasons": [
+   "guard: impostor acceptance 0.0101 > 0.01 (no champion yet)"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:34:42Z",
+  "challenger": "b443d1b5652a",
+  "champion_before": null,
+  "promoted": true,
+  "reasons": [
+   "first champion"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:34:42Z",
+  "challenger": "083e58e645a0",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.079; worst family 0.043 -> 0.054",
+   "guard: genuine noise 0.935 -> 0.876 (tolerance 0.05)",
+   "guard: impostor acceptance 0.0101 > 0.01"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:38:32Z",
+  "challenger": "6e7ed5688abf",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.060; worst family 0.043 -> 0.043"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:38:32Z",
+  "challenger": "23be56a09286",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.058; worst family 0.043 -> 0.054"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:49:35Z",
+  "challenger": "83838bfd3fbc",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.051; worst family 0.043 -> 0.043"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:49:35Z",
+  "challenger": "152469589798",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.053; worst family 0.043 -> 0.043"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:49:35Z",
+  "challenger": "2dac6db4fce2",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.051; worst family 0.043 -> 0.046"
+  ]
+ },
+ {
+  "at": "2026-09-25T08:49:35Z",
+  "challenger": "4d3241626f62",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.053; worst family 0.043 -> 0.039",
+   "guard: impostor acceptance 0.0101 > 0.01"
+  ]
+ },
+ {
+  "at": "2026-09-25T09:02:14Z",
+  "challenger": "c536d9d3b471",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.075; worst family 0.043 -> 0.058",
+   "guard: impostor acceptance 0.0101 > 0.01"
+  ]
+ },
+ {
+  "at": "2026-09-25T10:45:06Z",
+  "challenger": "fb5ced24da0c",
+  "champion_before": "b443d1b5652a",
+  "promoted": false,
+  "reasons": [
+   "primary knnvc clone acceptance 0.053 -> 0.077; worst family 0.043 -> 0.058"
+  ]
+ }
+]

@@ -1,0 +1,206 @@
+{
+ "version": "20260924-bc75783",
+ "status": "provisional",
+ "quality": {
+  "narrowband_hf_ratio_max": 3.326e-05,
+  "snr_db_degraded": 13.77,
+  "snr_db_poor": 8.67,
+  "clipping_ratio_degraded": 0.01,
+  "clipping_ratio_poor": 0.05
+ },
+ "profiles": {
+  "wideband": {
+   "speaker_accept": 0.7439,
+   "speaker_reject": 0.6838,
+   "speaker_reject_enabled": true,
+   "spoof": {
+    "aasist-asvspoof2019la@a04c986": {
+     "clear": 0.9879,
+     "flag": 0.9998,
+     "flag_reliable": true
+    },
+    "aasist-l-asvspoof2019la@a04c986": {
+     "clear": 0.9954,
+     "flag": 0.9999,
+     "flag_reliable": true
+    }
+   },
+   "spoof_required": [
+    "aasist-asvspoof2019la@a04c986",
+    "aasist-l-asvspoof2019la@a04c986"
+   ],
+   "clone_resistance_validated": false,
+   "measured": {
+    "conditions": [
+     "clean",
+     "mp3_27kbps",
+     "noise_10db",
+     "noise_20db",
+     "opus_7kbps"
+    ],
+    "n_genuine_trials": 102,
+    "n_impostor_trials": 4928,
+    "n_bonafide_clips": {
+     "aasist-asvspoof2019la@a04c986": 503,
+     "aasist-l-asvspoof2019la@a04c986": 503
+    }
+   }
+  },
+  "narrowband": {
+   "speaker_accept": 0.8866,
+   "speaker_reject": 0.828,
+   "speaker_reject_enabled": false,
+   "spoof": {
+    "aasist-asvspoof2019la@a04c986": {
+     "clear": 0.9867,
+     "flag": 0.9997,
+     "flag_reliable": true
+    },
+    "aasist-l-asvspoof2019la@a04c986": {
+     "clear": 0.9972,
+     "flag": 0.9997,
+     "flag_reliable": true
+    }
+   },
+   "spoof_required": [
+    "aasist-asvspoof2019la@a04c986",
+    "aasist-l-asvspoof2019la@a04c986"
+   ],
+   "clone_resistance_validated": false,
+   "measured": {
+    "conditions": [
+     "telephone"
+    ],
+    "n_genuine_trials": 24,
+    "n_impostor_trials": 1096,
+    "n_bonafide_clips": {
+     "aasist-asvspoof2019la@a04c986": 112,
+     "aasist-l-asvspoof2019la@a04c986": 112
+    }
+   }
+  }
+ },
+ "provenance": {
+  "generated_by": "scripts/eval_matching.py",
+  "generated_at": "2026-09-24T17:18:19+00:00",
+  "git_commit": "bc757833a13bd808095bd5d57c82d70061c3e54e",
+  "fold": "calib (scripts/partition.py)",
+  "data": [
+   {
+    "speaker": "ls-1688",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "ls-1998",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "ls-2033",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "ls-2414",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "ls-2609",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "ls-3005",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "ls-3080",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "ls-3331",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "ls-367",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "ls-533",
+    "source": "LibriSpeech test-other via Resemblyzer repo",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "lstr-*",
+    "source": "LibriSpeech train-clean-100 via Resemblyzer repo (1 utterance each)",
+    "license": "CC BY 4.0"
+   },
+   {
+    "speaker": "dt",
+    "source": "Resemblyzer repo audio_data/donald_trump: real speech excerpts and YouTube voice clones (circa 2019)",
+    "license": "unstated; local evaluation only, do not redistribute"
+   },
+   {
+    "speaker": null,
+    "source": "espeak-ng formant synthesis (toy, not a neural clone)",
+    "license": "generated"
+   }
+  ],
+  "generators_in_calib": [
+   "yourtts"
+  ],
+  "targets": {
+   "speaker_far": 0.01,
+   "speaker_frr_for_reject": 0.01,
+   "spoof_bpcer_clear": 0.1,
+   "spoof_bpcer_flag": 0.01,
+   "speaker_reject_min_genuine": 100,
+   "spoof_flag_min_bonafide": 100,
+   "quality_degraded_eer_increase": 0.02,
+   "quality_poor_rate": 0.1,
+   "min_speech_s": 2.0
+  },
+  "max_trial_s": 8.0,
+  "models": {
+   "speaker": "resemblyzer-ge2e-256",
+   "spoof": [
+    "aasist-asvspoof2019la@a04c986",
+    "aasist-l-asvspoof2019la@a04c986"
+   ],
+   "asr": "whisper-tiny.en"
+  },
+  "status_reason": "Thresholds from read audiobook speech with simulated channels and open-source clones; see docs/SECURITY_BAR.md for what would make this validated.",
+  "superseded_freezes": [
+   {
+    "policy_commit": "614456359ae2d2a556191fcfdb13883e7dc15993",
+    "policy_sha256": "43defb225bd1ac7cb7436bbc98cca659314a41834c98f0b27693ea327a27c57e",
+    "calibration_version": "20260924-bc75783",
+    "calibration_sha256": "fe7bf7ec97ce7aeb97ad551602dcb2f174f57603eeb0bf8aac24c140dfc8bc90",
+    "manifest_sha256": "372164852f677fdc553b4b4079a2532f94435f3c47e95c704d1d8f918442ff03",
+    "scored_at": "2026-09-24T17:19:07+00:00",
+    "fold": "final",
+    "report": "docs/eval/FINAL-2026-09-24.md",
+    "security_bar": "NOT MET (see report)",
+    "superseded": "Phase 4 changed policy files (engine.py/antispoof.py lineage voting); the Phase 3 final set became development data. See docs/EVALUATION.md."
+   }
+  ]
+ },
+ "frozen": {
+  "policy_commit": "7313fea67d1512ef591809280960d91d39603605",
+  "policy_sha256": "0dbbb6494ccff1198b2b6ab741dc9dec395fe7aa064b3813e47d1e8bce2faa0a",
+  "calibration_version": "20260924-bc75783",
+  "calibration_sha256": "2c23a255b81ebb8d86bd0703676cb49aa02fa4f3ab1c7cf2241d0a51073ceea1",
+  "manifest_sha256": "fa143bee0c129251a96168f67a056d7f81abf584a2dc11b4efda7594fbf9ffe5",
+  "scored_at": "2026-09-25T00:54:14+00:00",
+  "fold": "final",
+  "report": "docs/eval/FINAL-P4-2026-09-25.md",
+  "security_bar": "NOT MET (see report)",
+  "phase": 4
+ }
+}

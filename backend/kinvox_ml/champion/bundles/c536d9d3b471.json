@@ -1,0 +1,91 @@
+{
+ "detectors": {
+  "sslhead": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T082635-s11",
+   "experiment_id": "sslhead-20260925T082635-s11",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "17f2e37e72bfe96071a0047add99c676390913df0cee937b4bcdab7290a83a49",
+   "git_commit": "b780420076dac34046224ad48d6ea22e0d8169bf"
+  },
+  "raw_slow": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/rawresnet-20260925T084054-s23",
+   "experiment_id": "rawresnet-20260925T084054-s23",
+   "architecture": "rawresnet",
+   "model_family": {
+    "model_family": "raw-resnet-se",
+    "representation_family": "raw-waveform-learned",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "39df1397c63f20de9ef0d3fb09a5d305047cb8108d28ae1f503babbb65a9a3c2",
+   "git_commit": "cafbafb035efe4790625b3566f1552f270d2abfa"
+  }
+ },
+ "fusion": {
+  "names": [
+   "sslhead",
+   "raw_slow"
+  ],
+  "mean": [
+   -1.3564339424944944,
+   -0.9916756678748088
+  ],
+  "std": [
+   6.724224154331524,
+   2.1965484889090483
+  ],
+  "weights": [
+   2.6338024763886385,
+   0.25916197697698945
+  ],
+  "missing_offsets": [
+   -0.4948944081442693,
+   -0.007774403042173842
+  ],
+  "bias": 0.43444146458959565,
+  "l2": 0.01,
+  "fitted_on": {
+   "bank": "calib",
+   "sub_split": "calib-b",
+   "clips": 3885
+  }
+ },
+ "thresholds": {
+  "tau_cm": -0.23797923350346095,
+  "tau_spk": 0.4531031847000122,
+  "tau_cm_rule": "5 % bona fide rejection, calib-b, all conditions pooled, clip level",
+  "tau_spk_rule": "0.5 % impostor acceptance, calib-b clean"
+ },
+ "speaker_model": "titanet",
+ "speaker_norm": null,
+ "dev_metrics": {
+  "knnvc_clone_acceptance": 0.07462686567164178,
+  "worst_family_acceptance": 0.05752636625119847,
+  "worst_family": "vc-knn-retrieval",
+  "impostor_acceptance": 0.01006036217303823,
+  "genuine_acceptance": {
+   "clean": 0.9704142011834319,
+   "telephone": 0.7337278106508875,
+   "codec": 0.960552268244576,
+   "noise": 0.9260355029585798
+  },
+  "target_clones": {
+   "knnvc": 0.07462686567164178
+  },
+  "fused_eer_calib_a": 0.061763914126118855
+ },
+ "dev_report": {
+  "path": "../docs/eval/phase5/dev_v3_rawslow.json",
+  "sha256": "cc2913211a2476d0b7d942683aa9a891db48050edaafed4e680ec93bda8195b7",
+  "bank_index_sha256": "c3fe2cf62075d430ab2f04ef47476a022c0feb0200663b4454e1dfade65438a2"
+ },
+ "created_at": "2026-09-25T09:02:14Z",
+ "note": "v3: RawResNet lower-LR challenger",
+ "bundle_id": "c536d9d3b471"
+}

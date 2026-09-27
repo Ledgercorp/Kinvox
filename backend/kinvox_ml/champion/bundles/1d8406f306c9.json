@@ -1,0 +1,108 @@
+{
+ "detectors": {
+  "lcnn": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/lcnn-20260925T052022-s12",
+   "experiment_id": "lcnn-20260925T052022-s12",
+   "architecture": "lcnn",
+   "model_family": {
+    "model_family": "lfcc-lcnn",
+    "representation_family": "cepstral-linear",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "785fa80e1d870ed2d56d20da34f6c48660e0d0f2c2477ee37e1a93bd33b7fb32",
+   "git_commit": "bf2bdc76dc3c4b9d29d56209e173e22d187dd23e"
+  },
+  "rawresnet": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/rawresnet-20260925T065845-s13",
+   "experiment_id": "rawresnet-20260925T065845-s13",
+   "architecture": "rawresnet",
+   "model_family": {
+    "model_family": "raw-resnet-se",
+    "representation_family": "raw-waveform-learned",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "82f9da50d889ffe0f7fdd01e153aab5c1d847814647d084e0941adb3f8ed98ab",
+   "git_commit": "9604d5e0698b630fee6db19b78bff2f1ad7a27bd"
+  },
+  "sslhead": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T082635-s11",
+   "experiment_id": "sslhead-20260925T082635-s11",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "17f2e37e72bfe96071a0047add99c676390913df0cee937b4bcdab7290a83a49",
+   "git_commit": "b780420076dac34046224ad48d6ea22e0d8169bf"
+  }
+ },
+ "fusion": {
+  "names": [
+   "lcnn",
+   "rawresnet",
+   "sslhead"
+  ],
+  "mean": [
+   -0.30704638702073345,
+   -1.5679785709439789,
+   -1.3564339424944944
+  ],
+  "std": [
+   1.2211322379278509,
+   2.217250574235097,
+   6.724224154331524
+  ],
+  "weights": [
+   0.45511377415925514,
+   0.6423465368329229,
+   2.453836942789546
+  ],
+  "missing_offsets": [
+   -0.12477168563876175,
+   -0.0005624017756741691,
+   -0.33988395149068673
+  ],
+  "bias": 0.40714371415894934,
+  "l2": 0.01,
+  "fitted_on": {
+   "bank": "calib",
+   "sub_split": "calib-b",
+   "clips": 3885
+  }
+ },
+ "thresholds": {
+  "tau_cm": -0.1965018546625975,
+  "tau_spk": 0.4531031847000122,
+  "tau_cm_rule": "5 % bona fide rejection, calib-b, all conditions pooled, clip level",
+  "tau_spk_rule": "0.5 % impostor acceptance, calib-b clean"
+ },
+ "speaker_model": "titanet",
+ "dev_metrics": {
+  "knnvc_clone_acceptance": 0.0511727078891258,
+  "worst_family_acceptance": 0.053691275167785234,
+  "worst_family": "vc-knn-retrieval",
+  "impostor_acceptance": 0.01006036217303823,
+  "genuine_acceptance": {
+   "clean": 0.9644970414201184,
+   "telephone": 0.7218934911242604,
+   "codec": 0.960552268244576,
+   "noise": 0.9437869822485208
+  },
+  "target_clones": {
+   "knnvc": 0.0511727078891258
+  },
+  "fused_eer_calib_a": 0.0635233095863017
+ },
+ "dev_report": {
+  "path": "../docs/eval/phase5/dev_v1c_allpairs.json",
+  "sha256": "1c853d5e88f12c9187210a69c30f426af48b0f1f7c74f1a81a8c730527bdd137",
+  "bank_index_sha256": "c3fe2cf62075d430ab2f04ef47476a022c0feb0200663b4454e1dfade65438a2"
+ },
+ "created_at": "2026-09-25T08:34:42Z",
+ "note": "v1c: all-pairs impostor measurement, fusion set kinvox_cm",
+ "bundle_id": "1d8406f306c9"
+}

@@ -1,0 +1,106 @@
+{
+ "detectors": {
+  "sslhead": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T082635-s11",
+   "experiment_id": "sslhead-20260925T082635-s11",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "17f2e37e72bfe96071a0047add99c676390913df0cee937b4bcdab7290a83a49",
+   "git_commit": "b780420076dac34046224ad48d6ea22e0d8169bf"
+  },
+  "rawresnet": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/rawresnet-20260925T065845-s13",
+   "experiment_id": "rawresnet-20260925T065845-s13",
+   "architecture": "rawresnet",
+   "model_family": {
+    "model_family": "raw-resnet-se",
+    "representation_family": "raw-waveform-learned",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "82f9da50d889ffe0f7fdd01e153aab5c1d847814647d084e0941adb3f8ed98ab",
+   "git_commit": "9604d5e0698b630fee6db19b78bff2f1ad7a27bd"
+  },
+  "aasist": {
+   "kind": "baseline",
+   "weights": "models/AASIST.pth",
+   "checkpoint_hash": "51d2d9cf0738172f61e2a384ec50a54a55363240f67c971ed55a92435bc1a1c0",
+   "model_family": {
+    "model_family": "aasist",
+    "representation_family": "raw-waveform-sinc",
+    "training_dataset_family": "asvspoof2019-la"
+   }
+  }
+ },
+ "fusion": {
+  "names": [
+   "sslhead",
+   "rawresnet",
+   "aasist"
+  ],
+  "mean": [
+   -1.3564339424944944,
+   -1.5679785709439789,
+   1.4035068764112035
+  ],
+  "std": [
+   6.724224154331524,
+   2.217250574235097,
+   4.15280522650107
+  ],
+  "weights": [
+   2.384175831594505,
+   0.5635241306716723,
+   0.5671503137561482
+  ],
+  "missing_offsets": [
+   -0.20609653454439297,
+   0.021401587916133596,
+   -0.10725817110096654
+  ],
+  "bias": 0.34957584804907915,
+  "l2": 0.01,
+  "fitted_on": {
+   "bank": "calib",
+   "sub_split": "calib-b",
+   "clips": 3885
+  }
+ },
+ "thresholds": {
+  "tau_cm": -0.24188804649162754,
+  "tau_spk": 0.4531031847000122,
+  "tau_cm_rule": "5 % bona fide rejection, calib-b, all conditions pooled, clip level",
+  "tau_spk_rule": "0.5 % impostor acceptance, calib-b clean"
+ },
+ "speaker_model": "titanet",
+ "speaker_norm": null,
+ "dev_metrics": {
+  "knnvc_clone_acceptance": 0.0767590618336887,
+  "worst_family_acceptance": 0.058485139022051776,
+  "worst_family": "vc-knn-retrieval",
+  "impostor_acceptance": 0.009836798569192935,
+  "genuine_acceptance": {
+   "clean": 0.9940828402366864,
+   "telephone": 0.7041420118343196,
+   "codec": 0.9704142011834319,
+   "noise": 0.9378698224852071
+  },
+  "target_clones": {
+   "knnvc": 0.0767590618336887
+  },
+  "fused_eer_calib_a": 0.06117744897272456
+ },
+ "dev_report": {
+  "path": "../docs/eval/phase5/dev_v4_aasist.json",
+  "sha256": "2cb89869f197140e32f4b1697c129612662cc1b20ef42383d4c43ceee50565c6",
+  "bank_index_sha256": "c3fe2cf62075d430ab2f04ef47476a022c0feb0200663b4454e1dfade65438a2"
+ },
+ "created_at": "2026-09-25T10:45:06Z",
+ "note": "v4: AASIST (independent lineage) added to the champion",
+ "bundle_id": "fb5ced24da0c"
+}

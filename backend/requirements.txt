@@ -1,0 +1,18 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+psycopg[binary]>=3.2
+pydantic-settings>=2.4
+email-validator>=2.2
+python-multipart>=0.0.9
+pyjwt>=2.9
+bcrypt>=4.2
+numpy>=1.26
+soundfile>=0.12
+resemblyzer==0.1.4
+alembic>=1.13
+cryptography>=43
+webauthn==3.0.0
+sherpa-onnx>=1.12
+# webrtcvad (via resemblyzer) imports pkg_resources, removed in setuptools 81
+setuptools<81

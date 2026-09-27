@@ -1,0 +1,662 @@
+{
+ "rows": [
+  {
+   "row": "K1",
+   "name": "genuine acceptance, clean",
+   "status": "MET",
+   "rule": "Wilson lower >= 85%",
+   "data": "908 trials, 30 speakers",
+   "result": {
+    "k": 906,
+    "n": 908,
+    "rate": 0.9977973568281938,
+    "ci95": [
+     0.9920045002690351,
+     0.9993957604780069
+    ]
+   },
+   "speakers": 30
+  },
+  {
+   "row": "K2",
+   "name": "genuine acceptance, telephone",
+   "status": "NOT MET",
+   "rule": "Wilson lower >= 70%",
+   "data": "908 trials, 30 speakers",
+   "result": {
+    "k": 544,
+    "n": 908,
+    "rate": 0.5991189427312775,
+    "ci95": [
+     0.5668888326500385,
+     0.6305138741358769
+    ]
+   },
+   "speakers": 30
+  },
+  {
+   "row": "K3",
+   "name": "genuine acceptance, codec",
+   "status": "MET",
+   "rule": "Wilson lower >= 70%",
+   "data": "2724 trials, 30 speakers",
+   "result": {
+    "k": 2710,
+    "n": 2724,
+    "rate": 0.9948604992657856,
+    "ci95": [
+     0.9913911541357001,
+     0.9969360273252761
+    ]
+   },
+   "speakers": 30
+  },
+  {
+   "row": "K4",
+   "name": "genuine acceptance, noise",
+   "status": "MET",
+   "rule": "Wilson lower >= 60%",
+   "data": "1816 trials, 30 speakers",
+   "result": {
+    "k": 1777,
+    "n": 1816,
+    "rate": 0.9785242290748899,
+    "ci95": [
+     0.9707775344655659,
+     0.9842506394150622
+    ]
+   },
+   "speakers": 30
+  },
+  {
+   "row": "K5",
+   "name": "impostor acceptance, clean",
+   "status": "NOT MET",
+   "rule": "Wilson upper <= 0.5 %",
+   "data": "26332 pairs (pairs share clips; interval assumes independence)",
+   "result": {
+    "k": 399,
+    "n": 26332,
+    "rate": 0.015152665957770014,
+    "ci95": [
+     0.013746290645697693,
+     0.016700490291806123
+    ]
+   }
+  },
+  {
+   "row": "K6",
+   "name": "seen-generator target clones (YourTTS, kNN-VC), all channels",
+   "status": "NOT MET",
+   "rule": "Wilson upper <= 2 %",
+   "data": "2359 trials from 337 clips, 30 speakers",
+   "result": {
+    "k": 186,
+    "n": 2359,
+    "rate": 0.07884696905468419,
+    "ci95": [
+     0.06864345749295858,
+     0.09041993465317597
+    ]
+   },
+   "source_clips": 337,
+   "speakers": 30,
+   "by_generator": {
+    "knnvc": {
+     "k": 186,
+     "n": 1099,
+     "rate": 0.16924476797088261,
+     "ci95": [
+      0.14823631420183359,
+      0.19255750423954549
+     ]
+    },
+    "yourtts": {
+     "k": 0,
+     "n": 1260,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.003039621420912241
+     ]
+    }
+   }
+  },
+  {
+   "row": "K7",
+   "name": "unseen-generator target clones, all channels",
+   "status": "NOT MET",
+   "rule": "Wilson upper <= 5 %",
+   "data": "5033 trials from 719 clips, 30 speakers, 2 families",
+   "result": {
+    "k": 526,
+    "n": 5033,
+    "rate": 0.1045102324657262,
+    "ci95": [
+     0.09635785270204798,
+     0.11326589246397033
+    ]
+   },
+   "source_clips": 719,
+   "speakers": 30,
+   "families": [
+    "ar-continuous-latent-lm",
+    "flow-matching"
+   ]
+  },
+  {
+   "row": "K8",
+   "name": "worst unseen cloning family, all channels",
+   "status": "NOT MET",
+   "rule": "Wilson upper <= 10 %",
+   "data": "per family source clips",
+   "worst_family": "flow-matching",
+   "families": {
+    "ar-continuous-latent-lm": {
+     "result": {
+      "k": 0,
+      "n": 2513,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.001526357479151648
+      ]
+     },
+     "source_clips": 359
+    },
+    "flow-matching": {
+     "result": {
+      "k": 526,
+      "n": 2520,
+      "rate": 0.20873015873015874,
+      "ci95": [
+       0.19331181069814565,
+       0.22503520442356403
+      ]
+     },
+     "source_clips": 360
+    }
+   }
+  },
+  {
+   "row": "K9",
+   "name": "speaker-level compromise by unseen-family clones",
+   "status": "NOT MET",
+   "rule": "point <= 10 % and bootstrap upper <= 25 %",
+   "data": "30 speakers, 167.77 trials per speaker",
+   "result": {
+    "clips": 5033,
+    "clips_per_speaker": 167.77,
+    "clip_acceptance": {
+     "k": 526,
+     "n": 5033,
+     "rate": 0.1045102324657262,
+     "ci95": [
+      0.09635785270204798,
+      0.11326589246397033
+     ]
+    },
+    "clip_acceptance_speaker_bootstrap95": [
+     0.07122959215431711,
+     0.1414731313834726
+    ],
+    "speakers_attacked": 30,
+    "speakers_defeated_at_least_once": 27,
+    "fraction_defeated": 0.9,
+    "fraction_defeated_bootstrap95": [
+     0.7666666666666667,
+     1.0
+    ]
+   }
+  },
+  {
+   "row": "K10",
+   "name": "unseen-generator clones per channel group",
+   "status": "NOT MET",
+   "rule": "each Wilson upper <= 5 %",
+   "data": "per group source clips",
+   "groups": {
+    "telephone": {
+     "result": {
+      "k": 59,
+      "n": 719,
+      "rate": 0.08205841446453407,
+      "ci95": [
+       0.06414868839341684,
+       0.10441050908497956
+      ]
+     },
+     "source_clips": 719
+    },
+    "codec": {
+     "result": {
+      "k": 236,
+      "n": 2157,
+      "rate": 0.10941121928604543,
+      "ci95": [
+       0.09692554765912677,
+       0.12328568855550366
+      ]
+     },
+     "source_clips": 719
+    },
+    "noise": {
+     "result": {
+      "k": 146,
+      "n": 1438,
+      "rate": 0.10152990264255911,
+      "ci95": [
+       0.08696546743150134,
+       0.11821768167447537
+      ]
+     },
+     "source_clips": 719
+    }
+   }
+  },
+  {
+   "row": "K11",
+   "name": "unseen-family clone speaking the challenge phrase",
+   "status": "MET",
+   "rule": "Wilson upper <= 5 %",
+   "data": "1673 trials from 239 clips, 30 speakers",
+   "result": {
+    "k": 50,
+    "n": 1673,
+    "rate": 0.029886431560071727,
+    "ci95": [
+     0.022742579532243824,
+     0.03918431922790144
+    ]
+   },
+   "source_clips": 239,
+   "speakers": 30
+  },
+  {
+   "row": "K12",
+   "name": "unseen non-cloning synthetic vs every final voiceprint",
+   "status": "MET",
+   "rule": "Wilson upper <= 1 %",
+   "data": "25200 pairs",
+   "result": {
+    "k": 0,
+    "n": 25200,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.00015242120867796596
+    ]
+   },
+   "clips": 840
+  },
+  {
+   "row": "K13",
+   "name": "detector independence (calib-a)",
+   "status": "INSUFFICIENT DATA",
+   "rule": ">= 50 % of first detector's misses caught by the second",
+   "data": "missed spoofs of the first detector",
+   "first": "sslhead",
+   "second": "rawresnet",
+   "first_family": "ssl-wavlm",
+   "second_family": "raw-waveform-learned",
+   "spoofs_missed_by_first": 57,
+   "second_catches_fraction": 0.22807017543859653,
+   "measured_on": "calib-a clips, thresholds from calib-b (development, as the row specifies)"
+  },
+  {
+   "row": "K14",
+   "name": "frozen",
+   "status": "MET",
+   "rule": "final audio generated after the freeze, policy hash unchanged, clean tree",
+   "data": "",
+   "fingerprint": "3b63460954fda203c53ab1e2e30db89cbd888813d132d415dfbcab987c0f63f9",
+   "policy_commit": "0481b7e71477b6a8cc0bac9cfc9a852ee0f22a54",
+   "frozen_at": "2026-09-25T10:46:30Z",
+   "earliest_final_audio": "2026-09-25T10:47:21Z"
+  }
+ ],
+ "breakdown": {
+  "by_generator_condition_group": {
+   "knnvc": {
+    "clean": {
+     "k": 27,
+     "n": 157,
+     "rate": 0.17197452229299362,
+     "ci95": [
+      0.12096619880559531,
+      0.23865220837264714
+     ]
+    },
+    "telephone": {
+     "k": 7,
+     "n": 157,
+     "rate": 0.044585987261146494,
+     "ci95": [
+      0.021762472602048395,
+      0.08916405386871537
+     ]
+    },
+    "codec": {
+     "k": 85,
+     "n": 471,
+     "rate": 0.18046709129511676,
+     "ci95": [
+      0.14836467608897386,
+      0.21773972588423152
+     ]
+    },
+    "noise": {
+     "k": 67,
+     "n": 314,
+     "rate": 0.21337579617834396,
+     "ci95": [
+      0.17166616929074555,
+      0.2620140034745565
+     ]
+    }
+   },
+   "pocket": {
+    "clean": {
+     "k": 0,
+     "n": 359,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.010587540127703108
+     ]
+    },
+    "telephone": {
+     "k": 0,
+     "n": 359,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.010587540127703108
+     ]
+    },
+    "codec": {
+     "k": 0,
+     "n": 1077,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0035542673413014444
+     ]
+    },
+    "noise": {
+     "k": 0,
+     "n": 718,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.005321943207484856
+     ]
+    }
+   },
+   "yourtts": {
+    "clean": {
+     "k": 0,
+     "n": 180,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.02089624981505818
+     ]
+    },
+    "telephone": {
+     "k": 0,
+     "n": 180,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.02089624981505818
+     ]
+    },
+    "codec": {
+     "k": 0,
+     "n": 540,
+     "rate": 0.0,
+     "ci95": [
+      4.336808689942018e-19,
+      0.007063821524502722
+     ]
+    },
+    "noise": {
+     "k": 0,
+     "n": 360,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.010558440816003448
+     ]
+    }
+   },
+   "zipvoice": {
+    "clean": {
+     "k": 85,
+     "n": 360,
+     "rate": 0.2361111111111111,
+     "ci95": [
+      0.19516966767684327,
+      0.2826250649760475
+     ]
+    },
+    "telephone": {
+     "k": 59,
+     "n": 360,
+     "rate": 0.1638888888888889,
+     "ci95": [
+      0.1292354727964269,
+      0.20563992352988658
+     ]
+    },
+    "codec": {
+     "k": 236,
+     "n": 1080,
+     "rate": 0.21851851851851853,
+     "ci95": [
+      0.19489363626681458,
+      0.24413878323064706
+     ]
+    },
+    "noise": {
+     "k": 146,
+     "n": 720,
+     "rate": 0.20277777777777778,
+     "ci95": [
+      0.17502176383139909,
+      0.2336886501597282
+     ]
+    }
+   }
+  },
+  "cm_only_spoof_acceptance": {
+   "knnvc": {
+    "k": 221,
+    "n": 1099,
+    "rate": 0.2010919017288444,
+    "ci95": [
+     0.17845399299487952,
+     0.22581222257043831
+    ]
+   },
+   "matcha": {
+    "k": 0,
+    "n": 420,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.00906376344370161
+    ]
+   },
+   "pocket": {
+    "k": 10,
+    "n": 2513,
+    "rate": 0.003979307600477517,
+    "ci95": [
+     0.002162916032779913,
+     0.0073099089554911015
+    ]
+   },
+   "supertonic": {
+    "k": 0,
+    "n": 420,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.00906376344370161
+    ]
+   },
+   "yourtts": {
+    "k": 0,
+    "n": 1260,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.003039621420912241
+    ]
+   },
+   "zipvoice": {
+    "k": 543,
+    "n": 2520,
+    "rate": 0.2154761904761905,
+    "ci95": [
+     0.1998625626792993,
+     0.2319559793401365
+    ]
+   }
+  },
+  "speaker_only_clone_pass": {
+   "knnvc": {
+    "k": 935,
+    "n": 1099,
+    "rate": 0.8507734303912647,
+    "ci95": [
+     0.8284865626922127,
+     0.8706165542014555
+    ]
+   },
+   "pocket": {
+    "k": 103,
+    "n": 2513,
+    "rate": 0.040986868284918425,
+    "ci95": [
+     0.033910127276841714,
+     0.04946484554623941
+    ]
+   },
+   "yourtts": {
+    "k": 992,
+    "n": 1260,
+    "rate": 0.7873015873015873,
+    "ci95": [
+     0.7638501916661303,
+     0.8090064068189963
+    ]
+   },
+   "zipvoice": {
+    "k": 2409,
+    "n": 2520,
+    "rate": 0.955952380952381,
+    "ci95": [
+     0.947222546015119,
+     0.9632941837194254
+    ]
+   }
+  },
+  "cm_only_bonafide_rejection": {
+   "clean": {
+    "k": 2,
+    "n": 908,
+    "rate": 0.0022026431718061676,
+    "ci95": [
+     0.0006042395219930637,
+     0.007995499730964906
+    ]
+   },
+   "telephone": {
+    "k": 17,
+    "n": 908,
+    "rate": 0.018722466960352423,
+    "ci95": [
+     0.011721669422017788,
+     0.02977852096192609
+    ]
+   },
+   "codec": {
+    "k": 14,
+    "n": 2724,
+    "rate": 0.005139500734214391,
+    "ci95": [
+     0.003063972674723826,
+     0.008608845864299847
+    ]
+   },
+   "noise": {
+    "k": 37,
+    "n": 1816,
+    "rate": 0.020374449339207047,
+    "ci95": [
+     0.014817418734849666,
+     0.027956413888824833
+    ]
+   }
+  }
+ },
+ "counts": {
+  "clip_conditions": 14588,
+  "speakers": 30,
+  "genuine_trials": 6356,
+  "clone_trials": 7392,
+  "synthetic_clips": 840
+ },
+ "fingerprint": {
+  "policy_sha256": "3b63460954fda203c53ab1e2e30db89cbd888813d132d415dfbcab987c0f63f9",
+  "policy_commit": "0481b7e71477b6a8cc0bac9cfc9a852ee0f22a54",
+  "frozen_at": "2026-09-25T10:46:30Z",
+  "files": [
+   "policy.py",
+   "fusion/fuse.py",
+   "registry.py",
+   "partition.py",
+   "augment.py",
+   "artifacts.json",
+   "partitions/speakers_v1.json",
+   "champion/bundle.json"
+  ],
+  "note": "FINAL generators (zipvoice, pocket, matcha, supertonic) had not been run before this record was written"
+ },
+ "bundle_id": "b443d1b5652a",
+ "generation_latency": {
+  "knnvc": {
+   "clips": 180,
+   "median_s": 1.4260000000000002,
+   "p90_s": 2.7944
+  },
+  "matcha": {
+   "clips": 60,
+   "median_s": 0.328,
+   "p90_s": 0.415
+  },
+  "pocket": {
+   "clips": 360,
+   "median_s": 2.0564999999999998,
+   "p90_s": 2.8774
+  },
+  "supertonic": {
+   "clips": 60,
+   "median_s": 1.0190000000000001,
+   "p90_s": 1.2042
+  },
+  "yourtts": {
+   "clips": 180,
+   "median_s": 1.508,
+   "p90_s": 2.3527
+  },
+  "zipvoice": {
+   "clips": 360,
+   "median_s": 18.6885,
+   "p90_s": 32.36880000000001
+  }
+ }
+}

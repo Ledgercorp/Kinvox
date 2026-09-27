@@ -1,0 +1,490 @@
+{
+ "version": "phase4-final-v1",
+ "rule": "single-utterance LibriSpeech train-clean-100 speakers with >= 13 s that were never enrolled as targets; hash-partition 'train' first (never scored by any harness run), then hash-partition 'final' (scored once as impostor audio in the Phase 3 final run, never enrolled). Calib-partition speakers are excluded (their audio was development data). first 8 s -> enrolment, remainder -> genuine trial.",
+ "counts": {
+  "train_never_scored": 38,
+  "final_impostor_only": 42
+ },
+ "speakers": [
+  {
+   "speaker": "lstr-3374",
+   "hash_partition": "train",
+   "seconds": 16.8,
+   "file": "speakers/lstr-3374/bonafide/3374-298025-0000.flac"
+  },
+  {
+   "speaker": "lstr-3436",
+   "hash_partition": "train",
+   "seconds": 16.7,
+   "file": "speakers/lstr-3436/bonafide/3436-172162-0000.flac"
+  },
+  {
+   "speaker": "lstr-8609",
+   "hash_partition": "train",
+   "seconds": 16.5,
+   "file": "speakers/lstr-8609/bonafide/8609-262281-0000.flac"
+  },
+  {
+   "speaker": "lstr-3240",
+   "hash_partition": "train",
+   "seconds": 16.2,
+   "file": "speakers/lstr-3240/bonafide/3240-131231-0000.flac"
+  },
+  {
+   "speaker": "lstr-3440",
+   "hash_partition": "train",
+   "seconds": 16.0,
+   "file": "speakers/lstr-3440/bonafide/3440-171006-0000.flac"
+  },
+  {
+   "speaker": "lstr-6064",
+   "hash_partition": "train",
+   "seconds": 16.0,
+   "file": "speakers/lstr-6064/bonafide/6064-300880-0000.flac"
+  },
+  {
+   "speaker": "lstr-8108",
+   "hash_partition": "train",
+   "seconds": 15.9,
+   "file": "speakers/lstr-8108/bonafide/8108-274318-0000.flac"
+  },
+  {
+   "speaker": "lstr-3807",
+   "hash_partition": "train",
+   "seconds": 15.8,
+   "file": "speakers/lstr-3807/bonafide/3807-4923-0000.flac"
+  },
+  {
+   "speaker": "lstr-2910",
+   "hash_partition": "train",
+   "seconds": 15.7,
+   "file": "speakers/lstr-2910/bonafide/2910-131096-0000.flac"
+  },
+  {
+   "speaker": "lstr-2514",
+   "hash_partition": "train",
+   "seconds": 15.5,
+   "file": "speakers/lstr-2514/bonafide/2514-149482-0000.flac"
+  },
+  {
+   "speaker": "lstr-4195",
+   "hash_partition": "train",
+   "seconds": 15.5,
+   "file": "speakers/lstr-4195/bonafide/4195-17507-0000.flac"
+  },
+  {
+   "speaker": "lstr-3982",
+   "hash_partition": "train",
+   "seconds": 15.4,
+   "file": "speakers/lstr-3982/bonafide/3982-178459-0000.flac"
+  },
+  {
+   "speaker": "lstr-7059",
+   "hash_partition": "train",
+   "seconds": 15.4,
+   "file": "speakers/lstr-7059/bonafide/7059-77897-0000.flac"
+  },
+  {
+   "speaker": "lstr-226",
+   "hash_partition": "train",
+   "seconds": 15.3,
+   "file": "speakers/lstr-226/bonafide/226-122538-0000.flac"
+  },
+  {
+   "speaker": "lstr-2911",
+   "hash_partition": "train",
+   "seconds": 15.3,
+   "file": "speakers/lstr-2911/bonafide/2911-12359-0000.flac"
+  },
+  {
+   "speaker": "lstr-8095",
+   "hash_partition": "train",
+   "seconds": 15.3,
+   "file": "speakers/lstr-8095/bonafide/8095-274345-0000.flac"
+  },
+  {
+   "speaker": "lstr-32",
+   "hash_partition": "train",
+   "seconds": 15.1,
+   "file": "speakers/lstr-32/bonafide/32-21625-0000.flac"
+  },
+  {
+   "speaker": "lstr-83",
+   "hash_partition": "train",
+   "seconds": 15.0,
+   "file": "speakers/lstr-83/bonafide/83-11691-0000.flac"
+  },
+  {
+   "speaker": "lstr-4362",
+   "hash_partition": "train",
+   "seconds": 14.9,
+   "file": "speakers/lstr-4362/bonafide/4362-15663-0000.flac"
+  },
+  {
+   "speaker": "lstr-6367",
+   "hash_partition": "train",
+   "seconds": 14.9,
+   "file": "speakers/lstr-6367/bonafide/6367-65536-0000.flac"
+  },
+  {
+   "speaker": "lstr-6818",
+   "hash_partition": "train",
+   "seconds": 14.8,
+   "file": "speakers/lstr-6818/bonafide/6818-68772-0000.flac"
+  },
+  {
+   "speaker": "lstr-426",
+   "hash_partition": "train",
+   "seconds": 14.7,
+   "file": "speakers/lstr-426/bonafide/426-122819-0000.flac"
+  },
+  {
+   "speaker": "lstr-8238",
+   "hash_partition": "train",
+   "seconds": 14.7,
+   "file": "speakers/lstr-8238/bonafide/8238-274553-0000.flac"
+  },
+  {
+   "speaker": "lstr-887",
+   "hash_partition": "train",
+   "seconds": 14.7,
+   "file": "speakers/lstr-887/bonafide/887-123289-0000.flac"
+  },
+  {
+   "speaker": "lstr-2836",
+   "hash_partition": "train",
+   "seconds": 14.6,
+   "file": "speakers/lstr-2836/bonafide/2836-5354-0000.flac"
+  },
+  {
+   "speaker": "lstr-322",
+   "hash_partition": "train",
+   "seconds": 14.5,
+   "file": "speakers/lstr-322/bonafide/322-124146-0000.flac"
+  },
+  {
+   "speaker": "lstr-669",
+   "hash_partition": "train",
+   "seconds": 14.5,
+   "file": "speakers/lstr-669/bonafide/669-129061-0000.flac"
+  },
+  {
+   "speaker": "lstr-4406",
+   "hash_partition": "train",
+   "seconds": 14.4,
+   "file": "speakers/lstr-4406/bonafide/4406-16882-0000.flac"
+  },
+  {
+   "speaker": "lstr-2384",
+   "hash_partition": "train",
+   "seconds": 14.3,
+   "file": "speakers/lstr-2384/bonafide/2384-152900-0000.flac"
+  },
+  {
+   "speaker": "lstr-4297",
+   "hash_partition": "train",
+   "seconds": 14.3,
+   "file": "speakers/lstr-4297/bonafide/4297-13006-0000.flac"
+  },
+  {
+   "speaker": "lstr-289",
+   "hash_partition": "train",
+   "seconds": 14.2,
+   "file": "speakers/lstr-289/bonafide/289-121652-0000.flac"
+  },
+  {
+   "speaker": "lstr-460",
+   "hash_partition": "train",
+   "seconds": 14.2,
+   "file": "speakers/lstr-460/bonafide/460-172357-0000.flac"
+  },
+  {
+   "speaker": "lstr-2952",
+   "hash_partition": "train",
+   "seconds": 14.1,
+   "file": "speakers/lstr-2952/bonafide/2952-407-0000.flac"
+  },
+  {
+   "speaker": "lstr-7859",
+   "hash_partition": "train",
+   "seconds": 14.0,
+   "file": "speakers/lstr-7859/bonafide/7859-102518-0000.flac"
+  },
+  {
+   "speaker": "lstr-7264",
+   "hash_partition": "train",
+   "seconds": 13.8,
+   "file": "speakers/lstr-7264/bonafide/7264-92310-0000.flac"
+  },
+  {
+   "speaker": "lstr-4853",
+   "hash_partition": "train",
+   "seconds": 13.6,
+   "file": "speakers/lstr-4853/bonafide/4853-27670-0000.flac"
+  },
+  {
+   "speaker": "lstr-8098",
+   "hash_partition": "train",
+   "seconds": 13.5,
+   "file": "speakers/lstr-8098/bonafide/8098-275181-0000.flac"
+  },
+  {
+   "speaker": "lstr-8580",
+   "hash_partition": "train",
+   "seconds": 13.2,
+   "file": "speakers/lstr-8580/bonafide/8580-287363-0000.flac"
+  },
+  {
+   "speaker": "lstr-8770",
+   "hash_partition": "final",
+   "seconds": 17.0,
+   "file": "speakers/lstr-8770/bonafide/8770-295462-0000.flac"
+  },
+  {
+   "speaker": "lstr-7178",
+   "hash_partition": "final",
+   "seconds": 16.6,
+   "file": "speakers/lstr-7178/bonafide/7178-34644-0000.flac"
+  },
+  {
+   "speaker": "lstr-8465",
+   "hash_partition": "final",
+   "seconds": 16.6,
+   "file": "speakers/lstr-8465/bonafide/8465-246940-0000.flac"
+  },
+  {
+   "speaker": "lstr-5163",
+   "hash_partition": "final",
+   "seconds": 16.4,
+   "file": "speakers/lstr-5163/bonafide/5163-18515-0000.flac"
+  },
+  {
+   "speaker": "lstr-911",
+   "hash_partition": "final",
+   "seconds": 16.4,
+   "file": "speakers/lstr-911/bonafide/911-128684-0000.flac"
+  },
+  {
+   "speaker": "lstr-5750",
+   "hash_partition": "final",
+   "seconds": 15.7,
+   "file": "speakers/lstr-5750/bonafide/5750-100289-0000.flac"
+  },
+  {
+   "speaker": "lstr-4898",
+   "hash_partition": "final",
+   "seconds": 15.6,
+   "file": "speakers/lstr-4898/bonafide/4898-20016-0000.flac"
+  },
+  {
+   "speaker": "lstr-4018",
+   "hash_partition": "final",
+   "seconds": 15.5,
+   "file": "speakers/lstr-4018/bonafide/4018-103416-0000.flac"
+  },
+  {
+   "speaker": "lstr-8419",
+   "hash_partition": "final",
+   "seconds": 15.5,
+   "file": "speakers/lstr-8419/bonafide/8419-286667-0000.flac"
+  },
+  {
+   "speaker": "lstr-6147",
+   "hash_partition": "final",
+   "seconds": 15.4,
+   "file": "speakers/lstr-6147/bonafide/6147-34605-0000.flac"
+  },
+  {
+   "speaker": "lstr-7794",
+   "hash_partition": "final",
+   "seconds": 15.3,
+   "file": "speakers/lstr-7794/bonafide/7794-295947-0000.flac"
+  },
+  {
+   "speaker": "lstr-2289",
+   "hash_partition": "final",
+   "seconds": 15.2,
+   "file": "speakers/lstr-2289/bonafide/2289-152253-0000.flac"
+  },
+  {
+   "speaker": "lstr-3983",
+   "hash_partition": "final",
+   "seconds": 15.1,
+   "file": "speakers/lstr-3983/bonafide/3983-5331-0000.flac"
+  },
+  {
+   "speaker": "lstr-60",
+   "hash_partition": "final",
+   "seconds": 15.0,
+   "file": "speakers/lstr-60/bonafide/60-121082-0000.flac"
+  },
+  {
+   "speaker": "lstr-7800",
+   "hash_partition": "final",
+   "seconds": 15.0,
+   "file": "speakers/lstr-7800/bonafide/7800-283478-0000.flac"
+  },
+  {
+   "speaker": "lstr-4830",
+   "hash_partition": "final",
+   "seconds": 14.9,
+   "file": "speakers/lstr-4830/bonafide/4830-25898-0000.flac"
+  },
+  {
+   "speaker": "lstr-5703",
+   "hash_partition": "final",
+   "seconds": 14.7,
+   "file": "speakers/lstr-5703/bonafide/5703-47198-0000.flac"
+  },
+  {
+   "speaker": "lstr-5104",
+   "hash_partition": "final",
+   "seconds": 14.6,
+   "file": "speakers/lstr-5104/bonafide/5104-33406-0000.flac"
+  },
+  {
+   "speaker": "lstr-5778",
+   "hash_partition": "final",
+   "seconds": 14.6,
+   "file": "speakers/lstr-5778/bonafide/5778-12761-0000.flac"
+  },
+  {
+   "speaker": "lstr-7402",
+   "hash_partition": "final",
+   "seconds": 14.6,
+   "file": "speakers/lstr-7402/bonafide/7402-59171-0000.flac"
+  },
+  {
+   "speaker": "lstr-374",
+   "hash_partition": "final",
+   "seconds": 14.5,
+   "file": "speakers/lstr-374/bonafide/374-180298-0000.flac"
+  },
+  {
+   "speaker": "lstr-7505",
+   "hash_partition": "final",
+   "seconds": 14.5,
+   "file": "speakers/lstr-7505/bonafide/7505-258958-0000.flac"
+  },
+  {
+   "speaker": "lstr-8312",
+   "hash_partition": "final",
+   "seconds": 14.5,
+   "file": "speakers/lstr-8312/bonafide/8312-279790-0000.flac"
+  },
+  {
+   "speaker": "lstr-302",
+   "hash_partition": "final",
+   "seconds": 14.4,
+   "file": "speakers/lstr-302/bonafide/302-123504-0000.flac"
+  },
+  {
+   "speaker": "lstr-6563",
+   "hash_partition": "final",
+   "seconds": 14.3,
+   "file": "speakers/lstr-6563/bonafide/6563-285357-0000.flac"
+  },
+  {
+   "speaker": "lstr-3112",
+   "hash_partition": "final",
+   "seconds": 14.2,
+   "file": "speakers/lstr-3112/bonafide/3112-9554-0000.flac"
+  },
+  {
+   "speaker": "lstr-5808",
+   "hash_partition": "final",
+   "seconds": 14.2,
+   "file": "speakers/lstr-5808/bonafide/5808-48608-0000.flac"
+  },
+  {
+   "speaker": "lstr-6000",
+   "hash_partition": "final",
+   "seconds": 14.2,
+   "file": "speakers/lstr-6000/bonafide/6000-55211-0000.flac"
+  },
+  {
+   "speaker": "lstr-8468",
+   "hash_partition": "final",
+   "seconds": 14.1,
+   "file": "speakers/lstr-8468/bonafide/8468-286673-0000.flac"
+  },
+  {
+   "speaker": "lstr-3664",
+   "hash_partition": "final",
+   "seconds": 14.0,
+   "file": "speakers/lstr-3664/bonafide/3664-11714-0000.flac"
+  },
+  {
+   "speaker": "lstr-8838",
+   "hash_partition": "final",
+   "seconds": 13.9,
+   "file": "speakers/lstr-8838/bonafide/8838-298545-0000.flac"
+  },
+  {
+   "speaker": "lstr-4051",
+   "hash_partition": "final",
+   "seconds": 13.8,
+   "file": "speakers/lstr-4051/bonafide/4051-10927-0000.flac"
+  },
+  {
+   "speaker": "lstr-7067",
+   "hash_partition": "final",
+   "seconds": 13.7,
+   "file": "speakers/lstr-7067/bonafide/7067-76047-0000.flac"
+  },
+  {
+   "speaker": "lstr-4859",
+   "hash_partition": "final",
+   "seconds": 13.6,
+   "file": "speakers/lstr-4859/bonafide/4859-22176-0000.flac"
+  },
+  {
+   "speaker": "lstr-3214",
+   "hash_partition": "final",
+   "seconds": 13.4,
+   "file": "speakers/lstr-3214/bonafide/3214-167602-0000.flac"
+  },
+  {
+   "speaker": "lstr-4160",
+   "hash_partition": "final",
+   "seconds": 13.4,
+   "file": "speakers/lstr-4160/bonafide/4160-11549-0000.flac"
+  },
+  {
+   "speaker": "lstr-4788",
+   "hash_partition": "final",
+   "seconds": 13.4,
+   "file": "speakers/lstr-4788/bonafide/4788-294466-0000.flac"
+  },
+  {
+   "speaker": "lstr-7113",
+   "hash_partition": "final",
+   "seconds": 13.4,
+   "file": "speakers/lstr-7113/bonafide/7113-86041-0000.flac"
+  },
+  {
+   "speaker": "lstr-8324",
+   "hash_partition": "final",
+   "seconds": 13.3,
+   "file": "speakers/lstr-8324/bonafide/8324-286681-0000.flac"
+  },
+  {
+   "speaker": "lstr-3830",
+   "hash_partition": "final",
+   "seconds": 13.1,
+   "file": "speakers/lstr-3830/bonafide/3830-12529-0000.flac"
+  },
+  {
+   "speaker": "lstr-3723",
+   "hash_partition": "final",
+   "seconds": 13.0,
+   "file": "speakers/lstr-3723/bonafide/3723-171115-0000.flac"
+  },
+  {
+   "speaker": "lstr-8747",
+   "hash_partition": "final",
+   "seconds": 13.0,
+   "file": "speakers/lstr-8747/bonafide/8747-293952-0000.flac"
+  }
+ ]
+}

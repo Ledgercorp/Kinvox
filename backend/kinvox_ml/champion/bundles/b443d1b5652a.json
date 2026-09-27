@@ -1,0 +1,90 @@
+{
+ "detectors": {
+  "sslhead": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/sslhead-20260925T082635-s11",
+   "experiment_id": "sslhead-20260925T082635-s11",
+   "architecture": "sslhead",
+   "model_family": {
+    "model_family": "wavlm-large-frozen+mlp",
+    "representation_family": "ssl-wavlm",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "17f2e37e72bfe96071a0047add99c676390913df0cee937b4bcdab7290a83a49",
+   "git_commit": "b780420076dac34046224ad48d6ea22e0d8169bf"
+  },
+  "rawresnet": {
+   "kind": "kinvox-cm",
+   "run": "kinvox_ml/runs/rawresnet-20260925T065845-s13",
+   "experiment_id": "rawresnet-20260925T065845-s13",
+   "architecture": "rawresnet",
+   "model_family": {
+    "model_family": "raw-resnet-se",
+    "representation_family": "raw-waveform-learned",
+    "training_dataset_family": "kinvox-p5"
+   },
+   "checkpoint_hash": "82f9da50d889ffe0f7fdd01e153aab5c1d847814647d084e0941adb3f8ed98ab",
+   "git_commit": "9604d5e0698b630fee6db19b78bff2f1ad7a27bd"
+  }
+ },
+ "fusion": {
+  "names": [
+   "sslhead",
+   "rawresnet"
+  ],
+  "mean": [
+   -1.3564339424944944,
+   -1.5679785709439789
+  ],
+  "std": [
+   6.724224154331524,
+   2.217250574235097
+  ],
+  "weights": [
+   2.52699160832661,
+   0.6796170927643287
+  ],
+  "missing_offsets": [
+   -0.4143997882509442,
+   0.009450818774171251
+  ],
+  "bias": 0.37534922690514977,
+  "l2": 0.01,
+  "fitted_on": {
+   "bank": "calib",
+   "sub_split": "calib-b",
+   "clips": 3885
+  }
+ },
+ "thresholds": {
+  "tau_cm": -0.2373442527003649,
+  "tau_spk": 0.4531031847000122,
+  "tau_cm_rule": "5 % bona fide rejection, calib-b, all conditions pooled, clip level",
+  "tau_spk_rule": "0.5 % impostor acceptance, calib-b clean"
+ },
+ "speaker_model": "titanet",
+ "dev_metrics": {
+  "knnvc_clone_acceptance": 0.053304904051172705,
+  "worst_family_acceptance": 0.04314477468839885,
+  "worst_family": "vc-knn-retrieval",
+  "impostor_acceptance": 0.009836798569192935,
+  "genuine_acceptance": {
+   "clean": 0.9704142011834319,
+   "telephone": 0.7337278106508875,
+   "codec": 0.9585798816568047,
+   "noise": 0.9349112426035503
+  },
+  "target_clones": {
+   "knnvc": 0.053304904051172705
+  },
+  "fused_eer_calib_a": 0.06117744897272456
+ },
+ "dev_report": {
+  "path": "../docs/eval/phase5/dev_v1c_allpairs.json",
+  "sha256": "1c853d5e88f12c9187210a69c30f426af48b0f1f7c74f1a81a8c730527bdd137",
+  "bank_index_sha256": "c3fe2cf62075d430ab2f04ef47476a022c0feb0200663b4454e1dfade65438a2"
+ },
+ "created_at": "2026-09-25T08:34:42Z",
+ "note": "v1c: all-pairs impostor measurement, fusion set ssl+raw",
+ "bundle_id": "b443d1b5652a"
+}

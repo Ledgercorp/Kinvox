@@ -1,0 +1,102 @@
+{
+ "WavLM-Large.pt": {
+  "sha256": "6fb4b3c3e6aa567f0a997b30855859cb81528ee8078802af439f7b2da0bf100f",
+  "size_bytes": 1261965425,
+  "url": "https://github.com/bshall/knn-vc/releases/download/v0.1/WavLM-Large.pt"
+ },
+ "en-us-lessac-medium.onnx": {
+  "sha256": "fa5998eb236e4291f7920d88b897225d0f2ce90ff6193480fbaa279d7814f347",
+  "size_bytes": 63104526,
+  "url": "member of the release archive listed for its generator in registry.py"
+ },
+ "hifigan-hubert-soft-65f03469.pt": {
+  "sha256": "02a6923ed046f909e674a016ca9cb87c25a1b16a0231d39dce4bd8617ec4d8aa",
+  "size_bytes": 57562349,
+  "url": "https://github.com/bshall/hifigan/releases/download/v0.1/hifigan-hubert-soft-65f03469.pt"
+ },
+ "hubert-soft-0321fd7e.pt": {
+  "sha256": "706528bc36c9f3661ebc436e47b149145b012d5f298a18c6adc6c2d1db55da00",
+  "size_bytes": 75329769,
+  "url": "https://github.com/bshall/acoustic-model/releases/download/v0.1/hubert-soft-0321fd7e.pt"
+ },
+ "hubert-soft-35d9f29f.pt": {
+  "sha256": "be9179cf8831919de65a81f5ca87bff23ae96edd0fc71da1f6739a51128dc9cc",
+  "size_bytes": 378437205,
+  "url": "https://github.com/bshall/hubert/releases/download/v0.2/hubert-soft-35d9f29f.pt"
+ },
+ "kitten-nano-en-v0_1-fp16.tar.bz2": {
+  "sha256": "f35dac93754fe2ac97c66e1f468311d0d2130f7f0f5a89bfa1197e09a0cbdec5",
+  "size_bytes": 26855312,
+  "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_1-fp16.tar.bz2"
+ },
+ "kitten-nano-en-v0_1-fp16/model.fp16.onnx": {
+  "sha256": "6b42d25df767db408d95738b464f02168a9cfb76367c1b2b9e90095485981407",
+  "size_bytes": 23848586,
+  "url": "member of the release archive listed for its generator in registry.py"
+ },
+ "kitten-nano-en-v0_1-fp16/voices.bin": {
+  "sha256": "138cf3a7afd0ebf1f9d6fb72f49e960ef8405252eaff5d130cf3fba1b038a741",
+  "size_bytes": 8192,
+  "url": "member of the release archive listed for its generator in registry.py"
+ },
+ "kokoro-en-v0_19.tar.bz2": {
+  "sha256": "912804855a04745fa77a30be545b3f9a5d15c4d66db00b88cbcd4921df605ac7",
+  "size_bytes": 319625534,
+  "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-en-v0_19.tar.bz2"
+ },
+ "kokoro-en-v0_19/model.onnx": {
+  "sha256": "10ff414106a038ce7e9e0126c6461e4dc8a86efaa89dc91d2009d69fe635e339",
+  "size_bytes": 345555491,
+  "url": "member of the release archive listed for its generator in registry.py"
+ },
+ "kokoro-en-v0_19/voices.bin": {
+  "sha256": "a372c67b056ef0b695c375d39b99630d23fb07ad4c8d87aa32a19a62fca523ad",
+  "size_bytes": 5755904,
+  "url": "member of the release archive listed for its generator in registry.py"
+ },
+ "matcha-icefall-en_US-ljspeech.tar.bz2": {
+  "sha256": "ea75702da7456a8b1874728278a835220dc8a26f4e8bd93c83bf53dc27679845",
+  "size_bytes": 76741121,
+  "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/matcha-icefall-en_US-ljspeech.tar.bz2"
+ },
+ "matcha-icefall-en_US-ljspeech/model-steps-3.onnx": {
+  "sha256": "4d7771c0ec063ca74f2fa92ba0ecfe14f73fa3f61c236d9469b92e102d8e9574",
+  "size_bytes": 74157257,
+  "url": "member of the release archive listed for its generator in registry.py"
+ },
+ "prematch_g_02500000.pt": {
+  "sha256": "f924c7632c6eaf99004386d62293e124419e33582573552a6ae976eb88ed2dd5",
+  "size_bytes": 66214643,
+  "url": "https://github.com/bshall/knn-vc/releases/download/v0.1/prematch_g_02500000.pt"
+ },
+ "sherpa-onnx-zipvoice-distill-zh-en-emilia.tar.bz2": {
+  "sha256": "9bcb4076c78d9f31778b54189831d999dcca148f640b3f69a1b3c5975bc63599",
+  "size_bytes": 634815977,
+  "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-zipvoice-distill-zh-en-emilia.tar.bz2"
+ },
+ "sherpa-onnx-zipvoice-distill-zh-en-emilia/fm_decoder.onnx": {
+  "sha256": "4510d4f5f049f14ef80207fca695e13c820e2cea61635f402954950bc62b1e3c",
+  "size_bytes": 477534010,
+  "url": "member of the release archive listed for its generator in registry.py"
+ },
+ "sherpa-onnx-zipvoice-distill-zh-en-emilia/text_encoder.onnx": {
+  "sha256": "495eca2d5f8a911f5c361bcce5bd55cdd2508ccdd26ce3e9bf1d3c29eb974861",
+  "size_bytes": 17633735,
+  "url": "member of the release archive listed for its generator in registry.py"
+ },
+ "sherpa-onnx-zipvoice-distill-zh-en-emilia/vocos_24khz.onnx": {
+  "sha256": "bcb3b970e384161c4d634f0bb9e999ff1c471b34c9bc0b1049a5014065ed3cc0",
+  "size_bytes": 54157409,
+  "url": "member of the release archive listed for its generator in registry.py"
+ },
+ "vocos-22khz-univ.onnx": {
+  "sha256": "0574a135aa1db2de6e181050db2ec528496cacd4a4701fc5d7faf9f9804c0081",
+  "size_bytes": 53884024,
+  "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/vocoder-models/vocos-22khz-univ.onnx"
+ },
+ "voice-en-us-lessac-medium.tar.gz": {
+  "sha256": "d45ca50084c0558eb9581cd7d26938043bc8853513da47c63b94d95a2367a5c9",
+  "size_bytes": 58197843,
+  "url": "https://github.com/rhasspy/piper/releases/download/v0.0.2/voice-en-us-lessac-medium.tar.gz"
+ }
+}
