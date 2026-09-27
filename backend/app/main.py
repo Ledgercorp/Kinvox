@@ -7,7 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import models  # noqa: F401  (register tables)
 from .authn.runtime import get_engine
 from .config import get_settings
-from .db import engine
+from .crypto import get_keyring
+from .db import SessionLocal, engine
 from .routers import auth, families, invites, voice, webauthn
 
 logging.basicConfig(level=logging.INFO)
@@ -19,6 +20,13 @@ async def lifespan(app: FastAPI):
         from .migrate import upgrade
 
         upgrade(engine)
+    if get_keyring().enabled:
+        from .voiceprints import encrypt_legacy_voiceprints
+
+        # Plaintext voiceprints (Phase 1, or written before the key was set) are encrypted before serving.
+        # A malformed one stops startup rather than leaving biometric data in plaintext.
+        with SessionLocal() as db:
+            encrypt_legacy_voiceprints(db)
     get_engine()  # load models at boot, not on the first request
     yield
 

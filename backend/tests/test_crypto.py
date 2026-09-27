@@ -63,7 +63,7 @@ def test_key_rotation_and_missing_key(keys):
         load(legacy)
 
 
-def test_plaintext_legacy_rows_still_load_and_get_encrypted_on_rotation(keys):
+def test_plaintext_row_is_not_used_once_encryption_is_on(keys):
     k1, _ = keys
     import uuid
 
@@ -71,10 +71,10 @@ def test_plaintext_legacy_rows_still_load_and_get_encrypted_on_rotation(keys):
     vp = Voiceprint(user_id=uuid.uuid4())
     store(vp, np.ones(256, dtype=np.float32), None)
     assert vp.embedding_key_id is None and not vp.embedding.startswith(b"KVX1")
+    assert np.allclose(load(vp)[0], 1.0)  # dev without a key: plaintext by design
     set_keyring(keyring(k1))
-    w, n = load(vp)  # legacy plaintext readable
-    store(vp, w, n)
-    assert vp.embedding_key_id == "k1" and vp.embedding.startswith(b"KVX1")
+    with pytest.raises(ValueError, match="unencrypted"):
+        load(vp)  # fail closed until startup encrypts it (tests/test_legacy_voiceprints.py)
 
 
 def test_bad_env_rejected():

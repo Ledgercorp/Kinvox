@@ -26,6 +26,12 @@ that produced it is summarised at the end.
 - **Backups and exports.** Database dumps contain ciphertext, not embeddings, as long as the
   key is set. A dump plus the key file is equivalent to the live data; keep them apart.
   `pg_dump` of a dev database (no key) contains plaintext embeddings.
+- **Plaintext rows from before encryption** (Phase 1 voiceprints, or dev rows written with no
+  key) are encrypted at startup whenever a key is configured
+  (`app.voiceprints.encrypt_legacy_voiceprints`). This covers only rows with no key id, is
+  all-or-nothing and changes nothing on a second run. A malformed plaintext row stops startup,
+  naming the voiceprint ids (never their bytes); delete those rows so the members re-enroll.
+  With a key configured, a plaintext row is never used for matching (verify fails closed).
 - **Key rotation.** `KINVOX_EMBEDDING_KEYS="k2:...,k1:..."` then
   `python -m scripts.rotate_embedding_key` re-encrypts every row under `k2`; drop `k1`
   afterwards. Rows still under a removed key fail closed (503 on verify) rather than being
@@ -71,7 +77,9 @@ word "embedding" as data.
 ## Review findings (Phase 3)
 
 1. Raw recordings were already not retained; confirmed there is no temp-file path.
-2. Embeddings were stored in plaintext: fixed with application-level AES-GCM.
+2. Embeddings were stored in plaintext: fixed with application-level AES-GCM. Pre-existing
+   plaintext rows were left plaintext until someone ran the rotation script; they are now
+   encrypted automatically at startup (see Lifecycle).
 3. Evidence records could not contain embeddings by construction; a test now enforces it.
 4. Removing a member already deleted their voiceprint; rejection now does too.
 5. No backup policy existed; documented above. Still open: a documented key-management

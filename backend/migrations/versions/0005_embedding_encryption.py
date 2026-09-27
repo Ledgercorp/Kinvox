@@ -1,7 +1,8 @@
 """Record which key encrypted a voiceprint's embeddings.
 
-Existing rows stay plaintext (key id NULL) until scripts/rotate_embedding_key.py
-re-encrypts them with the configured key.
+Existing rows stay plaintext (key id NULL) after this schema change; the app encrypts them at
+startup when a key is configured (app.voiceprints.encrypt_legacy_voiceprints), since migrations
+must run without access to the key.
 
 Revision ID: 0005
 Revises: 0004

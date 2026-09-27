@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.crypto import get_keyring  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.models import Voiceprint  # noqa: E402
-from app.voiceprints import load, store  # noqa: E402
+from app.voiceprints import encrypt_legacy_voiceprints, load, store  # noqa: E402
 
 
 def main() -> None:
@@ -24,6 +24,7 @@ def main() -> None:
         sys.exit("KINVOX_EMBEDDING_KEYS is not set")
     done = skipped = 0
     with SessionLocal() as db:
+        encrypt_legacy_voiceprints(db)  # plaintext rows first; they then count as current
         for vp in db.query(Voiceprint).all():
             if vp.embedding_key_id == kr.current:
                 skipped += 1
