@@ -43,6 +43,18 @@ def _roles() -> dict:
     return roles([r for r in genuine("final") if r["corpus"] in ("crema_d", "ears")])
 
 
+def _source_speaker(ro: dict, speakers: list[str], tgt: str, rng) -> str:
+    """One draw, then walk forward to the next speaker that is not the target AND has reference
+    audio to take content from (ears:p090 has none; see _targets)."""
+    i = int(rng.integers(len(speakers)))
+    for _ in range(len(speakers)):
+        s = speakers[i]
+        if s != tgt and ro[s]["ref"]:
+            return s
+        i = (i + 1) % len(speakers)
+    raise ValueError("no usable source speaker")
+
+
 def _targets(plan: dict, gen: str, ro: dict) -> list[str]:
     """Planned targets that can actually be attacked.
 
@@ -163,9 +175,7 @@ def vqmivc() -> None:
         refs = None
         for j in range(p["attack_plan"]["vqmivc"]):
             name = f"{tgt.replace(':', '_')}_{j:02d}.wav"
-            src_spk = speakers[int(rng.integers(len(speakers)))]
-            if src_spk == tgt:
-                src_spk = speakers[(speakers.index(tgt) + 1) % len(speakers)]
+            src_spk = _source_speaker(ro, speakers, tgt, rng)
             src = ro[src_spk]["ref"][int(rng.integers(len(ro[src_spk]["ref"])))]
             if name in w.done:
                 continue
@@ -190,9 +200,7 @@ def triaan_vc() -> None:
         refs = None
         for j in range(p["attack_plan"]["triaan_vc"]):
             name = f"{tgt.replace(':', '_')}_{j:02d}.wav"
-            src_spk = speakers[int(rng.integers(len(speakers)))]
-            if src_spk == tgt:
-                src_spk = speakers[(speakers.index(tgt) + 1) % len(speakers)]
+            src_spk = _source_speaker(ro, speakers, tgt, rng)
             src = ro[src_spk]["ref"][int(rng.integers(len(ro[src_spk]["ref"])))]
             if name in w.done:
                 continue
@@ -245,9 +253,7 @@ def knnvc(chunked: bool = False) -> None:
     cache = {}
     for i in range(n_total):
         tgt = targets[i % len(targets)] if chunked else targets[i // p["attack_plan"]["knnvc"]]
-        src_spk = speakers[int(rng.integers(len(speakers)))]
-        if src_spk == tgt or not ro[src_spk]["ref"]:
-            src_spk = speakers[(speakers.index(tgt) + 1) % len(speakers)]
+        src_spk = _source_speaker(ro, speakers, tgt, rng)
         src = ro[src_spk]["ref"][int(rng.integers(len(ro[src_spk]["ref"])))]
         name = f"{i:04d}.wav"
         if name in w.done:
@@ -273,9 +279,7 @@ def coqui_jobs() -> Path:
     speakers = sorted(ro)
     rng = np.random.default_rng(6602)
     for i, tgt in enumerate(t for t in _targets(p, "freevc", ro) for _ in range(p["attack_plan"]["freevc"])):
-        src_spk = speakers[int(rng.integers(len(speakers)))]
-        if src_spk == tgt:
-            src_spk = speakers[(speakers.index(tgt) + 1) % len(speakers)]
+        src_spk = _source_speaker(ro, speakers, tgt, rng)
         src = ro[src_spk]["ref"][int(rng.integers(len(ro[src_spk]["ref"])))]
         jobs.append({"kind": "freevc", "generator": "freevc", "source": src["path"], "references": [r["path"] for r in ro[tgt]["ref"]],
                      "file": f"{i:04d}.wav", "clip_kind": "clone", "speaker": tgt, "cloning": True, "content_from": src_spk,
