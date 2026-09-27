@@ -43,6 +43,22 @@ def _roles() -> dict:
     return roles([r for r in genuine("final") if r["corpus"] in ("crema_d", "ears")])
 
 
+def _targets(plan: dict, gen: str, ro: dict) -> list[str]:
+    """Planned targets that can actually be attacked.
+
+    The final partition was committed before the freeze from the speaker list, and one speaker
+    (ears:p090) turned out to have too few clips for roles() to give it any reference or trial
+    audio. An attacker with no reference audio cannot clone that speaker, so it is skipped and the
+    skip is printed; the final report states how many planned targets were unattackable.
+    """
+    planned = plan["attack_targets"][gen]
+    ok = [t for t in planned if ro.get(t, {}).get("ref")]
+    skipped = [t for t in planned if t not in set(ok)]
+    if skipped:
+        print(f"{gen}: {len(skipped)} of {len(planned)} planned targets have no reference audio, skipped: {skipped}", flush=True)
+    return ok
+
+
 def _meta(generator: str, inputs: list[str]) -> dict:
     g = GENERATORS6.get(generator) or GENERATORS6["knnvc"]
     return {"generator": generator, "architecture_family": g.architecture_family, "vocoder_family": g.vocoder_family,
@@ -115,7 +131,7 @@ def challenge() -> None:
     from ..attacks.zoo import KnnVC, load_sherpa
 
     p, ro = _plan(), _roles()
-    targets = p["attack_targets"]["challenge"]
+    targets = _targets(p, "challenge", ro)
     n_per = int(np.ceil(p["attack_plan"]["challenge"] / len(targets)))
     w, vc, tts = FinalWriter("challenge"), KnnVC(), load_sherpa("matcha")
     for tgt in targets:
@@ -143,7 +159,7 @@ def vqmivc() -> None:
     w, vc = FinalWriter("vqmivc"), VQMIVC()
     speakers = sorted(ro)
     rng = np.random.default_rng(6603)
-    for tgt in p["attack_targets"]["vqmivc"]:
+    for tgt in _targets(p, "vqmivc", ro):
         refs = None
         for j in range(p["attack_plan"]["vqmivc"]):
             name = f"{tgt.replace(':', '_')}_{j:02d}.wav"
@@ -170,7 +186,7 @@ def triaan_vc() -> None:
     w, vc = FinalWriter("triaan_vc"), TriAAN()
     speakers = sorted(ro)
     rng = np.random.default_rng(6604)
-    for tgt in p["attack_targets"]["triaan_vc"]:
+    for tgt in _targets(p, "triaan_vc", ro):
         refs = None
         for j in range(p["attack_plan"]["triaan_vc"]):
             name = f"{tgt.replace(':', '_')}_{j:02d}.wav"
@@ -196,7 +212,7 @@ def toucan_search(generator: str = "toucan_search", texts=None) -> None:
     t, enc = Toucan(), VoiceEncoder("cpu")
     E = _search_table(t, enc)
     w = FinalWriter(generator)
-    targets = p["attack_targets"]["toucan_search"]
+    targets = _targets(p, "toucan_search", ro)
     n_per = p["attack_plan"]["toucan_search"]
     for tgt in targets:
         refs = ro[tgt]["ref"]
@@ -221,7 +237,7 @@ def knnvc(chunked: bool = False) -> None:
 
     p, ro = _plan(), _roles()
     gen = "knnvc_rt" if chunked else "knnvc"
-    targets = p["attack_targets"][gen]
+    targets = _targets(p, gen, ro)
     n_total = p["attack_plan"][gen] if chunked else p["attack_plan"]["knnvc"] * len(targets)
     w, vc = FinalWriter(gen), KnnVC()
     rng = np.random.default_rng(6601 if chunked else 6600)
@@ -256,7 +272,7 @@ def coqui_jobs() -> Path:
     jobs = []
     speakers = sorted(ro)
     rng = np.random.default_rng(6602)
-    for i, tgt in enumerate(t for t in p["attack_targets"]["freevc"] for _ in range(p["attack_plan"]["freevc"])):
+    for i, tgt in enumerate(t for t in _targets(p, "freevc", ro) for _ in range(p["attack_plan"]["freevc"])):
         src_spk = speakers[int(rng.integers(len(speakers)))]
         if src_spk == tgt:
             src_spk = speakers[(speakers.index(tgt) + 1) % len(speakers)]
