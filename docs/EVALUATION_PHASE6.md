@@ -416,3 +416,39 @@ LLM may end a call.**
 
 `FINAL_STARTED.json` records the single start; a second start, or any change to a frozen policy file,
 is refused.
+
+## Verification (Phase 6 head)
+
+| Check | Result |
+|---|---|
+| `backend/tests` on SQLite | **188 passed, 1 failed** — `test_shipped_calibration_passes_and_is_conservative` (see below) |
+| `backend/tests` on Postgres 16 | same: 188 passed, 1 failed |
+| Phase 6 suite inside that (`tests/test_kinvox_p6.py`) | 38 passed |
+| migrations from empty + `alembic check` | pass (in `test_migrations.py`) |
+| `python -m kinvox_ml.p6.freeze6 check` | `676dcf4cf8c9…` matches FROZEN6.json, after the final run |
+| `scripts/check_calibration.py` | **fails**, correctly — see below |
+| frontend build | pass (45 modules, 212.7 kB) |
+| `frontend/e2e/passkey.cjs` (Chromium virtual authenticator) | all assertions pass: confirmed, cancelled, thief cannot answer, passkey login, removal |
+| `frontend/e2e/product_matrix.cjs`, `strong_check.cjs` | **not run**: both need the Coqui TTS models, which were deleted to free disk for the final set (hash-pinned, refetchable via `tts_models/p6/dl.py`) |
+| repository secret scan (key/token patterns over all tracked files, tracked binaries, env files) | no findings; only `backend/.env.example` |
+| CI (GitHub Actions) | still BLOCKED — OWNER ACTION REQUIRED: 98 runs, every job ends in 2–5 s with no steps and no logs, on docs-only commits too (docs/CI_STATUS.md) |
+
+### The failing test is the production calibration guard, and it is right
+
+`app/authn/freeze.py` hashes nine production policy files, `app/voice.py` among them, and the
+shipped `calibration.json` carries a `frozen` block from the **Phase 4** final evaluation. The
+chunked-embedding change described above edits `app/voice.py`, so that fingerprint no longer
+matches and the guard reports: *"policy files or calibration changed since the frozen final
+evaluation (7313fea67d); that evaluation is now development data."*
+
+That is the guard doing its job, and the statement is true. Three facts bound how much it matters:
+the Phase 4 block itself records `security_bar: NOT MET`; no profile has
+`clone_resistance_validated` and `provenance.security_bar` is null, so nothing is enabled on the
+strength of it; and the code change is behaviour-preserving for every input the old code could
+process (bit-identical below 110 s, and above ~123 s the old path raised instead of returning a
+vector).
+
+The guard offers two exits — remove the stale `frozen` block, or revert the change. Reverting is not
+available: the Phase 6 final enrolments were computed with the chunked embedder, so reverting would
+leave the repository unable to reproduce the numbers above. Removing the block edits a provenance
+record, which is the owner's call, not mine. **Left failing deliberately, for the owner to resolve.**
