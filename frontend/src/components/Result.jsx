@@ -32,13 +32,6 @@ function explain(reasons, name) {
 }
 
 const OUTCOMES = {
-  likely_authentic: {
-    tone: 'verified',
-    icon: '✅',
-    title: (n) => `Likely ${n}`,
-    body: (n) =>
-      `The voice matches ${n} and we found no signs of an AI-generated voice. We can't rule out a recording of their real voice being played back, so if they ask for money or secrecy, still check the family PIN.`,
-  },
   could_not_verify: {
     tone: 'unsure',
     icon: '❔',

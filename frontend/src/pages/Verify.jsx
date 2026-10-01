@@ -280,8 +280,8 @@ function PinFallback({ hasPin, name }) {
       {hasPin ? (
         <>
           <p className="muted small">
-            Ask {name || 'the caller'} for the family PIN or passphrase. A real family member knows it; a scammer with a
-            cloned voice won't. Type what they say to check it.
+            Ask {name || 'the caller'} for the family PIN or passphrase, then type what they say to check it.
+            Anyone who knows the PIN can pass this check.
           </p>
           <form onSubmit={check} className="row">
             <input placeholder="PIN they said" value={pin} maxLength={48}
