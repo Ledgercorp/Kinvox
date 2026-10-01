@@ -62,6 +62,24 @@ download), `pytest` on SQLite with fake models, `pytest` on the Postgres service
 upgrade/downgrade/upgrade with a schema-drift check, `scripts/check_calibration.py`.
 Frontend: `npm ci` and `npm run build`. Real-model evaluation is deliberately not in CI.
 
+## Local forever CI (authority)
+
+GitHub Actions is **not** the verification authority (see `docs/DECISIONS.md` — CI local-only
+forever). Run these on the draft branch tip before treating product/UI posture as intact:
+
+```bash
+cd backend
+python3 -m scripts.check_calibration app/authn/calibration.json   # CRV hard; frozen-hash advisory
+python3 -m scripts.check_hard_gates                               # forever UI + CRV hard gates
+```
+
+| Script | Role |
+|---|---|
+| `scripts/check_calibration.py` | Forge-owned. Hard-fails if any profile has `clone_resistance_validated` true (or malformed thresholds / unsafe validated status). Frozen-hash mismatch is **KNOWN-FAIL (advisory)** only — Phase 4 deliberate fail ACCEPTED (narrow); does **not** waive CRV. |
+| `scripts/check_hard_gates.py` | Proof sibling. Forever hard-fails if: CRV is not false on every profile; `Result.jsx` has a `likely_authentic` / `tone: 'verified'` outcome; UI copy claims verified caller, clone resistance as a product feature, or that a scammer/cloned voice won't know the family PIN; hang-up-and-call-back is missing from Path C / could_not_verify UX. Does **not** fail on frozen-hash mismatch. |
+
+Do not soften CRV. Do not treat advisory frozen-hash as a wholesale waive of `check_calibration.py`.
+
 ## Phase 6 check (2026-09-25, checked once)
 
 **CI BLOCKED — OWNER ACTION REQUIRED.**
