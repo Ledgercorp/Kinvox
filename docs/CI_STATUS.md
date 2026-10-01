@@ -76,7 +76,7 @@ python3 -m scripts.check_hard_gates                               # forever UI +
 | Script | Role |
 |---|---|
 | `scripts/check_calibration.py` | Forge-owned. Hard-fails if any profile has `clone_resistance_validated` true (or malformed thresholds / unsafe validated status). Frozen-hash mismatch is **KNOWN-FAIL (advisory)** only — Phase 4 deliberate fail ACCEPTED (narrow); does **not** waive CRV. |
-| `scripts/check_hard_gates.py` | Proof sibling. Forever hard-fails if: CRV is not false on every profile; `Result.jsx` has a `likely_authentic` / `tone: 'verified'` outcome; UI copy claims verified caller, clone resistance as a product feature, or that a scammer/cloned voice won't know the family PIN; hang-up-and-call-back is missing from Path C / could_not_verify UX. Does **not** fail on frozen-hash mismatch. |
+| `scripts/check_hard_gates.py` | Proof sibling. Forever hard-fails if: CRV is not false on every profile; real `decide()` with OTHERWISE-PASS fixtures on shipped CRV-false profiles returns `likely_authentic` or omits `clone_detection_unvalidated`; `Result.jsx` has a `likely_authentic` / `tone: 'verified'` outcome; UI copy claims verified caller, clone resistance as a product feature, or that a scammer/cloned voice won't know the family PIN; hang-up-and-call-back is missing from Path C / could_not_verify UX. Does **not** fail on frozen-hash mismatch. Synthetic `REPLAY_CLEAR` in the decide fixture is assert-only — physical-replay remains INSUFFICIENT DATA. |
 
 Do not soften CRV. Do not treat advisory frozen-hash as a wholesale waive of `check_calibration.py`.
 

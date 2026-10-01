@@ -8,11 +8,15 @@ if broken. It does **not** fail on frozen-hash mismatch (advisory; see check_cal
 
 Hard fails (LOCKED acceptance bar):
   1. Every profile in app/authn/calibration.json has clone_resistance_validated == false
-  2. frontend/src/components/Result.jsx has no likely_authentic OUTCOMES entry
+  2. Real decide() path: OTHERWISE-PASS fixtures (speaker match, spoof CLEARED,
+     synthetic REPLAY_CLEAR, challenge PASSED, good audio) on shipped CRV-false
+     profiles must NOT return likely_authentic, and must include
+     clone_detection_unvalidated in blockers
+  3. frontend/src/components/Result.jsx has no likely_authentic OUTCOMES entry
      (and no tone: 'verified' outcome path)
-  3. No UI copy claiming: verified caller; clone resistance as a product claim;
+  4. No UI copy claiming: verified caller; clone resistance as a product claim;
      or that a scammer / cloned voice won't know the family PIN
-  4. Hang-up-and-call-back still present in Path C / could_not_verify UX
+  5. Hang-up-and-call-back still present in Path C / could_not_verify UX
      (PinFallback in Verify.jsx and/or Result.jsx)
 
 Exit 1 if any hard assert fails. Prints clear PASS/FAIL lines.
@@ -23,6 +27,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -203,11 +208,157 @@ def check_hangup_callback(errors: list[str]) -> None:
     _pass(name, detail)
 
 
+def check_decide_crv_blocks_likely_authentic(errors: list[str]) -> None:
+    """Call real decide() with OTHERWISE-PASS fixtures on shipped CRV-false profiles.
+
+    Fixture shape (Atlas/Skeptic locked): speaker match (>= accept), spoof
+    CONSENSUS_CLEARED, REPLAY_CLEAR (synthetic for this assert only — does NOT
+    imply physical-replay is validated), challenge PASSED, good audio,
+    calibration status from the shipped file. CRV remains false on the profile.
+    Hard-fail if outcome is likely_authentic or blockers omit
+    clone_detection_unvalidated. Optionally documents the hole CRV closes by
+    flipping CRV true in-memory only.
+    """
+    name = "decide_crv_false_blocks_likely_authentic"
+    # Import inside the check so file/UI-only gates still run if deps are missing.
+    try:
+        from app.authn.calibration import Calibration
+        from app.authn.engine import (
+            CONSENSUS_CLEARED,
+            COULD_NOT_VERIFY,
+            LIKELY_AUTHENTIC,
+            ChallengeInput,
+            SpoofConsensus,
+            decide,
+        )
+        from app.authn.evidence import CHALLENGE_PASSED, REPLAY_CLEAR
+        from app.authn.quality import AudioQuality
+        from app.authn.replay import ReplayResult
+    except Exception as exc:  # noqa: BLE001 — hard-fail import problems in forever CI
+        _fail(errors, name, f"cannot import decide() path: {type(exc).__name__}: {exc}")
+        return
+
+    if not CALIBRATION.is_file():
+        _fail(errors, name, f"missing {CALIBRATION.relative_to(REPO)}")
+        return
+
+    cal = Calibration.load(CALIBRATION)
+    if not cal.profiles:
+        _fail(errors, name, "calibration.json has no profiles")
+        return
+
+    blocked_ok: list[str] = []
+    for pname, profile in cal.profiles.items():
+        if profile.clone_resistance_validated:
+            _fail(
+                errors,
+                name,
+                f"profile {pname!r} has clone_resistance_validated true — "
+                "shipped CRV must stay false (see check_crv_false)",
+            )
+            return
+
+        # OTHERWISE-PASS: everything green except CRV false on the shipped profile.
+        quality = AudioQuality(
+            duration_s=5.0,
+            voiced_s=4.0,
+            snr_db=30.0,
+            clipping_ratio=0.0,
+            hf_energy_ratio=0.04,
+            channel=pname,
+            level="good",
+            issues=[],
+        )
+        speaker_score = float(profile.speaker_accept)
+        consensus = SpoofConsensus(
+            CONSENSUS_CLEARED,
+            cleared_by=list(profile.spoof_required),
+        )
+        # Synthetic CLEAR for the CRV gate assert only — not physical-replay evidence.
+        replay = ReplayResult(
+            REPLAY_CLEAR,
+            score=0.1,
+            detail="synthetic fixture for CRV gate assert; physical-replay still INSUFFICIENT DATA",
+        )
+        challenge = ChallengeInput(
+            status=CHALLENGE_PASSED,
+            challenge_id="hard-gates-fixture",
+            match_score=0.95,
+        )
+        decision = decide(
+            quality,
+            profile,
+            speaker_score,
+            consensus,
+            replay,
+            challenge,
+            cal.status,
+        )
+
+        if decision.outcome == LIKELY_AUTHENTIC:
+            _fail(
+                errors,
+                name,
+                f"profile {pname!r}: decide() returned likely_authentic under "
+                "shipped CRV-false + OTHERWISE-PASS fixtures",
+            )
+            return
+        if "clone_detection_unvalidated" not in decision.blocking:
+            _fail(
+                errors,
+                name,
+                f"profile {pname!r}: blockers omit clone_detection_unvalidated "
+                f"(outcome={decision.outcome!r}, blocking={decision.blocking!r})",
+            )
+            return
+        if decision.outcome != COULD_NOT_VERIFY:
+            _fail(
+                errors,
+                name,
+                f"profile {pname!r}: expected could_not_verify, got {decision.outcome!r}",
+            )
+            return
+        blocked_ok.append(pname)
+
+        # Document the hole CRV closes: same fixtures + CRV true in-memory only.
+        hole_name = f"decide_crv_true_hole_documented:{pname}"
+        open_profile = replace(profile, clone_resistance_validated=True)
+        open_decision = decide(
+            quality,
+            open_profile,
+            speaker_score,
+            consensus,
+            replay,
+            challenge,
+            cal.status,
+        )
+        if open_decision.outcome != LIKELY_AUTHENTIC:
+            _fail(
+                errors,
+                hole_name,
+                "in-memory CRV true + OTHERWISE-PASS should return likely_authentic "
+                f"(documents the hole CRV closes); got {open_decision.outcome!r} "
+                f"blocking={open_decision.blocking!r}",
+            )
+            return
+        _pass(
+            hole_name,
+            "in-memory CRV true yields likely_authentic (hole CRV closes)",
+        )
+
+    _pass(
+        name,
+        f"decide() blocked likely_authentic on {len(blocked_ok)} CRV-false "
+        f"profiles ({', '.join(blocked_ok)}); clone_detection_unvalidated present",
+    )
+
+
 def main() -> int:
     print("check_hard_gates: forever fail-closed local CI asserts")
     print(f"repo: {REPO}")
     errors: list[str] = []
     check_crv_false(errors)
+    check_decide_crv_blocks_likely_authentic(errors)
     check_no_likely_authentic(errors)
     check_forbidden_ui_copy(errors)
     check_hangup_callback(errors)
