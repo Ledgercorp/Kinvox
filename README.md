@@ -169,7 +169,7 @@ python -m scripts.eval_matching eval_data --final                               
 
 Speakers are split into train / calib / final folds by hash. Thresholds come only from the
 calib fold; `--final` refuses a dirty tree and stamps the report with a policy fingerprint that
-`check_calibration.py` (CRV hard; frozen-hash advisory) and `check_hard_gates.py` (forever UI/CRV asserts) are the local forever gates; see docs/CI_STATUS.md. The harness reports speaker verification, each spoof
+`check_calibration.py` (CRV hard; frozen-hash advisory) and `check_hard_gates.py` (forever UI/CRV/decide asserts) are the local forever gates; see docs/CI_STATUS.md. Run them from an activated backend venv after `pip install -r requirements-dev.txt` — `check_hard_gates` imports `decide()` and needs `pydantic_settings` (bare `python3` → ModuleNotFoundError). The harness reports speaker verification, each spoof
 detector, the consensus, challenge pass rates on clones, and the combined decision per category
 and channel condition, then prints each SECURITY_BAR row as MET / NOT MET / INSUFFICIENT DATA
 with 95% intervals. Phase 3 results: [docs/EVALUATION.md](docs/EVALUATION.md) (that final set is

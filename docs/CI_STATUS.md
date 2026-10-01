@@ -69,9 +69,13 @@ forever). Run these on the draft branch tip before treating product/UI posture a
 
 ```bash
 cd backend
+python3 -m venv .venv && . .venv/bin/activate   # required for check_hard_gates (imports decide → pydantic_settings)
+pip install -r requirements-dev.txt             # or at least requirements.txt
 python3 -m scripts.check_calibration app/authn/calibration.json   # CRV hard; frozen-hash advisory
-python3 -m scripts.check_hard_gates                               # forever UI + CRV hard gates
+python3 -m scripts.check_hard_gates                               # forever UI + CRV + decide() hard gates
 ```
+
+**Deps note:** `check_calibration.py` is stdlib + local `app.authn` only and can run under bare `python3` once `sys.path` resolves. `check_hard_gates.py` imports the real `decide()` path and therefore needs the backend venv / `requirements.txt` (notably `pydantic_settings`). Bare `python3 -m scripts.check_hard_gates` fails closed with `ModuleNotFoundError: No module named 'pydantic_settings'` — that is an environment miss, not a green gate.
 
 | Script | Role |
 |---|---|
