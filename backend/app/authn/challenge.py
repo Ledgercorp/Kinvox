@@ -108,7 +108,9 @@ def normalise(text: str) -> list[str]:
 def _word_similarity(a: str, b: str) -> float:
     if a.isdigit() and b.isdigit():
         # "74" heard as "874" or "2074": the expected digits appear as a run inside the recognised number.
-        return 1.0 if a == b else (0.8 if a in b else 0.0)
+        # Require at least two expected digits so a sum answer like "7" does not match "17"
+        # ("seventeen"): substring containment is only for multi-digit Whisper gluing.
+        return 1.0 if a == b else (0.8 if len(a) >= 2 and a in b else 0.0)
     return difflib.SequenceMatcher(None, a, b).ratio()
 
 

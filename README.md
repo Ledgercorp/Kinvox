@@ -65,6 +65,9 @@ THREAT_MODEL.md
 ```bash
 docker compose up -d db                  # or any Postgres 16 with a kinvox/kinvox user and db
 
+# System deps: ffmpeg (libopus/libmp3lame/aac) for channel augmentation tests and eval
+#   Debian/Ubuntu: sudo apt-get install -y ffmpeg
+
 cd backend
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt      # torch comes in via resemblyzer; a CPU-only wheel is enough
