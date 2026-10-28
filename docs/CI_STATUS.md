@@ -1,6 +1,32 @@
-# CI status: BLOCKED — OWNER ACTION REQUIRED
+# CI status: UNBLOCKED as of 2026-10-01 (history of the block kept below)
 
-`.github/workflows/ci.yml` has never executed a single step on GitHub-hosted runners.
+GitHub-hosted runners now execute `.github/workflows/ci.yml`. The `frontend` job passes. The
+`backend` job gets as far as the test suite and fails there on a missing system binary, not on the
+account-level block this page was written about:
+
+| Observation (run 37146127802, head `847b23bb`, 2026-10-03) | Value |
+|---|---|
+| `frontend` | success in 12 s, all five steps ran |
+| `backend` | failure at step 7 of 10, "Tests (SQLite, fake models)", after 88 s of tests |
+| Result | `4 failed, 181 passed, 6 skipped, 3 errors` |
+| Every failure and error | `FileNotFoundError: [Errno 2] No such file or directory: 'ffmpeg'` |
+| Steps skipped as a consequence | Postgres tests, migrations, the calibration guard |
+
+`kinvox_ml/augment.py` shells out to `ffmpeg` for the codec conditions (cellular, Opus, MP3, AAC),
+and the `ubuntu-latest` image no longer ships it. Reproduced locally by calling
+`augment.apply_named` for those four ops with `ffmpeg` removed from `PATH` (identical
+`FileNotFoundError`) and with it present (all four reproducible, finite, length-preserving — what
+the tests assert). Fixed by installing `ffmpeg` in the backend job.
+
+Cosmetic, not fixed here: the Postgres service health check is `pg_isready -U kinvox`, which
+defaults to database `kinvox` while the service creates `kinvox_test`, so the job log carries ~30
+`FATAL: database "kinvox" does not exist` lines. The health check still passes and nothing depends
+on it; adding `-d kinvox_test` would silence them.
+
+## History: the block this page was created for
+
+Between Phase 3 and 2026-10-01, `.github/workflows/ci.yml` never executed a single step on
+GitHub-hosted runners.
 This page records what was checked with the GitHub tooling available to this session, what
 could not be checked, and the exact owner-side settings to look at. No application code was
 changed to chase this; local runs remain the verification source (see the test and E2E

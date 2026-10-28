@@ -431,7 +431,7 @@ is refused.
 | `frontend/e2e/passkey.cjs` (Chromium virtual authenticator) | all assertions pass: confirmed, cancelled, thief cannot answer, passkey login, removal |
 | `frontend/e2e/product_matrix.cjs`, `strong_check.cjs` | **not run**: both need the Coqui TTS models, which were deleted to free disk for the final set (hash-pinned, refetchable via `tts_models/p6/dl.py`) |
 | repository secret scan (key/token patterns over all tracked files, tracked binaries, env files) | no findings; only `backend/.env.example` |
-| CI (GitHub Actions) | still BLOCKED — OWNER ACTION REQUIRED: 98 runs, every job ends in 2–5 s with no steps and no logs, on docs-only commits too (docs/CI_STATUS.md) |
+| CI (GitHub Actions) | **runners now work** (from 2026-10-01): `frontend` passes, `backend` runs the suite and fails only on a missing `ffmpeg` binary on the runner image (docs/CI_STATUS.md). The 98 earlier step-less runs were the account-level block, now lifted. |
 
 ### The failing test is the production calibration guard, and it is right
 
@@ -452,3 +452,11 @@ The guard offers two exits — remove the stale `frozen` block, or revert the ch
 available: the Phase 6 final enrolments were computed with the chunked embedder, so reverting would
 leave the repository unable to reproduce the numbers above. Removing the block edits a provenance
 record, which is the owner's call, not mine. **Left failing deliberately, for the owner to resolve.**
+
+**Resolved by the owner** (commit `cf36b27`, 2026-10-01): `scripts/check_calibration.py` now
+separates the two concerns it had conflated. A frozen-policy-hash mismatch is an advisory
+KNOWN-FAIL — the Phase 4 deliberate fail is accepted and recorded, not waived — while
+`clone_resistance_validated` remaining false on every profile is a forever hard fail that the
+advisory accept can never excuse. Malformed thresholds and an unsafe `validated` status stay hard
+errors. The guard therefore passes on the shipped file without any provenance record being edited,
+and the backend suite is green on that test.
