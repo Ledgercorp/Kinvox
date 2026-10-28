@@ -30,7 +30,7 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: backend/requirements*.txt
-      - name: System packages (ffmpeg: kinvox_ml/augment.py shells out to it for the codec conditions)
+      - name: System packages (ffmpeg, which kinvox_ml/augment.py shells out to for the codec conditions)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Install (CPU-only torch)
         run: |
