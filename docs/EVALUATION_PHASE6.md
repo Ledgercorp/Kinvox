@@ -431,7 +431,7 @@ is refused.
 | `frontend/e2e/passkey.cjs` (Chromium virtual authenticator) | all assertions pass: confirmed, cancelled, thief cannot answer, passkey login, removal |
 | `frontend/e2e/product_matrix.cjs`, `strong_check.cjs` | **not run**: both need the Coqui TTS models, which were deleted to free disk for the final set (hash-pinned, refetchable via `tts_models/p6/dl.py`) |
 | repository secret scan (key/token patterns over all tracked files, tracked binaries, env files) | no findings; only `backend/.env.example` |
-| CI (GitHub Actions) | **runners now work** (from 2026-10-01): `frontend` passes, `backend` runs the suite and fails only on a missing `ffmpeg` binary on the runner image (docs/CI_STATUS.md). The 98 earlier step-less runs were the account-level block, now lifted. |
+| CI (GitHub Actions) | **green** as of 2026-10-28, run 113 on head `1309f08`: both jobs pass, every backend step runs (SQLite tests, Postgres tests, migrations + `alembic check`, calibration guard). The account-level block that produced 98 step-less runs lifted on 2026-10-01; the first real runs then failed on a missing `ffmpeg` binary, now installed in the workflow (docs/CI_STATUS.md). |
 
 ### The failing test is the production calibration guard, and it is right
 

@@ -1,8 +1,23 @@
-# CI status: UNBLOCKED as of 2026-10-01 (history of the block kept below)
+# CI status: GREEN as of 2026-10-28 (history of the block kept below)
 
-GitHub-hosted runners now execute `.github/workflows/ci.yml`. The `frontend` job passes. The
-`backend` job gets as far as the test suite and fails there on a missing system binary, not on the
-account-level block this page was written about:
+GitHub-hosted runners execute `.github/workflows/ci.yml`, and run 113 (head `1309f08`) is the
+first fully passing CI run in this project's history: both jobs green, every backend step run,
+4m10s end to end.
+
+| Step (backend job, run 40751854673) | Result |
+|---|---|
+| ffmpeg install, CPU-only torch install, model registry integrity | success |
+| Tests (SQLite, fake models) | success, 79 s |
+| Tests (Postgres 16) | success, 66 s |
+| Migrations from empty + `alembic check` + downgrade/upgrade | success |
+| Calibration file well-formed and policy conservative | success |
+| `frontend` job (`npm ci`, `npm run build`) | success, 27 s |
+
+## How it got there
+
+Runners started working on 2026-10-01. The `frontend` job passed immediately; the `backend` job
+reached the test suite and failed there on a missing system binary, not on the account-level block
+this page was written about:
 
 | Observation (run 37146127802, head `847b23bb`, 2026-10-03) | Value |
 |---|---|
@@ -13,7 +28,11 @@ account-level block this page was written about:
 | Steps skipped as a consequence | Postgres tests, migrations, the calibration guard |
 
 `kinvox_ml/augment.py` shells out to `ffmpeg` for the codec conditions (cellular, Opus, MP3, AAC),
-and the `ubuntu-latest` image no longer ships it. Reproduced locally by calling
+and the `ubuntu-latest` image no longer ships it. Fixing that took two pushes: the first
+(`1b0bd80`) added the install step but gave it a name containing `": "`, which is illegal in an
+unquoted YAML scalar, so GitHub could not parse the workflow and run 112 failed in 0 s with no
+jobs — the same signature as the old block, from an entirely different cause. `1309f08` fixed the
+name and the file parses. Reproduced locally by calling
 `augment.apply_named` for those four ops with `ffmpeg` removed from `PATH` (identical
 `FileNotFoundError`) and with it present (all four reproducible, finite, length-preserving — what
 the tests assert). Fixed by installing `ffmpeg` in the backend job.
