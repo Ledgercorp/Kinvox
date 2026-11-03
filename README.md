@@ -6,14 +6,15 @@ combines three independent signals: whether the voice matches the claimed person
 audio looks AI-generated, and whether the recording quality is good enough to judge. A shared
 family PIN is a separate check that doesn't depend on any model.
 
-> **Current security posture (Phase 3).** Kinvox can often tell a caller is *not* the claimed
-> person, can flag some synthetic speech, and can check that a caller said a freshly issued
-> phrase. It has **not** met the bar in [docs/SECURITY_BAR.md](docs/SECURITY_BAR.md): open-source
-> 2022 voice clones of the evaluation speakers pass the speaker check and often clear both
-> anti-spoof detectors, no replay detector exists, and no real phone-call or human challenge
-> recordings were available. A matching voice is therefore reported as "could not verify",
-> never "likely authentic". See [THREAT_MODEL.md](THREAT_MODEL.md) and
-> [docs/EVALUATION.md](docs/EVALUATION.md).
+> **Current security posture (through Phase 6).** Kinvox can often tell a caller is *not* the claimed
+> person, can flag synthetic speech that is not aimed at a specific person, and can check that a
+> caller said a freshly issued phrase. It has **not** met the Phase 6 bar in
+> [docs/KINVOX_CM_SECURITY_BAR_PHASE6.md](docs/KINVOX_CM_SECURITY_BAR_PHASE6.md): both frozen
+> champions fail on unseen target-speaker clones, telephone conditions, and time-to-warning.
+> A matching voice is reported as "could not verify", never "likely authentic".
+> `clone_resistance_validated` stays false on every profile. See
+> [THREAT_MODEL.md](THREAT_MODEL.md), [docs/EVALUATION_PHASE6.md](docs/EVALUATION_PHASE6.md),
+> and [docs/CI_STATUS.md](docs/CI_STATUS.md).
 
 ## Layout
 
@@ -157,7 +158,7 @@ Speaker model: `KINVOX_EMBEDDER=resemblyzer` (default, calibrated) or a registry
 `campplus-voxceleb` (CAM++ via sherpa-onnx; a challenger measured on development data only,
 `scripts/eval_speaker.py`). Anti-spoof detectors carry lineage metadata; AASIST and AASIST-L
 count as one family in the consensus. Everything obtained, rejected or BLOCKED is listed in
-docs/OPEN_SOURCE_INTEGRATIONS.md. CI has never reached a runner: docs/CI_STATUS.md.
+docs/OPEN_SOURCE_INTEGRATIONS.md. CI is green as of 2026-10-28: docs/CI_STATUS.md.
 
 ## Evaluation and calibration
 
