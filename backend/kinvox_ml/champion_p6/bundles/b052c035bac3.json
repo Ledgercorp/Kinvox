@@ -1,0 +1,206 @@
+{
+ "backbone": "wavlm",
+ "run": "kinvox_ml/runs_p6/wavlm-matched-commercial-s61",
+ "checkpoint_hash": "a3a72e26983626728528f138212da68879f5b7a5b7a456b2b5c5b7d9323ae366",
+ "mode": "matched",
+ "training_commercial_safe": "true",
+ "calibration": {
+  "a": 0.7039741277694702,
+  "b": 1.1307424306869507,
+  "fitted_on": "calib-a windows"
+ },
+ "profiles": {
+  "STANDARD": {
+   "tau_cm_llr": 1.1958367819439868,
+   "tau_spk_asnorm": 2.1519899368286133,
+   "bpcer_target": 0.05,
+   "far_target": 0.01,
+   "stream_budget_warnings_per_call": 0.05,
+   "impostor_trials_for_tau_spk": 2537,
+   "stream": {
+    "drift": 0.5,
+    "a_watch": 1.0,
+    "a_susp": 2.0,
+    "a_high": 4.0,
+    "hysteresis": 1.0,
+    "persist": 2,
+    "min_high_windows": 3,
+    "hop_seconds": 1.0,
+    "window_seconds": 2.0,
+    "llr_clip": 6.0,
+    "support_llr": 0.0
+   },
+   "stream_fit": {
+    "fitted_on": "sess_dev calib-a calls",
+    "grid_rows": 24
+   }
+  },
+  "IDENTITY": {
+   "tau_cm_llr": 1.1958367819439868,
+   "tau_spk_asnorm": 3.2004892826080322,
+   "bpcer_target": 0.05,
+   "far_target": 0.002,
+   "stream_budget_warnings_per_call": 0.05,
+   "impostor_trials_for_tau_spk": 2537,
+   "stream": {
+    "drift": 0.5,
+    "a_watch": 1.0,
+    "a_susp": 2.0,
+    "a_high": 4.0,
+    "hysteresis": 1.0,
+    "persist": 2,
+    "min_high_windows": 3,
+    "hop_seconds": 1.0,
+    "window_seconds": 2.0,
+    "llr_clip": 6.0,
+    "support_llr": 0.0
+   },
+   "stream_fit": {
+    "fitted_on": "sess_dev calib-a calls",
+    "grid_rows": 24
+   }
+  },
+  "GUARDIAN": {
+   "tau_cm_llr": 0.7989084805115851,
+   "tau_spk_asnorm": 3.33829927444458,
+   "bpcer_target": 0.1,
+   "far_target": 0.001,
+   "stream_budget_warnings_per_call": 0.2,
+   "impostor_trials_for_tau_spk": 2537,
+   "stream": {
+    "drift": 0.5,
+    "a_watch": 1.0,
+    "a_susp": 2.0,
+    "a_high": 4.0,
+    "hysteresis": 1.0,
+    "persist": 2,
+    "min_high_windows": 3,
+    "hop_seconds": 1.0,
+    "window_seconds": 2.0,
+    "llr_clip": 6.0,
+    "support_llr": 0.0
+   },
+   "stream_fit": {
+    "fitted_on": "sess_dev calib-a calls",
+    "grid_rows": 24
+   }
+  }
+ },
+ "speaker": {
+  "model": "titanet-large",
+  "method": "asnorm",
+  "cohort_sha256": "d6135173ee7bd9c38b9ef3c936babb069d815d9309d2cbb6461407a5d2db56e6",
+  "cohort_speakers": 261
+ },
+ "calib_index_sha256": "87acb8040465a5d781b638ddcf8645113e928e91b232df1d7bf9e6d2e203a1b4",
+ "name": "wavlm-matched-commercial-s61",
+ "detectors": {
+  "cm": {
+   "run": "kinvox_ml/runs_p6/wavlm-matched-commercial-s61",
+   "checkpoint_hash": "a3a72e26983626728528f138212da68879f5b7a5b7a456b2b5c5b7d9323ae366"
+  }
+ },
+ "fusion": {
+  "kind": "single-cm-platt"
+ },
+ "thresholds": {
+  "STANDARD": {
+   "tau_cm_llr": 1.1958367819439868,
+   "tau_spk_asnorm": 2.1519899368286133
+  },
+  "IDENTITY": {
+   "tau_cm_llr": 1.1958367819439868,
+   "tau_spk_asnorm": 3.2004892826080322
+  },
+  "GUARDIAN": {
+   "tau_cm_llr": 0.7989084805115851,
+   "tau_spk_asnorm": 3.33829927444458
+  }
+ },
+ "stream": {
+  "STANDARD": {
+   "drift": 0.5,
+   "a_watch": 1.0,
+   "a_susp": 2.0,
+   "a_high": 4.0,
+   "hysteresis": 1.0,
+   "persist": 2,
+   "min_high_windows": 3,
+   "hop_seconds": 1.0,
+   "window_seconds": 2.0,
+   "llr_clip": 6.0,
+   "support_llr": 0.0
+  },
+  "IDENTITY": {
+   "drift": 0.5,
+   "a_watch": 1.0,
+   "a_susp": 2.0,
+   "a_high": 4.0,
+   "hysteresis": 1.0,
+   "persist": 2,
+   "min_high_windows": 3,
+   "hop_seconds": 1.0,
+   "window_seconds": 2.0,
+   "llr_clip": 6.0,
+   "support_llr": 0.0
+  },
+  "GUARDIAN": {
+   "drift": 0.5,
+   "a_watch": 1.0,
+   "a_susp": 2.0,
+   "a_high": 4.0,
+   "hysteresis": 1.0,
+   "persist": 2,
+   "min_high_windows": 3,
+   "hop_seconds": 1.0,
+   "window_seconds": 2.0,
+   "llr_clip": 6.0,
+   "support_llr": 0.0
+  }
+ },
+ "dev_metrics": {
+  "unseen_family_acceptance": 0.975,
+  "worst_corpus_bonafide_rejection": 0.08984375,
+  "telephone_bonafide_rejection": 0.0225,
+  "corpus_probe_advantage": 0.6583,
+  "corpus_probe_projection_advantage": null,
+  "corpus_probe_natural_advantage": 0.3972,
+  "unseen_families": {
+   "kitten-tts": 0.36666666666666664,
+   "vc-knn-retrieval": 0.506198347107438,
+   "vc-knn-retrieval:knnvc": 0.4690721649484536,
+   "ar-continuous-latent-lm:pocket": 0.4735376044568245,
+   "flow-matching:supertonic": 0.975,
+   "ar-transformer-diffusion:tortoise": 0.5961538461538461,
+   "vits:yourtts": 0.3297413793103448,
+   "flow-matching:zipvoice": 0.9270833333333334
+  }
+ },
+ "corpus_dependence": {
+  "eer_before": 0.2438,
+  "eer_after": 0.2152,
+  "eer_after_random_null": 0.2463,
+  "ratio_vs_random": 0.874,
+  "rounds": 4,
+  "directions": 13,
+  "corpus_probe_advantage_before": 0.3627,
+  "corpus_probe_advantage_after": 0.0349,
+  "ratio": 0.883,
+  "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
+ },
+ "mobile_feasible": false,
+ "mobile_evidence": {
+  "mobile_feasible": false,
+  "backbone": "wavlm",
+  "int8_mb": 331.3,
+  "latency_2s_1thread_s": 0.482,
+  "reason": "int8 331 MB > 150 MB",
+  "source": "docs/eval/phase6/mobile.json",
+  "thresholds": {
+   "int8_mb": 150.0,
+   "latency_2s_1thread_s": 0.5
+  }
+ },
+ "metric_scope": "complete: CALIB + DEV-EVAL unseen families, replay bank included",
+ "bundle_id": "b052c035bac3"
+}

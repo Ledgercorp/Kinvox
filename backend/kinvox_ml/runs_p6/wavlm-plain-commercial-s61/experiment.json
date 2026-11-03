@@ -1,0 +1,240 @@
+{
+ "experiment_id": "wavlm-plain-commercial-s61",
+ "backbone": "wavlm",
+ "mode": "plain",
+ "config": {
+  "experiment_id": "wavlm-plain-commercial-s61",
+  "backbone": "wavlm",
+  "mode": "plain",
+  "seed": 61,
+  "commercial_states": [
+   "true"
+  ],
+  "max_epochs": 40,
+  "patience": 6,
+  "lr": 0.001,
+  "weight_decay": 0.01,
+  "batch_size": 64
+ },
+ "seed": 61,
+ "bottleneck": 0,
+ "adversarial": false,
+ "adversary_attached_to": null,
+ "initialization": {
+  "type": "torch default",
+  "state_sha256": "607bccdaac5007e67331067d9c9cd39e357acc0288f3b0ee394b80081688506a"
+ },
+ "train_windows": 4890,
+ "val_windows": 535,
+ "train_spoof_windows": 2850,
+ "matched_pair_units": 0,
+ "corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "groups": [
+  "audiomnist|bonafide",
+  "audiomnist|spoof",
+  "fsdd|bonafide",
+  "librispeech|bonafide",
+  "librispeech|spoof",
+  "speech_commands|bonafide",
+  "speech_commands|spoof",
+  "synthetic|spoof",
+  "vctk56|bonafide",
+  "vctk56|spoof"
+ ],
+ "bonafide_windows_by_construction": {
+  "natural-utterance": 1530,
+  "constructed-isolated-clips": 510
+ },
+ "trained_generators": [
+  "cv_vits",
+  "fastpitch",
+  "freevc",
+  "glowtts",
+  "kokoro",
+  "lj_vits",
+  "matcha",
+  "softvc",
+  "speedyspeech",
+  "tacotron2",
+  "tortoise",
+  "vctk_vits"
+ ],
+ "trained_bonafide_corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "training_commercial_safe": "true",
+ "bank_index_sha256": {
+  "train": "8f642f61c8e4055e4e30943d1c637a1156275b0ef4a8f3414d44056ea7f220a2"
+ },
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 0.3457,
+   "val_loss": 0.2205,
+   "val_eer": 0.1106
+  },
+  {
+   "epoch": 1,
+   "train_loss": 0.2191,
+   "val_loss": 0.1401,
+   "val_eer": 0.0689
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.1777,
+   "val_loss": 0.14,
+   "val_eer": 0.0689
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.1594,
+   "val_loss": 0.1404,
+   "val_eer": 0.0689
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.1529,
+   "val_loss": 0.1189,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.164,
+   "val_loss": 0.1125,
+   "val_eer": 0.0665
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.1347,
+   "val_loss": 0.1059,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.1198,
+   "val_loss": 0.0922,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.1173,
+   "val_loss": 0.1301,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.111,
+   "val_loss": 0.0789,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.1058,
+   "val_loss": 0.1353,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 11,
+   "train_loss": 0.1099,
+   "val_loss": 0.098,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 12,
+   "train_loss": 0.1083,
+   "val_loss": 0.0804,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 13,
+   "train_loss": 0.1055,
+   "val_loss": 0.0803,
+   "val_eer": 0.0429
+  },
+  {
+   "epoch": 14,
+   "train_loss": 0.1009,
+   "val_loss": 0.078,
+   "val_eer": 0.0532
+  },
+  {
+   "epoch": 15,
+   "train_loss": 0.1009,
+   "val_loss": 0.0866,
+   "val_eer": 0.0429
+  },
+  {
+   "epoch": 16,
+   "train_loss": 0.0922,
+   "val_loss": 0.1831,
+   "val_eer": 0.0598
+  },
+  {
+   "epoch": 17,
+   "train_loss": 0.0942,
+   "val_loss": 0.0663,
+   "val_eer": 0.0429
+  },
+  {
+   "epoch": 18,
+   "train_loss": 0.0865,
+   "val_loss": 0.0648,
+   "val_eer": 0.0417
+  },
+  {
+   "epoch": 19,
+   "train_loss": 0.0972,
+   "val_loss": 0.0743,
+   "val_eer": 0.0496
+  },
+  {
+   "epoch": 20,
+   "train_loss": 0.0784,
+   "val_loss": 0.0729,
+   "val_eer": 0.0508
+  },
+  {
+   "epoch": 21,
+   "train_loss": 0.0835,
+   "val_loss": 0.0765,
+   "val_eer": 0.0496
+  },
+  {
+   "epoch": 22,
+   "train_loss": 0.0892,
+   "val_loss": 0.0983,
+   "val_eer": 0.052
+  },
+  {
+   "epoch": 23,
+   "train_loss": 0.0785,
+   "val_loss": 0.0692,
+   "val_eer": 0.0496
+  },
+  {
+   "epoch": 24,
+   "train_loss": 0.0813,
+   "val_loss": 0.1215,
+   "val_eer": 0.0508
+  }
+ ],
+ "best_epoch": 18,
+ "model_hash": "8c8179cdfa3457e9e675ad665d4b21bc247310bc0620b79d3c5962a2f7d98c92",
+ "checkpoint_hash": "8108ddf7ef9c6a97c1e2935f71c24135233c32e1e65cd98f0f5bebc6616c2e6d",
+ "parameters": 561678,
+ "runtime_seconds": 538.7,
+ "hardware": {
+  "threads": 4,
+  "torch": "2.14.0+cu130"
+ }
+}

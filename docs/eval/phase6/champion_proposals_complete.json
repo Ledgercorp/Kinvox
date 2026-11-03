@@ -1,0 +1,481 @@
+[
+ {
+  "run": "whisper-plain-commercial-s61",
+  "backbone": "whisper",
+  "unseen": 0.6958762886597938,
+  "research": {
+   "promoted": false,
+   "bundle": "2d8451157b04",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.301 > 0.2"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "2d8451157b04",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.301 > 0.2"
+   ]
+  }
+ },
+ {
+  "run": "whisper-balanced-commercial-s61",
+  "backbone": "whisper",
+  "unseen": 0.7422680412371134,
+  "research": {
+   "promoted": false,
+   "bundle": "00381fe00c2f",
+   "reasons": [
+    "guard: spoof separability depends on corpus identity (EER 0.221 -> 0.361 after corpus nulling, vs 0.218 after random nulling)"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "00381fe00c2f",
+   "reasons": [
+    "guard: spoof separability depends on corpus identity (EER 0.221 -> 0.361 after corpus nulling, vs 0.218 after random nulling)"
+   ]
+  }
+ },
+ {
+  "run": "whisper-groupdro-commercial-s61",
+  "backbone": "whisper",
+  "unseen": 0.8015463917525774,
+  "research": {
+   "promoted": true,
+   "bundle": "468f71b3d3ea",
+   "reasons": [
+    "first Phase 6 champion"
+   ]
+  },
+  "deployment": {
+   "promoted": true,
+   "bundle": "468f71b3d3ea",
+   "reasons": [
+    "first Phase 6 champion"
+   ]
+  }
+ },
+ {
+  "run": "hubert-plain-commercial-s61",
+  "backbone": "hubert",
+  "unseen": 0.8170103092783505,
+  "research": {
+   "promoted": false,
+   "bundle": "735c6d276b76",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.301 > 0.2"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "735c6d276b76",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.301 > 0.2"
+   ]
+  }
+ },
+ {
+  "run": "hubert-balanced-commercial-s61",
+  "backbone": "hubert",
+  "unseen": 0.8195876288659794,
+  "research": {
+   "promoted": false,
+   "bundle": "8607ae689046",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.297 > 0.2"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "8607ae689046",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.297 > 0.2"
+   ]
+  }
+ },
+ {
+  "run": "hubert-groupdro-commercial-s61",
+  "backbone": "hubert",
+  "unseen": 0.8015463917525774,
+  "research": {
+   "promoted": true,
+   "bundle": "a4b6fe96f118",
+   "reasons": [
+    "unseen_family_acceptance 0.802 -> 0.802 ; worst_corpus_bonafide_rejection 0.168 -> 0.130 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.695 -> 0.657"
+   ]
+  },
+  "deployment": {
+   "promoted": true,
+   "bundle": "a4b6fe96f118",
+   "reasons": [
+    "unseen_family_acceptance 0.802 -> 0.802 ; worst_corpus_bonafide_rejection 0.168 -> 0.130 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.695 -> 0.657"
+   ]
+  }
+ },
+ {
+  "run": "whisper-dann-commercial-s61",
+  "backbone": "whisper",
+  "unseen": 0.7128099173553719,
+  "research": {
+   "promoted": false,
+   "bundle": "dfbb442c0664",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.344 > 0.2"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "dfbb442c0664",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.344 > 0.2"
+   ]
+  }
+ },
+ {
+  "run": "whisper-proj_dann-commercial-s61",
+  "backbone": "whisper",
+  "unseen": 0.7371134020618557,
+  "research": {
+   "promoted": false,
+   "bundle": "55487934107c",
+   "reasons": [
+    "unseen_family_acceptance 0.802 -> 0.737 ; worst_corpus_bonafide_rejection 0.130 -> 0.152 ; telephone_bonafide_rejection 0.028 -> 0.025 ; corpus_probe_advantage 0.657 -> 0.694",
+    "worse beyond tolerance on: worst_corpus_bonafide_rejection"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "55487934107c",
+   "reasons": [
+    "unseen_family_acceptance 0.802 -> 0.737 ; worst_corpus_bonafide_rejection 0.130 -> 0.152 ; telephone_bonafide_rejection 0.028 -> 0.025 ; corpus_probe_advantage 0.657 -> 0.694",
+    "worse beyond tolerance on: worst_corpus_bonafide_rejection"
+   ]
+  }
+ },
+ {
+  "run": "whisper-matched-commercial-s61",
+  "backbone": "whisper",
+  "unseen": 0.9833333333333333,
+  "research": {
+   "promoted": false,
+   "bundle": "d33cf638af3f",
+   "reasons": [
+    "unseen_family_acceptance 0.802 -> 0.983 ; worst_corpus_bonafide_rejection 0.130 -> 0.043 ; telephone_bonafide_rejection 0.028 -> 0.005 ; corpus_probe_advantage 0.657 -> 0.695",
+    "worse beyond tolerance on: unseen_family_acceptance"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "d33cf638af3f",
+   "reasons": [
+    "unseen_family_acceptance 0.802 -> 0.983 ; worst_corpus_bonafide_rejection 0.130 -> 0.043 ; telephone_bonafide_rejection 0.028 -> 0.005 ; corpus_probe_advantage 0.657 -> 0.695",
+    "worse beyond tolerance on: unseen_family_acceptance"
+   ]
+  }
+ },
+ {
+  "run": "whisper-matched_plus-commercial-s61",
+  "backbone": "whisper",
+  "unseen": 0.48140495867768596,
+  "research": {
+   "promoted": false,
+   "bundle": "612ef99cc68d",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.234 > 0.2"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "612ef99cc68d",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.234 > 0.2"
+   ]
+  }
+ },
+ {
+  "run": "whisper-matched_proj_dann-commercial-s61",
+  "backbone": "whisper",
+  "unseen": 0.5878099173553719,
+  "research": {
+   "promoted": true,
+   "bundle": "dcba95acb521",
+   "reasons": [
+    "unseen_family_acceptance 0.802 -> 0.588 ; worst_corpus_bonafide_rejection 0.130 -> 0.137 ; telephone_bonafide_rejection 0.028 -> 0.015 ; corpus_probe_advantage 0.657 -> 0.685"
+   ]
+  },
+  "deployment": {
+   "promoted": true,
+   "bundle": "dcba95acb521",
+   "reasons": [
+    "unseen_family_acceptance 0.802 -> 0.588 ; worst_corpus_bonafide_rejection 0.130 -> 0.137 ; telephone_bonafide_rejection 0.028 -> 0.015 ; corpus_probe_advantage 0.657 -> 0.685"
+   ]
+  }
+ },
+ {
+  "run": "hubert-dann-commercial-s61",
+  "backbone": "hubert",
+  "unseen": 0.8170103092783505,
+  "research": {
+   "promoted": false,
+   "bundle": "2295dd5bf700",
+   "reasons": [
+    "unseen_family_acceptance 0.588 -> 0.817 ; worst_corpus_bonafide_rejection 0.137 -> 0.191 ; telephone_bonafide_rejection 0.015 -> 0.020 ; corpus_probe_advantage 0.685 -> 0.700",
+    "worse beyond tolerance on: unseen_family_acceptance, worst_corpus_bonafide_rejection",
+    "not better by the margin on any metric"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "2295dd5bf700",
+   "reasons": [
+    "unseen_family_acceptance 0.588 -> 0.817 ; worst_corpus_bonafide_rejection 0.137 -> 0.191 ; telephone_bonafide_rejection 0.015 -> 0.020 ; corpus_probe_advantage 0.685 -> 0.700",
+    "worse beyond tolerance on: unseen_family_acceptance, worst_corpus_bonafide_rejection",
+    "not better by the margin on any metric"
+   ]
+  }
+ },
+ {
+  "run": "wavlm-plain-commercial-s61",
+  "backbone": "wavlm",
+  "unseen": 0.3419421487603306,
+  "research": {
+   "promoted": false,
+   "bundle": "2dff207a026e",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.293 > 0.2"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "2dff207a026e",
+   "reasons": [
+    "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
+   ]
+  }
+ },
+ {
+  "run": "wavlm-balanced-commercial-s61",
+  "backbone": "wavlm",
+  "unseen": 0.9427083333333334,
+  "research": {
+   "promoted": false,
+   "bundle": "a8b9460bd316",
+   "reasons": [
+    "unseen_family_acceptance 0.588 -> 0.943 ; worst_corpus_bonafide_rejection 0.137 -> 0.156 ; telephone_bonafide_rejection 0.015 -> 0.022 ; corpus_probe_advantage 0.685 -> 0.669",
+    "worse beyond tolerance on: unseen_family_acceptance",
+    "not better by the margin on any metric"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "a8b9460bd316",
+   "reasons": [
+    "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
+   ]
+  }
+ },
+ {
+  "run": "wavlm-dann-commercial-s61",
+  "backbone": "wavlm",
+  "unseen": 0.9427083333333334,
+  "research": {
+   "promoted": false,
+   "bundle": "582ece8f2ca7",
+   "reasons": [
+    "unseen_family_acceptance 0.588 -> 0.943 ; worst_corpus_bonafide_rejection 0.137 -> 0.153 ; telephone_bonafide_rejection 0.015 -> 0.015 ; corpus_probe_advantage 0.685 -> 0.688",
+    "worse beyond tolerance on: unseen_family_acceptance",
+    "not better by the margin on any metric"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "582ece8f2ca7",
+   "reasons": [
+    "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
+   ]
+  }
+ },
+ {
+  "run": "wavlm-groupdro-commercial-s61",
+  "backbone": "wavlm",
+  "unseen": 0.30165289256198347,
+  "research": {
+   "promoted": true,
+   "bundle": "389bb590bf65",
+   "reasons": [
+    "unseen_family_acceptance 0.588 -> 0.302 ; worst_corpus_bonafide_rejection 0.137 -> 0.148 ; telephone_bonafide_rejection 0.015 -> 0.018 ; corpus_probe_advantage 0.685 -> 0.603"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "389bb590bf65",
+   "reasons": [
+    "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
+   ]
+  }
+ },
+ {
+  "run": "wavlm-proj_dann-commercial-s61",
+  "backbone": "wavlm",
+  "unseen": 0.921875,
+  "research": {
+   "promoted": false,
+   "bundle": "a7dd99ff541b",
+   "reasons": [
+    "unseen_family_acceptance 0.302 -> 0.922 ; worst_corpus_bonafide_rejection 0.148 -> 0.160 ; telephone_bonafide_rejection 0.018 -> 0.018 ; corpus_probe_advantage 0.603 -> 0.638",
+    "worse beyond tolerance on: unseen_family_acceptance",
+    "not better by the margin on any metric"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "a7dd99ff541b",
+   "reasons": [
+    "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
+   ]
+  }
+ },
+ {
+  "run": "wavlm-matched-commercial-s61",
+  "backbone": "wavlm",
+  "unseen": 0.975,
+  "research": {
+   "promoted": false,
+   "bundle": "b052c035bac3",
+   "reasons": [
+    "unseen_family_acceptance 0.302 -> 0.975 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.022 ; corpus_probe_advantage 0.603 -> 0.658",
+    "worse beyond tolerance on: unseen_family_acceptance, corpus_probe_advantage"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "b052c035bac3",
+   "reasons": [
+    "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
+   ]
+  }
+ },
+ {
+  "run": "wavlm-matched_plus-commercial-s61",
+  "backbone": "wavlm",
+  "unseen": 0.78125,
+  "research": {
+   "promoted": false,
+   "bundle": "f4452e76c834",
+   "reasons": [
+    "unseen_family_acceptance 0.302 -> 0.781 ; worst_corpus_bonafide_rejection 0.148 -> 0.082 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.603 -> 0.640",
+    "worse beyond tolerance on: unseen_family_acceptance"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "f4452e76c834",
+   "reasons": [
+    "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
+   ]
+  }
+ },
+ {
+  "run": "wavlm-matched_proj_dann-commercial-s61",
+  "backbone": "wavlm",
+  "unseen": 0.828125,
+  "research": {
+   "promoted": false,
+   "bundle": "3d4e14f8f12c",
+   "reasons": [
+    "unseen_family_acceptance 0.302 -> 0.828 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.015 ; corpus_probe_advantage 0.603 -> 0.638",
+    "worse beyond tolerance on: unseen_family_acceptance"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "3d4e14f8f12c",
+   "reasons": [
+    "deployment track: not mobile-feasible under MB1 (int8 331 MB > 150 MB)"
+   ]
+  }
+ },
+ {
+  "run": "hubert-matched-commercial-s61",
+  "backbone": "hubert",
+  "unseen": 1.0,
+  "research": {
+   "promoted": false,
+   "bundle": "8a0cc71b243e",
+   "reasons": [
+    "unseen_family_acceptance 0.302 -> 1.000 ; worst_corpus_bonafide_rejection 0.148 -> 0.051 ; telephone_bonafide_rejection 0.018 -> 0.060 ; corpus_probe_advantage 0.603 -> 0.606",
+    "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "8a0cc71b243e",
+   "reasons": [
+    "unseen_family_acceptance 0.588 -> 1.000 ; worst_corpus_bonafide_rejection 0.137 -> 0.051 ; telephone_bonafide_rejection 0.015 -> 0.060 ; corpus_probe_advantage 0.685 -> 0.606",
+    "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection"
+   ]
+  }
+ },
+ {
+  "run": "hubert-matched_plus-commercial-s61",
+  "backbone": "hubert",
+  "unseen": 0.9833333333333333,
+  "research": {
+   "promoted": false,
+   "bundle": "23904694db32",
+   "reasons": [
+    "unseen_family_acceptance 0.302 -> 0.983 ; worst_corpus_bonafide_rejection 0.148 -> 0.142 ; telephone_bonafide_rejection 0.018 -> 0.050 ; corpus_probe_advantage 0.603 -> 0.673",
+    "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection, corpus_probe_advantage",
+    "not better by the margin on any metric"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "23904694db32",
+   "reasons": [
+    "unseen_family_acceptance 0.588 -> 0.983 ; worst_corpus_bonafide_rejection 0.137 -> 0.142 ; telephone_bonafide_rejection 0.015 -> 0.050 ; corpus_probe_advantage 0.685 -> 0.673",
+    "worse beyond tolerance on: unseen_family_acceptance, telephone_bonafide_rejection",
+    "not better by the margin on any metric"
+   ]
+  }
+ },
+ {
+  "run": "hubert-matched_proj_dann-commercial-s61",
+  "backbone": "hubert",
+  "unseen": 0.7,
+  "research": {
+   "promoted": false,
+   "bundle": "224a226ccb33",
+   "reasons": [
+    "guard: spoof separability depends on corpus identity (EER 0.222 -> 0.419 after corpus nulling, vs 0.222 after random nulling)"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "224a226ccb33",
+   "reasons": [
+    "guard: spoof separability depends on corpus identity (EER 0.222 -> 0.419 after corpus nulling, vs 0.222 after random nulling)"
+   ]
+  }
+ },
+ {
+  "run": "hubert-proj_dann-commercial-s61",
+  "backbone": "hubert",
+  "unseen": 0.7319587628865979,
+  "research": {
+   "promoted": false,
+   "bundle": "d650d2391534",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.203 > 0.2"
+   ]
+  },
+  "deployment": {
+   "promoted": false,
+   "bundle": "d650d2391534",
+   "reasons": [
+    "guard: worst-corpus bona fide rejection 0.203 > 0.2"
+   ]
+  }
+ }
+]

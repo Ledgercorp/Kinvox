@@ -1,0 +1,65 @@
+[
+ {
+  "run": "whisper-balanced-commercial-s61",
+  "promoted": true,
+  "bundle": "828fa2faa540",
+  "reasons": [
+   "first Phase 6 champion"
+  ]
+ },
+ {
+  "run": "whisper-groupdro-commercial-s61",
+  "promoted": false,
+  "bundle": "5bb2f9f59c12",
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.655 ; worst_corpus_bonafide_rejection 0.184 -> 0.168 ; telephone_bonafide_rejection 0.025 -> 0.018 ; corpus_probe_advantage 0.708 -> 0.695",
+   "worse beyond tolerance on: unseen_family_acceptance",
+   "not better by the margin on any metric"
+  ]
+ },
+ {
+  "run": "hubert-groupdro-commercial-s61",
+  "promoted": false,
+  "bundle": "fb9b1476764b",
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.780 ; worst_corpus_bonafide_rejection 0.184 -> 0.130 ; telephone_bonafide_rejection 0.025 -> 0.028 ; corpus_probe_advantage 0.708 -> 0.657",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "run": "whisper-proj_dann-commercial-s61",
+  "promoted": false,
+  "bundle": "2aa5f276e07a",
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.681 ; worst_corpus_bonafide_rejection 0.184 -> 0.152 ; telephone_bonafide_rejection 0.025 -> 0.025 ; corpus_probe_advantage 0.708 -> 0.694",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "run": "whisper-matched-commercial-s61",
+  "promoted": false,
+  "bundle": "8a86e7908e0c",
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.822 ; worst_corpus_bonafide_rejection 0.184 -> 0.043 ; telephone_bonafide_rejection 0.025 -> 0.005 ; corpus_probe_advantage 0.708 -> 0.695",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "run": "whisper-matched_proj_dann-commercial-s61",
+  "promoted": true,
+  "bundle": "9ed48c940abb",
+  "reasons": [
+   "unseen_family_acceptance 0.611 -> 0.588 ; worst_corpus_bonafide_rejection 0.184 -> 0.137 ; telephone_bonafide_rejection 0.025 -> 0.015 ; corpus_probe_advantage 0.708 -> 0.685"
+  ]
+ },
+ {
+  "run": "hubert-dann-commercial-s61",
+  "promoted": false,
+  "bundle": "61f5074d4de5",
+  "reasons": [
+   "unseen_family_acceptance 0.588 -> 0.782 ; worst_corpus_bonafide_rejection 0.137 -> 0.191 ; telephone_bonafide_rejection 0.015 -> 0.020 ; corpus_probe_advantage 0.685 -> 0.700",
+   "worse beyond tolerance on: unseen_family_acceptance, worst_corpus_bonafide_rejection",
+   "not better by the margin on any metric"
+  ]
+ }
+]

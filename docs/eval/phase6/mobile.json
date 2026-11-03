@@ -1,0 +1,57 @@
+{
+ "note": "x86 CPU proxy (this container), not a phone; Core ML converted but not executed",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "whisper_tiny": {
+  "backbone": "whisper_tiny",
+  "fp32_mb": 37.65,
+  "int8_mb": 12.94,
+  "latency_2s_fp32_1thread": 0.0174,
+  "latency_2s_fp32_4threads": 0.0221,
+  "latency_2s_int8_1thread": 0.006,
+  "int4_error": "ModuleNotFoundError(\"No module named 'onnx_ir'\")",
+  "onnx_runtime": "runs (ONNX Runtime CPU)",
+  "coreml": "not converted: coremltools no longer converts from ONNX; needs the PyTorch Whisper module (weights host unreachable)",
+  "peak_rss_mb": 425.8
+ },
+ "whisper_base": {
+  "backbone": "whisper_base",
+  "fp32_mb": 95.09,
+  "int8_mb": 29.12,
+  "latency_2s_fp32_1thread": 0.0451,
+  "latency_2s_fp32_4threads": 0.0896,
+  "latency_2s_int8_1thread": 0.012,
+  "int4_error": "ModuleNotFoundError(\"No module named 'onnx_ir'\")",
+  "onnx_runtime": "runs (ONNX Runtime CPU)",
+  "coreml": "not converted: coremltools no longer converts from ONNX; needs the PyTorch Whisper module (weights host unreachable)",
+  "peak_rss_mb": 397.1
+ },
+ "hubert": {
+  "backbone": "hubert",
+  "parameters_m": 94.6,
+  "fp32_mb_estimate": 378.4,
+  "int8_mb_estimate": 99.3,
+  "int4_mb_estimate": 52.0,
+  "latency_2s_torch_fp32_1thread": 0.269,
+  "latency_2s_torch_fp32_4threads": 1.2437,
+  "torch_export": "ok (ExecuTorch entry point)",
+  "fp32_mb": 377.77,
+  "int8_mb": 95.22,
+  "int4_error": "ModuleNotFoundError(\"No module named 'onnx_ir'\")",
+  "latency_2s_onnx_fp32_1thread": 0.2604,
+  "latency_2s_onnx_int8_1thread": 0.6578,
+  "coreml": "conversion failed: ModuleNotFoundError(\"No module named 'coremltools'\")",
+  "peak_rss_mb": 2385.0
+ },
+ "wavlm": {
+  "backbone": "wavlm",
+  "parameters_m": 315.5,
+  "fp32_mb_estimate": 1262.0,
+  "int8_mb_estimate": 331.3,
+  "int4_mb_estimate": 173.5,
+  "latency_2s_torch_fp32_1thread": 0.482,
+  "latency_2s_torch_fp32_4threads": 2.2716,
+  "torch_export": "ok (ExecuTorch entry point)",
+  "coreml": "conversion failed: ModuleNotFoundError(\"No module named 'coremltools'\")",
+  "peak_rss_mb": 2948.7
+ }
+}

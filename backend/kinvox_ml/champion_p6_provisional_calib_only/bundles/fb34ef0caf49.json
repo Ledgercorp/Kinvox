@@ -1,0 +1,99 @@
+{
+ "backbone": "wavlm",
+ "run": "kinvox_ml/runs_p6/wavlm-groupdro-commercial-s61",
+ "checkpoint_hash": "1d8a258560419470d9faad41c687fa8576fde323fd045a6e9cf6f7b077aa43cc",
+ "mode": "groupdro",
+ "training_commercial_safe": "true",
+ "calibration": {
+  "a": 0.8985689282417297,
+  "b": 0.34970399737358093,
+  "fitted_on": "calib-a windows"
+ },
+ "profiles": {
+  "STANDARD": {
+   "tau_cm_llr": 0.7634412442049214,
+   "tau_spk_asnorm": 2.1519899368286133,
+   "bpcer_target": 0.05,
+   "far_target": 0.01,
+   "stream_budget_warnings_per_call": 0.05,
+   "impostor_trials_for_tau_spk": 2537
+  },
+  "IDENTITY": {
+   "tau_cm_llr": 0.7634412442049214,
+   "tau_spk_asnorm": 3.2004892826080322,
+   "bpcer_target": 0.05,
+   "far_target": 0.002,
+   "stream_budget_warnings_per_call": 0.05,
+   "impostor_trials_for_tau_spk": 2537
+  },
+  "GUARDIAN": {
+   "tau_cm_llr": 0.1669075204890218,
+   "tau_spk_asnorm": 3.33829927444458,
+   "bpcer_target": 0.1,
+   "far_target": 0.001,
+   "stream_budget_warnings_per_call": 0.2,
+   "impostor_trials_for_tau_spk": 2537
+  }
+ },
+ "speaker": {
+  "model": "titanet-large",
+  "method": "asnorm",
+  "cohort_sha256": "d6135173ee7bd9c38b9ef3c936babb069d815d9309d2cbb6461407a5d2db56e6",
+  "cohort_speakers": 261
+ },
+ "calib_index_sha256": "87acb8040465a5d781b638ddcf8645113e928e91b232df1d7bf9e6d2e203a1b4",
+ "name": "wavlm-groupdro-commercial-s61",
+ "detectors": {
+  "cm": {
+   "run": "kinvox_ml/runs_p6/wavlm-groupdro-commercial-s61",
+   "checkpoint_hash": "1d8a258560419470d9faad41c687fa8576fde323fd045a6e9cf6f7b077aa43cc"
+  }
+ },
+ "fusion": {
+  "kind": "single-cm-platt"
+ },
+ "thresholds": {
+  "STANDARD": {
+   "tau_cm_llr": 0.7634412442049214,
+   "tau_spk_asnorm": 2.1519899368286133
+  },
+  "IDENTITY": {
+   "tau_cm_llr": 0.7634412442049214,
+   "tau_spk_asnorm": 3.2004892826080322
+  },
+  "GUARDIAN": {
+   "tau_cm_llr": 0.1669075204890218,
+   "tau_spk_asnorm": 3.33829927444458
+  }
+ },
+ "stream": {
+  "STANDARD": null,
+  "IDENTITY": null,
+  "GUARDIAN": null
+ },
+ "dev_metrics": {
+  "unseen_family_acceptance": 0.30165289256198347,
+  "worst_corpus_bonafide_rejection": 0.1484375,
+  "telephone_bonafide_rejection": 0.0175,
+  "corpus_probe_advantage": 0.6029,
+  "corpus_probe_projection_advantage": null,
+  "corpus_probe_natural_advantage": 0.3646,
+  "unseen_families": {
+   "kitten-tts": 0.07777777777777778,
+   "vc-knn-retrieval": 0.30165289256198347
+  }
+ },
+ "corpus_dependence": {
+  "eer_before": 0.1576,
+  "eer_after": 0.1489,
+  "eer_after_random_null": 0.1587,
+  "ratio_vs_random": 0.938,
+  "rounds": 3,
+  "directions": 10,
+  "corpus_probe_advantage_before": 0.3023,
+  "corpus_probe_advantage_after": 0.0288,
+  "ratio": 0.945,
+  "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
+ },
+ "bundle_id": "fb34ef0caf49"
+}

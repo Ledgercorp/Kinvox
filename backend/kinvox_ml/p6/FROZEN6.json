@@ -1,0 +1,23 @@
+{
+ "policy_sha256": "676dcf4cf8c9a079bdc850b07df0e50421da96a9084508257b4b23860b17192a",
+ "policy_commit": "e637be8f5bb56ba8b5b9c880646545fb1f3810f6",
+ "frozen_at": "2026-09-26T17:27:50Z",
+ "files": [
+  "p6/registry6.py",
+  "p6/provenance.py",
+  "p6/augment6.py",
+  "p6/streaming.py",
+  "p6/evidence_schema.py",
+  "p6/pipeline6.py",
+  "p6/speaker6.py",
+  "p6/heads.py",
+  "p6/backbones.py",
+  "p6/bank6.py",
+  "p6/eval_final6.py",
+  "p6/final_set6.py",
+  "champion_p6/bundle.json",
+  "champion_p6/deployment/bundle.json",
+  "docs/KINVOX_CM_SECURITY_BAR_PHASE6.md"
+ ],
+ "final_generator_outputs_at_freeze": 0
+}

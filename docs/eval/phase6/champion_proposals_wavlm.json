@@ -1,0 +1,65 @@
+[
+ {
+  "run": "wavlm-balanced-commercial-s61",
+  "promoted": true,
+  "bundle": "dd7f005d1cd8",
+  "reasons": [
+   "unseen_family_acceptance 0.588 -> 0.376 ; worst_corpus_bonafide_rejection 0.137 -> 0.156 ; telephone_bonafide_rejection 0.015 -> 0.022 ; corpus_probe_advantage 0.685 -> 0.669"
+  ]
+ },
+ {
+  "run": "wavlm-dann-commercial-s61",
+  "promoted": false,
+  "bundle": "a73d5417ef4b",
+  "reasons": [
+   "unseen_family_acceptance 0.376 -> 0.399 ; worst_corpus_bonafide_rejection 0.156 -> 0.153 ; telephone_bonafide_rejection 0.022 -> 0.015 ; corpus_probe_advantage 0.669 -> 0.688",
+   "worse beyond tolerance on: unseen_family_acceptance",
+   "not better by the margin on any metric"
+  ]
+ },
+ {
+  "run": "wavlm-groupdro-commercial-s61",
+  "promoted": true,
+  "bundle": "fb34ef0caf49",
+  "reasons": [
+   "unseen_family_acceptance 0.376 -> 0.302 ; worst_corpus_bonafide_rejection 0.156 -> 0.148 ; telephone_bonafide_rejection 0.022 -> 0.018 ; corpus_probe_advantage 0.669 -> 0.603"
+  ]
+ },
+ {
+  "run": "wavlm-proj_dann-commercial-s61",
+  "promoted": false,
+  "bundle": "48de248b4291",
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.409 ; worst_corpus_bonafide_rejection 0.148 -> 0.160 ; telephone_bonafide_rejection 0.018 -> 0.018 ; corpus_probe_advantage 0.603 -> 0.638",
+   "worse beyond tolerance on: unseen_family_acceptance",
+   "not better by the margin on any metric"
+  ]
+ },
+ {
+  "run": "wavlm-matched-commercial-s61",
+  "promoted": false,
+  "bundle": "a3145ca015f7",
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.506 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.022 ; corpus_probe_advantage 0.603 -> 0.658",
+   "worse beyond tolerance on: unseen_family_acceptance, corpus_probe_advantage"
+  ]
+ },
+ {
+  "run": "wavlm-matched_plus-commercial-s61",
+  "promoted": false,
+  "bundle": "a74c0ce182d4",
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.370 ; worst_corpus_bonafide_rejection 0.148 -> 0.082 ; telephone_bonafide_rejection 0.018 -> 0.028 ; corpus_probe_advantage 0.603 -> 0.640",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ },
+ {
+  "run": "wavlm-matched_proj_dann-commercial-s61",
+  "promoted": false,
+  "bundle": "64d6065e7a47",
+  "reasons": [
+   "unseen_family_acceptance 0.302 -> 0.398 ; worst_corpus_bonafide_rejection 0.148 -> 0.090 ; telephone_bonafide_rejection 0.018 -> 0.015 ; corpus_probe_advantage 0.603 -> 0.637",
+   "worse beyond tolerance on: unseen_family_acceptance"
+  ]
+ }
+]

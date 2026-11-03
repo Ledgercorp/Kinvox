@@ -1,0 +1,494 @@
+{
+ "bundle_id": "389bb590bf65",
+ "profiles": {
+  "STANDARD": {
+   "params": {
+    "drift": 1.0,
+    "a_watch": 3.0,
+    "a_susp": 6.0,
+    "a_high": 12.0,
+    "hysteresis": 1.0,
+    "persist": 2,
+    "min_high_windows": 3,
+    "hop_seconds": 1.0,
+    "window_seconds": 2.0,
+    "llr_clip": 6.0,
+    "support_llr": 0.0
+   },
+   "calib_b_calls": {
+    "genuine_constructed": {
+     "calls": 39,
+     "calls_with_warning": {
+      "k": 0,
+      "n": 39,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.08966985360023902
+      ]
+     },
+     "note": "constructed digit/command strings: challenge-domain, not conversation"
+    },
+    "genuine": {
+     "calls": 48,
+     "calls_with_warning": {
+      "k": 1,
+      "n": 48,
+      "rate": 0.020833333333333332,
+      "ci95": [
+       0.003687015979399688,
+       0.10899469137531158
+      ]
+     },
+     "warnings_per_minute": 0.0528,
+     "watch_blips_per_call": 0.375,
+     "by_group": {
+      "clean": {
+       "k": 0,
+       "n": 3,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.5615060804490177
+       ]
+      },
+      "noise": {
+       "k": 0,
+       "n": 5,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.43449149475208104
+       ]
+      },
+      "room": {
+       "k": 0,
+       "n": 9,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.2991527535509594
+       ]
+      },
+      "telephone": {
+       "k": 1,
+       "n": 22,
+       "rate": 0.045454545454545456,
+       "ci95": [
+        0.008069219301147859,
+        0.21798489499518053
+       ]
+      },
+      "voip": {
+       "k": 0,
+       "n": 9,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.2991527535509594
+       ]
+      }
+     }
+    },
+    "clone": {
+     "calls": 77,
+     "reached_suspicious": {
+      "k": 30,
+      "n": 77,
+      "rate": 0.38961038961038963,
+      "ci95": [
+       0.288420845322659,
+       0.5012913820454289
+      ]
+     },
+     "reached_suspicious_within_10s": {
+      "k": 24,
+      "n": 77,
+      "rate": 0.3116883116883117,
+      "ci95": [
+       0.21927134521920633,
+       0.4220024544087081
+      ]
+     },
+     "median_time_to_watch": 3.0,
+     "median_time_to_suspicious": 5.0,
+     "median_time_to_high_risk": 8.0,
+     "seconds_fooled_p90": 17.00000000000003,
+     "by_generator": {
+      "freevc": {
+       "k": 6,
+       "n": 6,
+       "rate": 1.0,
+       "ci95": [
+        0.6096569663469354,
+        0.9999999999999999
+       ]
+      },
+      "knnvc": {
+       "k": 24,
+       "n": 71,
+       "rate": 0.3380281690140845,
+       "ci95": [
+        0.2388482890600142,
+        0.4538359934780396
+       ]
+      }
+     }
+    },
+    "automation": {
+     "calls": 7,
+     "reached_suspicious": {
+      "k": 6,
+      "n": 7,
+      "rate": 0.8571428571428571,
+      "ci95": [
+       0.48686549668097007,
+       0.9743210440510253
+      ]
+     },
+     "note": "benign automation SHOULD be recognised as synthetic; policy labels it BENIGN_AUTOMATION unless it claims an enrolled identity"
+    }
+   }
+  },
+  "IDENTITY": {
+   "params": {
+    "drift": 1.0,
+    "a_watch": 3.0,
+    "a_susp": 6.0,
+    "a_high": 12.0,
+    "hysteresis": 1.0,
+    "persist": 2,
+    "min_high_windows": 3,
+    "hop_seconds": 1.0,
+    "window_seconds": 2.0,
+    "llr_clip": 6.0,
+    "support_llr": 0.0
+   },
+   "calib_b_calls": {
+    "genuine_constructed": {
+     "calls": 39,
+     "calls_with_warning": {
+      "k": 0,
+      "n": 39,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.08966985360023902
+      ]
+     },
+     "note": "constructed digit/command strings: challenge-domain, not conversation"
+    },
+    "genuine": {
+     "calls": 48,
+     "calls_with_warning": {
+      "k": 1,
+      "n": 48,
+      "rate": 0.020833333333333332,
+      "ci95": [
+       0.003687015979399688,
+       0.10899469137531158
+      ]
+     },
+     "warnings_per_minute": 0.0528,
+     "watch_blips_per_call": 0.375,
+     "by_group": {
+      "clean": {
+       "k": 0,
+       "n": 3,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.5615060804490177
+       ]
+      },
+      "noise": {
+       "k": 0,
+       "n": 5,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.43449149475208104
+       ]
+      },
+      "room": {
+       "k": 0,
+       "n": 9,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.2991527535509594
+       ]
+      },
+      "telephone": {
+       "k": 1,
+       "n": 22,
+       "rate": 0.045454545454545456,
+       "ci95": [
+        0.008069219301147859,
+        0.21798489499518053
+       ]
+      },
+      "voip": {
+       "k": 0,
+       "n": 9,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.2991527535509594
+       ]
+      }
+     }
+    },
+    "clone": {
+     "calls": 77,
+     "reached_suspicious": {
+      "k": 30,
+      "n": 77,
+      "rate": 0.38961038961038963,
+      "ci95": [
+       0.288420845322659,
+       0.5012913820454289
+      ]
+     },
+     "reached_suspicious_within_10s": {
+      "k": 24,
+      "n": 77,
+      "rate": 0.3116883116883117,
+      "ci95": [
+       0.21927134521920633,
+       0.4220024544087081
+      ]
+     },
+     "median_time_to_watch": 3.0,
+     "median_time_to_suspicious": 5.0,
+     "median_time_to_high_risk": 8.0,
+     "seconds_fooled_p90": 17.00000000000003,
+     "by_generator": {
+      "freevc": {
+       "k": 6,
+       "n": 6,
+       "rate": 1.0,
+       "ci95": [
+        0.6096569663469354,
+        0.9999999999999999
+       ]
+      },
+      "knnvc": {
+       "k": 24,
+       "n": 71,
+       "rate": 0.3380281690140845,
+       "ci95": [
+        0.2388482890600142,
+        0.4538359934780396
+       ]
+      }
+     }
+    },
+    "automation": {
+     "calls": 7,
+     "reached_suspicious": {
+      "k": 6,
+      "n": 7,
+      "rate": 0.8571428571428571,
+      "ci95": [
+       0.48686549668097007,
+       0.9743210440510253
+      ]
+     },
+     "note": "benign automation SHOULD be recognised as synthetic; policy labels it BENIGN_AUTOMATION unless it claims an enrolled identity"
+    }
+   }
+  },
+  "GUARDIAN": {
+   "params": {
+    "drift": 0.5,
+    "a_watch": 1.5,
+    "a_susp": 3.0,
+    "a_high": 6.0,
+    "hysteresis": 1.0,
+    "persist": 2,
+    "min_high_windows": 3,
+    "hop_seconds": 1.0,
+    "window_seconds": 2.0,
+    "llr_clip": 6.0,
+    "support_llr": 0.0
+   },
+   "calib_b_calls": {
+    "genuine_constructed": {
+     "calls": 39,
+     "calls_with_warning": {
+      "k": 0,
+      "n": 39,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.08966985360023902
+      ]
+     },
+     "note": "constructed digit/command strings: challenge-domain, not conversation"
+    },
+    "genuine": {
+     "calls": 48,
+     "calls_with_warning": {
+      "k": 11,
+      "n": 48,
+      "rate": 0.22916666666666666,
+      "ci95": [
+       0.13307691028989044,
+       0.36539535908451154
+      ]
+     },
+     "warnings_per_minute": 0.8443,
+     "watch_blips_per_call": 1.062,
+     "by_group": {
+      "clean": {
+       "k": 1,
+       "n": 3,
+       "rate": 0.3333333333333333,
+       "ci95": [
+        0.0614903152761605,
+        0.7923450448735121
+       ]
+      },
+      "noise": {
+       "k": 0,
+       "n": 5,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.43449149475208104
+       ]
+      },
+      "room": {
+       "k": 4,
+       "n": 9,
+       "rate": 0.4444444444444444,
+       "ci95": [
+        0.188775429471914,
+        0.7333526542559703
+       ]
+      },
+      "telephone": {
+       "k": 5,
+       "n": 22,
+       "rate": 0.22727272727272727,
+       "ci95": [
+        0.10122890794820358,
+        0.4344035606295935
+       ]
+      },
+      "voip": {
+       "k": 1,
+       "n": 9,
+       "rate": 0.1111111111111111,
+       "ci95": [
+        0.019890371327130535,
+        0.4350062147680601
+       ]
+      }
+     }
+    },
+    "clone": {
+     "calls": 77,
+     "reached_suspicious": {
+      "k": 40,
+      "n": 77,
+      "rate": 0.5194805194805194,
+      "ci95": [
+       0.40963811196379796,
+       0.6274714949712452
+      ]
+     },
+     "reached_suspicious_within_10s": {
+      "k": 37,
+      "n": 77,
+      "rate": 0.4805194805194805,
+      "ci95": [
+       0.3725285050287548,
+       0.5903618880362019
+      ]
+     },
+     "median_time_to_watch": 2.0,
+     "median_time_to_suspicious": 4.0,
+     "median_time_to_high_risk": 6.0,
+     "seconds_fooled_p90": 13.0,
+     "by_generator": {
+      "freevc": {
+       "k": 6,
+       "n": 6,
+       "rate": 1.0,
+       "ci95": [
+        0.6096569663469354,
+        0.9999999999999999
+       ]
+      },
+      "knnvc": {
+       "k": 34,
+       "n": 71,
+       "rate": 0.4788732394366197,
+       "ci95": [
+        0.36677330370106553,
+        0.5931420374995502
+       ]
+      }
+     }
+    },
+    "automation": {
+     "calls": 7,
+     "reached_suspicious": {
+      "k": 7,
+      "n": 7,
+      "rate": 1.0,
+      "ci95": [
+       0.6456611570247934,
+       1.0
+      ]
+     },
+     "note": "benign automation SHOULD be recognised as synthetic; policy labels it BENIGN_AUTOMATION unless it claims an enrolled identity"
+    }
+   }
+  }
+ },
+ "summary": {
+  "clone_time_to_suspicious": 5.0,
+  "genuine_calls_with_warning": {
+   "k": 1,
+   "n": 48,
+   "rate": 0.020833333333333332,
+   "ci95": [
+    0.003687015979399688,
+    0.10899469137531158
+   ]
+  }
+ },
+ "genuine_high_risk_without_spike": {
+  "k": 2,
+  "n": 158,
+  "rate": 0.012658227848101266,
+  "ci95": [
+   0.0034781615921472622,
+   0.04497415227523912
+  ]
+ },
+ "single_spike_high_risk": {
+  "k": 2,
+  "n": 158,
+  "rate": 0.012658227848101266,
+  "ci95": [
+   0.0034781615921472622,
+   0.04497415227523912
+  ]
+ },
+ "single_spike_high_risk_attributable": {
+  "k": 0,
+  "n": 158,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.023736789552253557
+  ]
+ },
+ "track": "research",
+ "champion": "wavlm-groupdro-commercial-s61",
+ "backbone": "wavlm"
+}

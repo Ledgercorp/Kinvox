@@ -62,3 +62,44 @@ members' genuine clips and their clones through at least three distinct loudspea
 microphone chains (a phone on speaker across a table, a laptop speaker into a phone, a car
 Bluetooth system), record with the app's own recorder, label each file with the chain. Until
 then attacks 9 and 10 in `docs/EVALUATION_PHASE4.md` are reported as NOT MEASURABLE.
+
+## Phase 6: real third-party replays, and the collection protocol
+
+**What exists now.** The Phase 6 development and final sets include **real physical replays**:
+the VOiCES devkit (CC BY 4.0). Read speech was played from a loudspeaker in four real rooms
+(rm1–rm4), and recorded by a close studio mic (mc01) and a far lavalier (mc06). The splits are
+`replay-dev` (training-side diagnostics) and `replay-final` (final row P1), divided by speaker hash.
+These are replays of *genuine* speech made by a third party. They are not replays of Kinvox users,
+not replays of clones, and they include no phone handset in the loop.
+
+**What is simulated and labelled as such.** In `augment6` the `room_real` condition convolves
+audio with measured VOiCES room impulse responses, and `speakerphone` applies a band-limited
+loudspeaker-and-room chain. Both are *channel* conditions (condition group `room`). They are
+never counted as replay evidence. Kinvox claims no resistance to physical replay on the basis of
+augmentation.
+
+**Replays of clone audio (row P2).** None exist. The row stays INSUFFICIENT DATA until an owner
+records them with the kit below.
+
+### Protocol for an owner-run collection (kinvox_ml/replay_kit.py)
+
+1. **Consent and scope.** Only speakers who consented to voiceprint research. Their recordings
+   stay in a separate evaluation root, never in a training bank.
+2. **Sources.** Run `replay_kit plan`, which writes the playlist. Per speaker it holds 6 genuine
+   utterances plus 6 clones (development families only). Everything is level-normalised and gets a
+   1 s lead-in.
+3. **Chains** (at least 3, each in at least 2 rooms):
+   - A: phone speakerphone to a second phone at 50 cm;
+   - B: laptop speakers to a phone at ear distance;
+   - C: Bluetooth or car speaker to a phone on the dashboard;
+   - D (optional): play into a live call (VoIP or PSTN) and record at the far end.
+4. **Metadata per recording** (`sheet.csv`): playback device, room, capture device, distance and
+   chain. `ingest` checks that each file decodes, has plausible duration, and is not a byte copy
+   of its source.
+5. **Minimum for a P1/P2 claim:**
+   - 100 replayed clips of genuine speech;
+   - 100 replayed clips of clones;
+   - at least 3 rooms, at least 3 chains and at least 10 speakers.
+
+   Rates use Wilson intervals, plus a speaker bootstrap for speaker-level rates.
+6. Until that set exists, the product's replay status is `REPLAY_UNKNOWN` (not "clear").

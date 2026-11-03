@@ -1,0 +1,164 @@
+{
+ "experiment_id": "wavlm-matched_proj_dann-commercial-s61",
+ "backbone": "wavlm",
+ "mode": "matched_proj_dann",
+ "config": {
+  "experiment_id": "wavlm-matched_proj_dann-commercial-s61",
+  "backbone": "wavlm",
+  "mode": "matched_proj_dann",
+  "seed": 61,
+  "commercial_states": [
+   "true"
+  ],
+  "max_epochs": 40,
+  "patience": 6,
+  "lr": 0.001,
+  "weight_decay": 0.01,
+  "batch_size": 64
+ },
+ "seed": 61,
+ "bottleneck": 256,
+ "adversarial": true,
+ "adversary_attached_to": "projection",
+ "initialization": {
+  "type": "torch default",
+  "state_sha256": "e477bbe508635ae51c65b0ce349c4fde8f171db0602530f110e70b7ccf99f6bd"
+ },
+ "train_windows": 7242,
+ "val_windows": 687,
+ "train_spoof_windows": 4026,
+ "matched_pair_units": 1176,
+ "corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "groups": [
+  "audiomnist|bonafide",
+  "audiomnist|spoof",
+  "fsdd|bonafide",
+  "fsdd|spoof",
+  "librispeech|bonafide",
+  "librispeech|spoof",
+  "speech_commands|bonafide",
+  "speech_commands|spoof",
+  "synthetic|spoof",
+  "vctk56|bonafide",
+  "vctk56|spoof"
+ ],
+ "bonafide_windows_by_construction": {
+  "natural-utterance": 2434,
+  "constructed-isolated-clips": 782
+ },
+ "trained_generators": [
+  "cv_vits",
+  "fastpitch",
+  "freevc",
+  "glowtts",
+  "kokoro",
+  "lj_vits",
+  "matcha",
+  "softvc",
+  "speedyspeech",
+  "tacotron2",
+  "tortoise",
+  "vctk_vits"
+ ],
+ "trained_bonafide_corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "training_commercial_safe": "true",
+ "bank_index_sha256": {
+  "train": "8f642f61c8e4055e4e30943d1c637a1156275b0ef4a8f3414d44056ea7f220a2",
+  "matched": "e7213aecccff6fa01f3347cbb5d96c30eaa4290ebedf88339cc16015a2ea72a5"
+ },
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 1.8073,
+   "val_loss": 0.4414,
+   "val_eer": 0.1295
+  },
+  {
+   "epoch": 1,
+   "train_loss": 1.5519,
+   "val_loss": 0.2507,
+   "val_eer": 0.1044
+  },
+  {
+   "epoch": 2,
+   "train_loss": 1.6311,
+   "val_loss": 0.3315,
+   "val_eer": 0.0876
+  },
+  {
+   "epoch": 3,
+   "train_loss": 1.701,
+   "val_loss": 0.26,
+   "val_eer": 0.0932
+  },
+  {
+   "epoch": 4,
+   "train_loss": 1.7332,
+   "val_loss": 0.3406,
+   "val_eer": 0.0932
+  },
+  {
+   "epoch": 5,
+   "train_loss": 1.651,
+   "val_loss": 0.1538,
+   "val_eer": 0.0886
+  },
+  {
+   "epoch": 6,
+   "train_loss": 1.585,
+   "val_loss": 0.1813,
+   "val_eer": 0.0886
+  },
+  {
+   "epoch": 7,
+   "train_loss": 1.6249,
+   "val_loss": 0.2931,
+   "val_eer": 0.0886
+  },
+  {
+   "epoch": 8,
+   "train_loss": 1.5884,
+   "val_loss": 0.2486,
+   "val_eer": 0.0829
+  },
+  {
+   "epoch": 9,
+   "train_loss": 1.6495,
+   "val_loss": 0.4944,
+   "val_eer": 0.0886
+  },
+  {
+   "epoch": 10,
+   "train_loss": 1.7185,
+   "val_loss": 0.185,
+   "val_eer": 0.0829
+  },
+  {
+   "epoch": 11,
+   "train_loss": 2.0039,
+   "val_loss": 0.3506,
+   "val_eer": 0.084
+  }
+ ],
+ "best_epoch": 5,
+ "model_hash": "6e0fe7d0e9382683a6227e2f7dccd340c11e75a786f60b834c941cf43bfb2051",
+ "checkpoint_hash": "f7b897d7a5beecdb6d7c9a756e96ac29032533ea8b16392722b6c46444431a87",
+ "parameters": 628755,
+ "runtime_seconds": 292.7,
+ "hardware": {
+  "threads": 4,
+  "torch": "2.14.0+cu130"
+ }
+}

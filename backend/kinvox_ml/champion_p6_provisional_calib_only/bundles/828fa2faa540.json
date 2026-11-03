@@ -1,0 +1,92 @@
+{
+ "backbone": "whisper",
+ "run": "kinvox_ml/runs_p6/whisper-balanced-commercial-s61",
+ "checkpoint_hash": "199891303441c4600ca4d05e2514576f1a71ec9c109696d1cdf0af981ce86c75",
+ "mode": "balanced",
+ "training_commercial_safe": "true",
+ "calibration": {
+  "a": 0.6534232497215271,
+  "b": 1.315459966659546,
+  "fitted_on": "calib-a windows"
+ },
+ "profiles": {
+  "STANDARD": {
+   "tau_cm_llr": 1.4463463545888011,
+   "tau_spk_asnorm": 2.1519899368286133,
+   "bpcer_target": 0.05,
+   "far_target": 0.01,
+   "stream_budget_warnings_per_call": 0.05,
+   "impostor_trials_for_tau_spk": 2537
+  },
+  "IDENTITY": {
+   "tau_cm_llr": 1.4463463545888011,
+   "tau_spk_asnorm": 3.2004892826080322,
+   "bpcer_target": 0.05,
+   "far_target": 0.002,
+   "stream_budget_warnings_per_call": 0.05,
+   "impostor_trials_for_tau_spk": 2537
+  },
+  "GUARDIAN": {
+   "tau_cm_llr": 0.8157874052616165,
+   "tau_spk_asnorm": 3.33829927444458,
+   "bpcer_target": 0.1,
+   "far_target": 0.001,
+   "stream_budget_warnings_per_call": 0.2,
+   "impostor_trials_for_tau_spk": 2537
+  }
+ },
+ "speaker": {
+  "model": "titanet-large",
+  "method": "asnorm",
+  "cohort_sha256": "d6135173ee7bd9c38b9ef3c936babb069d815d9309d2cbb6461407a5d2db56e6",
+  "cohort_speakers": 261
+ },
+ "calib_index_sha256": "87acb8040465a5d781b638ddcf8645113e928e91b232df1d7bf9e6d2e203a1b4",
+ "name": "whisper-balanced-commercial-s61",
+ "detectors": {
+  "cm": {
+   "run": "kinvox_ml/runs_p6/whisper-balanced-commercial-s61",
+   "checkpoint_hash": "199891303441c4600ca4d05e2514576f1a71ec9c109696d1cdf0af981ce86c75"
+  }
+ },
+ "fusion": {
+  "kind": "single-cm-platt"
+ },
+ "thresholds": {
+  "STANDARD": {
+   "tau_cm_llr": 1.4463463545888011,
+   "tau_spk_asnorm": 2.1519899368286133
+  },
+  "IDENTITY": {
+   "tau_cm_llr": 1.4463463545888011,
+   "tau_spk_asnorm": 3.2004892826080322
+  },
+  "GUARDIAN": {
+   "tau_cm_llr": 0.8157874052616165,
+   "tau_spk_asnorm": 3.33829927444458
+  }
+ },
+ "stream": {
+  "STANDARD": null,
+  "IDENTITY": null,
+  "GUARDIAN": null
+ },
+ "dev_metrics": {
+  "unseen_family_acceptance": 0.6105371900826446,
+  "worst_corpus_bonafide_rejection": 0.18359375,
+  "telephone_bonafide_rejection": 0.025,
+  "corpus_probe_advantage": 0.7079,
+  "corpus_probe_projection_advantage": null,
+  "unseen_families": {
+   "kitten-tts": 0.11666666666666667,
+   "vc-knn-retrieval": 0.6105371900826446
+  }
+ },
+ "corpus_dependence": {
+  "eer_before": 0.2212,
+  "eer_after": 0.2212,
+  "directions": 3,
+  "ratio": 1.0
+ },
+ "bundle_id": "828fa2faa540"
+}

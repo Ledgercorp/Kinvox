@@ -1,0 +1,350 @@
+{
+ "tau": 0.275052547454834,
+ "eer_calib_a": 0.18549643176035394,
+ "bonafide_rejection_by_corpus": {
+  "audiomnist": {
+   "k": 14,
+   "n": 440,
+   "rate": 0.031818181818181815,
+   "ci95": [
+    0.019046202464127096,
+    0.05269470690534164
+   ]
+  },
+  "librispeech": {
+   "k": 60,
+   "n": 256,
+   "rate": 0.234375,
+   "ci95": [
+    0.18664570983806794,
+    0.289958498264099
+   ]
+  },
+  "speech_commands": {
+   "k": 19,
+   "n": 808,
+   "rate": 0.023514851485148515,
+   "ci95": [
+    0.015104735610567575,
+    0.03643438236515576
+   ]
+  },
+  "vctk56": {
+   "k": 12,
+   "n": 572,
+   "rate": 0.02097902097902098,
+   "ci95": [
+    0.012040737566906936,
+    0.03630866963118365
+   ]
+  }
+ },
+ "bonafide_rejection_by_group": {
+  "clean": {
+   "k": 11,
+   "n": 519,
+   "rate": 0.02119460500963391,
+   "ci95": [
+    0.011875036509429442,
+    0.03755025788183552
+   ]
+  },
+  "noise": {
+   "k": 22,
+   "n": 387,
+   "rate": 0.056847545219638244,
+   "ci95": [
+    0.037837398828515625,
+    0.08456922318920204
+   ]
+  },
+  "room": {
+   "k": 53,
+   "n": 396,
+   "rate": 0.13383838383838384,
+   "ci95": [
+    0.103797972526009,
+    0.17091481373735126
+   ]
+  },
+  "telephone": {
+   "k": 12,
+   "n": 400,
+   "rate": 0.03,
+   "ci95": [
+    0.017242849034032177,
+    0.05169903312966765
+   ]
+  },
+  "voip": {
+   "k": 7,
+   "n": 374,
+   "rate": 0.01871657754010695,
+   "ci95": [
+    0.009095125771334192,
+    0.03812466156812233
+   ]
+  }
+ },
+ "spoof_acceptance_by_family": {
+  "kitten-tts": {
+   "k": 32,
+   "n": 180,
+   "rate": 0.17777777777777778,
+   "ci95": [
+    0.128835160551391,
+    0.2401868671072021
+   ],
+   "seen_in_training": false
+  },
+  "vc-knn-retrieval": {
+   "k": 466,
+   "n": 968,
+   "rate": 0.48140495867768596,
+   "ci95": [
+    0.4500640481205116,
+    0.5128928781934061
+   ],
+   "seen_in_training": false
+  }
+ },
+ "spoof_acceptance_by_group": {
+  "clean": {
+   "k": 105,
+   "n": 287,
+   "rate": 0.36585365853658536,
+   "ci95": [
+    0.31223971639851533,
+    0.4230113618516388
+   ]
+  },
+  "noise": {
+   "k": 98,
+   "n": 219,
+   "rate": 0.4474885844748858,
+   "ci95": [
+    0.3831016383475324,
+    0.5136860350491762
+   ]
+  },
+  "room": {
+   "k": 82,
+   "n": 216,
+   "rate": 0.37962962962962965,
+   "ci95": [
+    0.31754707166917073,
+    0.4459189875298163
+   ]
+  },
+  "telephone": {
+   "k": 110,
+   "n": 207,
+   "rate": 0.5314009661835749,
+   "ci95": [
+    0.4634683078230578,
+    0.5981893536631006
+   ]
+  },
+  "voip": {
+   "k": 103,
+   "n": 219,
+   "rate": 0.4703196347031963,
+   "ci95": [
+    0.40529609337642064,
+    0.5363665046304147
+   ]
+  }
+ },
+ "bonafide_rejection_by_construction": {
+  "natural-utterance": {
+   "k": 72,
+   "n": 828,
+   "rate": 0.08695652173913043,
+   "ci95": [
+    0.06962085453063148,
+    0.10810721292836552
+   ]
+  },
+  "constructed-isolated-clips": {
+   "k": 33,
+   "n": 1248,
+   "rate": 0.026442307692307692,
+   "ci95": [
+    0.018889361217362618,
+    0.03690172289423743
+   ]
+  }
+ },
+ "deveval_acceptance_by_generator": {
+  "freevc": {
+   "k": 1,
+   "n": 384,
+   "rate": 0.0026041666666666665,
+   "ci95": [
+    0.00045983553773514853,
+    0.014601983514166453
+   ],
+   "seen_in_training": true
+  },
+  "knnvc": {
+   "k": 182,
+   "n": 388,
+   "rate": 0.4690721649484536,
+   "ci95": [
+    0.41996177335721413,
+    0.5187889871541761
+   ],
+   "seen_in_training": false
+  },
+  "pocket": {
+   "k": 14,
+   "n": 718,
+   "rate": 0.019498607242339833,
+   "ci95": [
+    0.011649734268624364,
+    0.032461882462802585
+   ],
+   "seen_in_training": false
+  },
+  "supertonic": {
+   "k": 4,
+   "n": 120,
+   "rate": 0.03333333333333333,
+   "ci95": [
+    0.013037340166920576,
+    0.0825815794852803
+   ],
+   "seen_in_training": false
+  },
+  "tortoise": {
+   "k": 5,
+   "n": 104,
+   "rate": 0.04807692307692308,
+   "ci95": [
+    0.020707736946876366,
+    0.10764347445948261
+   ],
+   "seen_in_training": true
+  },
+  "yourtts": {
+   "k": 12,
+   "n": 464,
+   "rate": 0.02586206896551724,
+   "ci95": [
+    0.01485478087964574,
+    0.044655959507699045
+   ],
+   "seen_in_training": false
+  },
+  "zipvoice": {
+   "k": 50,
+   "n": 192,
+   "rate": 0.2604166666666667,
+   "ci95": [
+    0.20347137628900983,
+    0.3267612198499105
+   ],
+   "seen_in_training": false
+  }
+ },
+ "replay": {
+  "flagged_physical_replays": {
+   "k": 199,
+   "n": 1344,
+   "rate": 0.1480654761904762,
+   "ci95": [
+    0.13008080501182603,
+    0.16805630546168956
+   ]
+  },
+  "flagged_replay_sources": {
+   "k": 112,
+   "n": 400,
+   "rate": 0.28,
+   "ci95": [
+    0.23825069981202085,
+    0.32593486205183864
+   ]
+  },
+  "gap": -0.1319
+ },
+ "corpus_probe_embedding": {
+  "classes": 4,
+  "n": 4416,
+  "balanced_accuracy": 0.9503,
+  "chance": 0.25,
+  "advantage": 0.7003
+ },
+ "corpus_probe_backbone": {
+  "classes": 4,
+  "n": 4416,
+  "balanced_accuracy": 0.997,
+  "chance": 0.25,
+  "advantage": 0.747
+ },
+ "corpus_probe_natural_embedding": {
+  "classes": 2,
+  "n": 1940,
+  "balanced_accuracy": 0.9394,
+  "chance": 0.5,
+  "advantage": 0.4394
+ },
+ "corpus_probe_natural_backbone": {
+  "classes": 2,
+  "n": 1940,
+  "balanced_accuracy": 0.9982,
+  "chance": 0.5,
+  "advantage": 0.4982
+ },
+ "corpus_dependence": {
+  "eer_before": 0.1944,
+  "eer_after": 0.3527,
+  "eer_after_random_null": 0.1944,
+  "ratio_vs_random": 1.814,
+  "rounds": 8,
+  "directions": 25,
+  "corpus_probe_advantage_before": 0.5847,
+  "corpus_probe_advantage_after": 0.0848,
+  "ratio": 1.814,
+  "method": "INLP (iterative nullspace projection), linear corpus probe on bona fide train-val, evaluated on calib-a bona fide; ratio_vs_random = EER after corpus nulling / EER after nulling the same number of random directions"
+ },
+ "construction_probe_embedding": {
+  "classes": 2,
+  "n": 4416,
+  "balanced_accuracy": 0.9936,
+  "chance": 0.5,
+  "advantage": 0.4936
+ },
+ "construction_probe_backbone": {
+  "classes": 2,
+  "n": 4416,
+  "balanced_accuracy": 0.9991,
+  "chance": 0.5,
+  "advantage": 0.4991
+ },
+ "separability": {
+  "label": 0.397,
+  "corpus_bonafide": 0.1087,
+  "speaker_bonafide": -0.6834,
+  "channel_group": -0.0763,
+  "generator_spoof": 0.0376,
+  "construction_bonafide": 0.4816
+ },
+ "dev_metrics": {
+  "unseen_family_acceptance": 0.48140495867768596,
+  "worst_corpus_bonafide_rejection": 0.234375,
+  "telephone_bonafide_rejection": 0.03,
+  "corpus_probe_advantage": 0.7003,
+  "corpus_probe_projection_advantage": null,
+  "corpus_probe_natural_advantage": 0.4394,
+  "unseen_families": {
+   "kitten-tts": 0.17777777777777778,
+   "vc-knn-retrieval": 0.48140495867768596,
+   "vc-knn-retrieval:knnvc": 0.4690721649484536,
+   "ar-continuous-latent-lm:pocket": 0.019498607242339833,
+   "flow-matching:supertonic": 0.03333333333333333,
+   "vits:yourtts": 0.02586206896551724,
+   "flow-matching:zipvoice": 0.2604166666666667
+  }
+ }
+}

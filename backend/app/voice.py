@@ -83,12 +83,28 @@ class SherpaSpeakerEmbedder:
         speech_seconds = len(self._preprocess(wav16, source_sr=16000)) / 16000
         if speech_seconds < 0.5:
             return Embedding(np.zeros(self.dim, dtype=np.float32), speech_seconds)
+        return Embedding(_normalise(self._vector(wav16)), speech_seconds)
+
+    # sherpa-onnx's TitaNet/CAM++ graphs carry a fixed 12,288-frame mask cache (~122.9 s at the
+    # 10 ms hop) and raise a broadcast error above it. Enrolments longer than that are embedded in
+    # equal chunks and averaged, which is the usual way to embed long enrolment audio; anything
+    # short enough for one pass takes exactly the same path it always did.
+    _MAX_SAMPLES = 110 * 16000
+
+    def _vector(self, wav16: np.ndarray) -> np.ndarray:
+        if len(wav16) <= self._MAX_SAMPLES:
+            return self._one(wav16)
+        n = int(np.ceil(len(wav16) / self._MAX_SAMPLES))
+        step = int(np.ceil(len(wav16) / n))
+        vs = [_normalise(self._one(wav16[i:i + step])) for i in range(0, len(wav16), step) if len(wav16[i:i + step]) >= 8000]
+        return np.mean(vs, axis=0).astype(np.float32)
+
+    def _one(self, wav16: np.ndarray) -> np.ndarray:
         with self._lock:
             s = self._ex.create_stream()
             s.accept_waveform(16000, wav16)
             s.input_finished()
-            vec = np.array(self._ex.compute(s), dtype=np.float32)
-        return Embedding(_normalise(vec), speech_seconds)
+            return np.array(self._ex.compute(s), dtype=np.float32)
 
 
 class FakeEmbedder:

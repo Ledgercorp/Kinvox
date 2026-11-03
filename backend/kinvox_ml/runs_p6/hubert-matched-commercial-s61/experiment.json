@@ -1,0 +1,218 @@
+{
+ "experiment_id": "hubert-matched-commercial-s61",
+ "backbone": "hubert",
+ "mode": "matched",
+ "config": {
+  "experiment_id": "hubert-matched-commercial-s61",
+  "backbone": "hubert",
+  "mode": "matched",
+  "seed": 61,
+  "commercial_states": [
+   "true"
+  ],
+  "max_epochs": 40,
+  "patience": 6,
+  "lr": 0.001,
+  "weight_decay": 0.01,
+  "batch_size": 64
+ },
+ "seed": 61,
+ "bottleneck": 0,
+ "adversarial": false,
+ "adversary_attached_to": null,
+ "initialization": {
+  "type": "torch default",
+  "state_sha256": "8536f5e90c29ff4893b5a7569c3a5424f4cd197918d0ed4ffeb2fe27463ad379"
+ },
+ "train_windows": 2352,
+ "val_windows": 152,
+ "train_spoof_windows": 1176,
+ "matched_pair_units": 1176,
+ "corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "groups": [
+  "audiomnist|bonafide",
+  "audiomnist|spoof",
+  "fsdd|bonafide",
+  "fsdd|spoof",
+  "librispeech|bonafide",
+  "librispeech|spoof",
+  "speech_commands|bonafide",
+  "speech_commands|spoof",
+  "vctk56|bonafide",
+  "vctk56|spoof"
+ ],
+ "bonafide_windows_by_construction": {
+  "natural-utterance": 904,
+  "constructed-isolated-clips": 272
+ },
+ "trained_generators": [
+  "freevc"
+ ],
+ "trained_bonafide_corpora": [
+  "audiomnist",
+  "fsdd",
+  "librispeech",
+  "speech_commands",
+  "vctk56"
+ ],
+ "training_commercial_safe": "true",
+ "bank_index_sha256": {
+  "train": "8f642f61c8e4055e4e30943d1c637a1156275b0ef4a8f3414d44056ea7f220a2",
+  "matched": "e7213aecccff6fa01f3347cbb5d96c30eaa4290ebedf88339cc16015a2ea72a5"
+ },
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 0.6856,
+   "val_loss": 0.6048,
+   "val_eer": 0.1974
+  },
+  {
+   "epoch": 1,
+   "train_loss": 0.6141,
+   "val_loss": 0.5437,
+   "val_eer": 0.1316
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.5983,
+   "val_loss": 0.4657,
+   "val_eer": 0.1447
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.5418,
+   "val_loss": 0.3634,
+   "val_eer": 0.1184
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.5234,
+   "val_loss": 0.3491,
+   "val_eer": 0.1053
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.4961,
+   "val_loss": 0.3121,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.4877,
+   "val_loss": 0.3152,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.4661,
+   "val_loss": 0.2561,
+   "val_eer": 0.1053
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.4579,
+   "val_loss": 0.2988,
+   "val_eer": 0.1053
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.4619,
+   "val_loss": 0.3801,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.4387,
+   "val_loss": 0.2716,
+   "val_eer": 0.0789
+  },
+  {
+   "epoch": 11,
+   "train_loss": 0.4292,
+   "val_loss": 0.2712,
+   "val_eer": 0.0789
+  },
+  {
+   "epoch": 12,
+   "train_loss": 0.4019,
+   "val_loss": 0.2493,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 13,
+   "train_loss": 0.4405,
+   "val_loss": 0.2605,
+   "val_eer": 0.0789
+  },
+  {
+   "epoch": 14,
+   "train_loss": 0.405,
+   "val_loss": 0.3713,
+   "val_eer": 0.1184
+  },
+  {
+   "epoch": 15,
+   "train_loss": 0.4247,
+   "val_loss": 0.243,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 16,
+   "train_loss": 0.3883,
+   "val_loss": 0.2116,
+   "val_eer": 0.0789
+  },
+  {
+   "epoch": 17,
+   "train_loss": 0.3999,
+   "val_loss": 0.2855,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 18,
+   "train_loss": 0.3919,
+   "val_loss": 0.2607,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 19,
+   "train_loss": 0.3801,
+   "val_loss": 0.2296,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 20,
+   "train_loss": 0.3785,
+   "val_loss": 0.2491,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 21,
+   "train_loss": 0.3695,
+   "val_loss": 0.2542,
+   "val_eer": 0.0921
+  },
+  {
+   "epoch": 22,
+   "train_loss": 0.3785,
+   "val_loss": 0.2427,
+   "val_eer": 0.0921
+  }
+ ],
+ "best_epoch": 16,
+ "model_hash": "dbc42c838f0f6c79fbc27afd90e417cc0e2d10175b2c246cc7a6cd1a58eeee8b",
+ "checkpoint_hash": "afd7a75f3d8a15ddb2067c29a1776e500c9beb74b93ef940ca4d5d7e232b2591",
+ "parameters": 429582,
+ "runtime_seconds": 230.7,
+ "hardware": {
+  "threads": 4,
+  "torch": "2.14.0+cu130"
+ }
+}
