@@ -37,10 +37,10 @@ name and the file parses. Reproduced locally by calling
 `FileNotFoundError`) and with it present (all four reproducible, finite, length-preserving — what
 the tests assert). Fixed by installing `ffmpeg` in the backend job.
 
-Cosmetic, not fixed here: the Postgres service health check is `pg_isready -U kinvox`, which
-defaults to database `kinvox` while the service creates `kinvox_test`, so the job log carries ~30
-`FATAL: database "kinvox" does not exist` lines. The health check still passes and nothing depends
-on it; adding `-d kinvox_test` would silence them.
+The Postgres service health check is `pg_isready -U kinvox -d kinvox_test`. Without `-d`,
+`pg_isready` defaults to a database named `kinvox` while the service creates `kinvox_test`, and
+the job log filled with `FATAL: database "kinvox" does not exist`. The check still passed; the
+flag only stops the noise.
 
 ## History: the block this page was created for
 
