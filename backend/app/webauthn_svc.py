@@ -17,7 +17,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from webauthn import (
     generate_authentication_options,
@@ -73,7 +73,10 @@ def _new_ceremony(db: Session, kind: str, user_id: uuid.UUID | None, request: Ve
     if request is not None:
         # Bind the WebAuthn challenge to this request: an assertion made for request A cannot
         # be presented for request B, and the signed challenge commits to the request nonce.
-        challenge = hashlib.sha256(b"kinvox-vr:" + request.id.bytes + request.nonce + challenge).digest()
+        challenge = hashlib.sha256(
+            b"kinvox-vr-v2:" + request.id.bytes + request.nonce
+            + request.interaction_context.encode("ascii") + b":" + challenge
+        ).digest()
     c = WebAuthnCeremony(kind=kind, user_id=user_id, challenge=challenge,
                          verification_request_id=request.id if request else None,
                          expires_at=_now() + timedelta(seconds=s.webauthn_ceremony_ttl_seconds))
@@ -83,14 +86,26 @@ def _new_ceremony(db: Session, kind: str, user_id: uuid.UUID | None, request: Ve
 
 
 def _consume_ceremony(db: Session, ceremony_id: uuid.UUID, kind: str, user_id: uuid.UUID | None) -> WebAuthnCeremony:
+    """Atomically consume a challenge. Concurrent copies cannot both win."""
+    now = _now()
+    stmt = update(WebAuthnCeremony).where(
+        WebAuthnCeremony.id == ceremony_id,
+        WebAuthnCeremony.kind == kind,
+        WebAuthnCeremony.used_at.is_(None),
+        WebAuthnCeremony.expires_at > now,
+    )
+    if user_id is not None:
+        stmt = stmt.where(WebAuthnCeremony.user_id == user_id)
+    won = db.execute(stmt.values(used_at=now)).rowcount == 1
     c = db.get(WebAuthnCeremony, ceremony_id)
-    if c is None or c.kind != kind or (user_id is not None and c.user_id != user_id):
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown ceremony.")
-    if c.used_at is not None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This challenge was already used.")
-    c.used_at = _now()  # single use, whatever happens next
-    if _aware(c.expires_at) < _now():
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This challenge expired.")
+    if not won:
+        if c is None or c.kind != kind or (user_id is not None and c.user_id != user_id):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown ceremony.")
+        if c.used_at is not None:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "This challenge was already used.")
+        if _aware(c.expires_at) <= now:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "This challenge expired.")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This challenge is no longer available.")
     return c
 
 
@@ -167,12 +182,15 @@ def _assertion_options(db: Session, kind: str, user: User | None, creds: list[We
     opts = generate_authentication_options(
         rp_id=s.webauthn_rp_id, challenge=c.challenge,
         allow_credentials=[PublicKeyCredentialDescriptor(id=x.credential_id) for x in creds],
-        user_verification=UserVerificationRequirement.PREFERRED, timeout=s.webauthn_ceremony_ttl_seconds * 1000,
+        user_verification=(UserVerificationRequirement.REQUIRED if kind == "respond"
+                           else UserVerificationRequirement.PREFERRED),
+        timeout=s.webauthn_ceremony_ttl_seconds * 1000,
     )
     return c, options_to_json(opts)
 
 
-def _verify_assertion(db: Session, c: WebAuthnCeremony, credential: dict, owner_id: uuid.UUID) -> WebAuthnCredential:
+def _verify_assertion(db: Session, c: WebAuthnCeremony, credential: dict, owner_id: uuid.UUID,
+                      require_uv: bool = False) -> WebAuthnCredential:
     """Verify an assertion against one of `owner_id`'s active credentials. Raises on any failure."""
     s = get_settings()
     raw_id = credential.get("rawId") or credential.get("id")
@@ -189,7 +207,7 @@ def _verify_assertion(db: Session, c: WebAuthnCeremony, credential: dict, owner_
         v = verify_authentication_response(
             credential=credential, expected_challenge=c.challenge, expected_rp_id=s.webauthn_rp_id,
             expected_origin=s.webauthn_origins, credential_public_key=cred.public_key,
-            credential_current_sign_count=cred.sign_count, require_user_verification=False,
+            credential_current_sign_count=cred.sign_count, require_user_verification=require_uv,
         )
     except InvalidAuthenticationResponse as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Passkey assertion failed: {exc}")
@@ -219,7 +237,8 @@ def login_verify(db: Session, user: User, ceremony_id: uuid.UUID, credential: di
 # --------------------------------------------------------------------------- verification requests (Path A)
 
 
-def create_request(db: Session, requester: User, claimed: User, request=None) -> VerificationRequest:
+def create_request(db: Session, requester: User, claimed: User, request=None,
+                   interaction_context: str = "phone_call") -> VerificationRequest:
     s = get_settings()
     if claimed.id == requester.id:
         raise HTTPException(status.HTTP_409_CONFLICT, "You cannot confirm your own identity to yourself.")
@@ -229,6 +248,7 @@ def create_request(db: Session, requester: User, claimed: User, request=None) ->
         raise HTTPException(status.HTTP_409_CONFLICT, f"{claimed.display_name} has no trusted device (passkey) registered.")
     vr = VerificationRequest(
         family_id=requester.family_id, requester_id=requester.id, claimed_id=claimed.id, nonce=secrets.token_bytes(32),
+        interaction_context=interaction_context,
         expires_at=_now() + timedelta(seconds=s.verification_request_ttl_seconds),
     )
     db.add(vr)
@@ -237,9 +257,25 @@ def create_request(db: Session, requester: User, claimed: User, request=None) ->
     return vr
 
 
-def _expire_if_due(vr: VerificationRequest) -> None:
-    if vr.status in (VR_REQUESTED, VR_DELIVERED) and _aware(vr.expires_at) < _now():
-        vr.status = VR_EXPIRED
+def _expire_if_due(db: Session, vr: VerificationRequest) -> None:
+    """Expire without overwriting another transaction's response or cancellation."""
+    now = _now()
+    if vr.status in (VR_REQUESTED, VR_DELIVERED) and _aware(vr.expires_at) <= now:
+        db.execute(update(VerificationRequest).where(
+            VerificationRequest.id == vr.id,
+            VerificationRequest.status.in_([VR_REQUESTED, VR_DELIVERED]),
+            VerificationRequest.expires_at <= now,
+        ).values(status=VR_EXPIRED))
+        db.refresh(vr)
+
+
+def _claim_pending_request(db: Session, request_id: uuid.UUID) -> bool:
+    """Atomically claim an active request for one answer, or return False."""
+    return db.execute(update(VerificationRequest).where(
+        VerificationRequest.id == request_id,
+        VerificationRequest.status.in_([VR_REQUESTED, VR_DELIVERED]),
+        VerificationRequest.expires_at > _now(),
+    ).values(status=VR_RESPONDED, responded_at=_now())).rowcount == 1
 
 
 def inbox(db: Session, user: User) -> list[VerificationRequest]:
@@ -249,10 +285,12 @@ def inbox(db: Session, user: User) -> list[VerificationRequest]:
     ).order_by(VerificationRequest.created_at.desc())))
     out = []
     for vr in rows:
-        _expire_if_due(vr)
+        _expire_if_due(db, vr)
         if vr.status == VR_REQUESTED:
-            vr.status = VR_DELIVERED
-            vr.delivered_at = _now()
+            db.execute(update(VerificationRequest).where(
+                VerificationRequest.id == vr.id, VerificationRequest.status == VR_REQUESTED,
+            ).values(status=VR_DELIVERED, delivered_at=_now()))
+            db.refresh(vr)
         if vr.status == VR_DELIVERED:
             out.append(vr)
     return out
@@ -262,14 +300,19 @@ def respond_options(db: Session, user: User, vr_id: uuid.UUID):
     vr = db.get(VerificationRequest, vr_id)
     if vr is None or vr.claimed_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such request for you.")
-    _expire_if_due(vr)
+    _expire_if_due(db, vr)
     if vr.status not in (VR_REQUESTED, VR_DELIVERED):
         raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {vr.status.lower()}.")
     creds = active_credentials(db, user.id)
     if not creds:
         raise HTTPException(status.HTTP_409_CONFLICT, "You have no passkey registered.")
     if vr.status == VR_REQUESTED:
-        vr.status, vr.delivered_at = VR_DELIVERED, _now()
+        db.execute(update(VerificationRequest).where(
+            VerificationRequest.id == vr.id, VerificationRequest.status == VR_REQUESTED,
+        ).values(status=VR_DELIVERED, delivered_at=_now()))
+        db.refresh(vr)
+        if vr.status != VR_DELIVERED:
+            raise HTTPException(status.HTTP_409_CONFLICT, "This request is no longer pending.")
     return _assertion_options(db, "respond", user, creds, vr)
 
 
@@ -285,9 +328,12 @@ def respond_verify(db: Session, user: User, vr_id: uuid.UUID, ceremony_id: uuid.
     _expire_if_due(vr)
     if vr.status not in (VR_REQUESTED, VR_DELIVERED):
         raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {vr.status.lower()}.")
-    vr.responded_at = _now()
+    if not _claim_pending_request(db, vr.id):
+        _expire_if_due(db, vr)
+        db.refresh(vr)
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {vr.status.lower()}.")
     try:
-        cred = _verify_assertion(db, c, credential, user.id)
+        cred = _verify_assertion(db, c, credential, user.id, require_uv=True)
     except HTTPException as exc:
         vr.status = VR_RESPONDED
         vr.result = {"verified": False, "reason": exc.detail}
@@ -297,6 +343,7 @@ def respond_verify(db: Session, user: User, vr_id: uuid.UUID, ceremony_id: uuid.
     vr.responding_credential_id = cred.id
     vr.result = {
         "verified": True, "path": "A", "state": "cryptographically_confirmed",
+        "user_verified": True, "interaction_context": vr.interaction_context,
         "credential": str(cred.id), "credential_nickname": cred.nickname, "aaguid": cred.aaguid,
         "backup_eligible": cred.backup_eligible, "backup_state": cred.backup_state, "sign_count": cred.sign_count,
         "rp_id": get_settings().webauthn_rp_id, "verified_at": _now().isoformat(),
@@ -311,9 +358,29 @@ def cancel(db: Session, requester: User, vr_id: uuid.UUID, request=None) -> Veri
     vr = db.get(VerificationRequest, vr_id)
     if vr is None or vr.requester_id != requester.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such request.")
-    if vr.status in (VR_REQUESTED, VR_DELIVERED):
-        vr.status = VR_CANCELLED
+    _expire_if_due(db, vr)
+    if db.execute(update(VerificationRequest).where(
+        VerificationRequest.id == vr.id,
+        VerificationRequest.status.in_([VR_REQUESTED, VR_DELIVERED]),
+        VerificationRequest.expires_at > _now(),
+    ).values(status=VR_CANCELLED)).rowcount == 1:
         audit(db, "vr_cancelled", family_id=vr.family_id, actor_id=requester.id, detail={"request": str(vr.id)}, request=request)
+    db.refresh(vr)
+    return vr
+
+
+def reject_request(db: Session, user: User, vr_id: uuid.UUID, request=None) -> VerificationRequest:
+    """Account-authenticated negative signal; never a passkey-signed identity proof."""
+    vr = db.get(VerificationRequest, vr_id)
+    if vr is None or vr.claimed_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such request for you.")
+    _expire_if_due(db, vr)
+    if not _claim_pending_request(db, vr.id):
+        db.refresh(vr)
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {vr.status.lower()}.")
+    vr.result = {"verified": False, "reason": "denied_by_target"}
+    audit(db, "vr_denied_by_target", family_id=vr.family_id, actor_id=user.id,
+          subject_id=vr.requester_id, detail={"request": str(vr.id)}, request=request)
     return vr
 
 
@@ -321,5 +388,5 @@ def get_for_requester(db: Session, requester: User, vr_id: uuid.UUID) -> Verific
     vr = db.get(VerificationRequest, vr_id)
     if vr is None or vr.requester_id != requester.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such request.")
-    _expire_if_due(vr)
+    _expire_if_due(db, vr)
     return vr

@@ -262,6 +262,7 @@ class VerificationRequest(Base):
     claimed_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True)
     status: Mapped[str] = mapped_column(String(16), default=VR_REQUESTED)
     nonce: Mapped[bytes] = mapped_column(LargeBinary)  # bound into the WebAuthn challenge
+    interaction_context: Mapped[str] = mapped_column(String(32), default="phone_call")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
