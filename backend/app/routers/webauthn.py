@@ -3,6 +3,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr, Field
+from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -60,6 +61,7 @@ class VerificationRequestOut(BaseModel):
     requester: str
     claimed: str
     claimed_id: uuid.UUID
+    interaction_context: str
     created_at: str
     expires_at: str
     result: dict | None
@@ -68,6 +70,7 @@ class VerificationRequestOut(BaseModel):
 def _vr_out(vr: VerificationRequest) -> VerificationRequestOut:
     return VerificationRequestOut(
         id=vr.id, status=vr.status, requester=vr.requester.display_name, claimed=vr.claimed.display_name, claimed_id=vr.claimed_id,
+        interaction_context=vr.interaction_context,
         created_at=vr.created_at.isoformat(), expires_at=vr.expires_at.isoformat(),
         result={k: v for k, v in (vr.result or {}).items() if k not in ("challenge_b64", "nonce_b64")} or None,
     )
@@ -143,6 +146,8 @@ def login_verify(body: LoginVerifyIn, request: Request, db: Session = Depends(ge
 
 class VRCreateIn(BaseModel):
     claimed_user_id: uuid.UUID
+    # A fixed set of contexts avoids misleading or attacker-controlled free-text prompts.
+    interaction_context: Literal["phone_call", "urgent_request", "money_request", "sensitive_info"] = "phone_call"
 
 
 @router.post("/verification-requests", response_model=VerificationRequestOut, status_code=201)
@@ -151,7 +156,7 @@ def create_request(body: VRCreateIn, request: Request, user: User = Depends(requ
     claimed = db.get(User, body.claimed_user_id)
     if claimed is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That person is not an active member of your family.")
-    vr = svc.create_request(db, user, claimed, request)
+    vr = svc.create_request(db, user, claimed, request, interaction_context=body.interaction_context)
     db.commit()
     db.refresh(vr)
     return _vr_out(vr)
@@ -174,6 +179,14 @@ def get_request(vr_id: uuid.UUID, user: User = Depends(require_family), db: Sess
 @router.post("/verification-requests/{vr_id}/cancel", response_model=VerificationRequestOut)
 def cancel_request(vr_id: uuid.UUID, request: Request, user: User = Depends(require_family), db: Session = Depends(get_db)) -> VerificationRequestOut:
     vr = svc.cancel(db, user, vr_id, request)
+    db.commit()
+    return _vr_out(vr)
+
+
+@router.post("/verification-requests/{vr_id}/reject", response_model=VerificationRequestOut)
+def reject_request(vr_id: uuid.UUID, request: Request, user: User = Depends(require_family), db: Session = Depends(get_db)) -> VerificationRequestOut:
+    enforce("webauthn_ip", client_ip(request))
+    vr = svc.reject_request(db, user, vr_id, request)
     db.commit()
     return _vr_out(vr)
 

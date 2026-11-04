@@ -83,6 +83,8 @@ export function VerificationInbox() {
   const [items, setItems] = useState([])
   const [msg, setMsg] = useState({})
   const [done, setDone] = useState([])  // answered requests stay visible until dismissed
+  const [intent, setIntent] = useState({})
+  const [busy, setBusy] = useState({})
   const load = () => api.get('/verification-requests/inbox').then(setItems).catch(() => {})
   useEffect(() => {
     load()
@@ -91,18 +93,42 @@ export function VerificationInbox() {
   }, [])
 
   async function approve(vr) {
-    setMsg({ ...msg, [vr.id]: 'Waiting for your device…' })
+    if (!intent[vr.id] || busy[vr.id]) return
+    setBusy((b) => ({ ...b, [vr.id]: true }))
+    setMsg((m) => ({ ...m, [vr.id]: 'Waiting for your device…' }))
     try {
       const { ceremony_id, options } = await api.post(`/verification-requests/${vr.id}/respond/options`)
       const credential = await assertPasskey(options)
       await api.post(`/verification-requests/${vr.id}/respond/verify`, { ceremony_id, credential })
-      setDone((d) => [...d, { id: vr.id, text: `Confirmed. ${vr.requester} can see it's you.`, ok: true }])
+      setDone((d) => [...d, { id: vr.id, text: `Your verified passkey confirmed this request for ${vr.requester}. This does not prove who is speaking on a phone call.`, ok: true }])
     } catch (err) {
       const text = err.status ? err.message : describeWebAuthnError(err)
       if (err.status && err.status !== 429) setDone((d) => [...d, { id: vr.id, text: `Not confirmed: ${text}`, ok: false }])
       else setMsg({ ...msg, [vr.id]: text })
     }
+    setBusy((b) => ({ ...b, [vr.id]: false }))
     load()
+  }
+
+  async function deny(vr) {
+    if (busy[vr.id]) return
+    setBusy((b) => ({ ...b, [vr.id]: true }))
+    try {
+      await api.post(`/verification-requests/${vr.id}/reject`)
+      setDone((d) => [...d, { id: vr.id, text: 'Denied from your signed-in account. The requester will see that this call was not verified.', ok: false }])
+    } catch (err) {
+      setMsg((m) => ({ ...m, [vr.id]: err.message }))
+    } finally {
+      setBusy((b) => ({ ...b, [vr.id]: false }))
+      load()
+    }
+  }
+
+  const contextLabel = {
+    phone_call: 'a phone call',
+    urgent_request: 'an urgent request',
+    money_request: 'a money or gift-card request',
+    sensitive_info: 'a request for private information',
   }
 
   if (!items.length && !done.length) return null
@@ -117,12 +143,17 @@ export function VerificationInbox() {
       {items.map((vr) => (
         <div key={vr.id} className="pending-row">
           <div>
-            <strong>{vr.requester}</strong> is asking you to confirm on your device.
+            <strong>{vr.requester}</strong> is asking whether you are personally involved in {contextLabel[vr.interaction_context] || 'a call'}.
             <span className="small muted"> Expires {new Date(vr.expires_at).toLocaleTimeString()}.</span>
-            <p className="small muted">Only confirm if you are talking with {vr.requester} right now. If you didn't expect this, ignore it and call them.</p>
+            <p className="small muted">Only confirm if you are actually in this interaction with {vr.requester}. Do not approve because someone on another call or message told you to. If unsure, deny and call them on a number you already know.</p>
+            <label className="small">
+              <input type="checkbox" checked={!!intent[vr.id]} onChange={(e) => setIntent((s) => ({ ...s, [vr.id]: e.target.checked }))} />
+              I am personally in this interaction with {vr.requester}.
+            </label>
           </div>
           <div className="row">
-            <button className="primary" onClick={() => approve(vr)}>Yes, it's me</button>
+            <button className="primary" disabled={!intent[vr.id] || busy[vr.id]} onClick={() => approve(vr)}>Yes, it's me · use passkey</button>
+            <button disabled={busy[vr.id]} onClick={() => deny(vr)}>No, not me</button>
           </div>
           {msg[vr.id] && <p className="small">{msg[vr.id]}</p>}
         </div>

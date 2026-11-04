@@ -77,6 +77,7 @@ async function signup(page, { name, email, family, invite }) {
   await sam.page.screenshot({ path: SHOTS + '/03_sam_inbox.png' });
   await mom.page.waitForSelector('[data-status=DELIVERED]', { timeout: 10000 });
   results.delivered_seen = true;
+  await sam.page.check('[data-testid=verification-inbox] input[type=checkbox]');
   await sam.page.click('[data-testid=verification-inbox] button:has-text("Yes, it")');
   await sam.page.waitForSelector('[data-testid=verification-inbox] [data-done]', { timeout: 15000 });
   await sam.page.screenshot({ path: SHOTS + '/04_sam_confirmed.png' });
@@ -109,6 +110,7 @@ async function signup(page, { name, email, family, invite }) {
   await mom.page.click('button:has-text("Ask again")');
   await mom.page.waitForSelector('[data-status=REQUESTED], [data-status=DELIVERED]');
   await thief.page.waitForSelector('[data-testid=verification-inbox]', { timeout: 10000 });
+  await thief.page.check('[data-testid=verification-inbox] input[type=checkbox]');
   await thief.page.click('[data-testid=verification-inbox] button:has-text("Yes, it")');
   // No authenticator in this browser: navigator.credentials.get() never resolves with a credential.
   await thief.page.waitForTimeout(4000);
