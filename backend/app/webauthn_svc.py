@@ -96,7 +96,7 @@ def _consume_ceremony(db: Session, ceremony_id: uuid.UUID, kind: str, user_id: u
     )
     if user_id is not None:
         stmt = stmt.where(WebAuthnCeremony.user_id == user_id)
-    won = db.execute(stmt.values(used_at=now)).rowcount == 1
+    won = db.execute(stmt.values(used_at=now).execution_options(synchronize_session=False)).rowcount == 1
     c = db.get(WebAuthnCeremony, ceremony_id)
     if not won:
         if c is None or c.kind != kind or (user_id is not None and c.user_id != user_id):
@@ -265,7 +265,7 @@ def _expire_if_due(db: Session, vr: VerificationRequest) -> None:
             VerificationRequest.id == vr.id,
             VerificationRequest.status.in_([VR_REQUESTED, VR_DELIVERED]),
             VerificationRequest.expires_at <= now,
-        ).values(status=VR_EXPIRED))
+        ).values(status=VR_EXPIRED).execution_options(synchronize_session=False))
         db.refresh(vr)
 
 
@@ -275,7 +275,7 @@ def _claim_pending_request(db: Session, request_id: uuid.UUID) -> bool:
         VerificationRequest.id == request_id,
         VerificationRequest.status.in_([VR_REQUESTED, VR_DELIVERED]),
         VerificationRequest.expires_at > _now(),
-    ).values(status=VR_RESPONDED, responded_at=_now())).rowcount == 1
+    ).values(status=VR_RESPONDED, responded_at=_now()).execution_options(synchronize_session=False)).rowcount == 1
 
 
 def inbox(db: Session, user: User) -> list[VerificationRequest]:
@@ -332,6 +332,7 @@ def respond_verify(db: Session, user: User, vr_id: uuid.UUID, ceremony_id: uuid.
         _expire_if_due(db, vr)
         db.refresh(vr)
         raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {vr.status.lower()}.")
+    db.refresh(vr)  # synchronize the successful atomic status claim
     try:
         cred = _verify_assertion(db, c, credential, user.id, require_uv=True)
     except HTTPException as exc:
@@ -363,7 +364,7 @@ def cancel(db: Session, requester: User, vr_id: uuid.UUID, request=None) -> Veri
         VerificationRequest.id == vr.id,
         VerificationRequest.status.in_([VR_REQUESTED, VR_DELIVERED]),
         VerificationRequest.expires_at > _now(),
-    ).values(status=VR_CANCELLED)).rowcount == 1:
+    ).values(status=VR_CANCELLED).execution_options(synchronize_session=False)).rowcount == 1:
         audit(db, "vr_cancelled", family_id=vr.family_id, actor_id=requester.id, detail={"request": str(vr.id)}, request=request)
     db.refresh(vr)
     return vr
@@ -378,6 +379,7 @@ def reject_request(db: Session, user: User, vr_id: uuid.UUID, request=None) -> V
     if not _claim_pending_request(db, vr.id):
         db.refresh(vr)
         raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {vr.status.lower()}.")
+    db.refresh(vr)  # the negative claim is now terminal
     vr.result = {"verified": False, "reason": "denied_by_target"}
     audit(db, "vr_denied_by_target", family_id=vr.family_id, actor_id=user.id,
           subject_id=vr.requester_id, detail={"request": str(vr.id)}, request=request)
