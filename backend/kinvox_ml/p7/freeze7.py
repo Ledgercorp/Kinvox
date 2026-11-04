@@ -3,7 +3,7 @@ and one-shot final evaluation freeze guard (`freeze7`).
 
     python -m kinvox_ml.p7.freeze7 validate <partition.json>   # deterministic pre-freeze validation
     python -m kinvox_ml.p7.freeze7 write <partition.json>      # validates partition + clean tree -> FROZEN7.json
-    python -m kinvox_ml.p7.freeze7 check                       # verifies policy hash against FROZEN7.json
+    python -m kinvox_ml.p7.freeze7 check <partition.json>      # verifies both policy and partition against freeze
 
 Why this exists:
 In Phase 6 (`docs/EVALUATION_PHASE6.md`, `docs/eval/phase6/FINAL-P6.md`), five security-bar
@@ -65,8 +65,10 @@ POLICY_FILES7 = [
     "p7/gen7.py",
     "p7/freeze7.py",
 ]
+# Phase 7 requires a newly reviewed security bar before any freeze can be written.
+# Phase 6 artifacts remain guarded by the separate freeze6 integrity check.
 DOC_FILES7 = [
-    "docs/KINVOX_CM_SECURITY_BAR_PHASE6.md",
+    "docs/KINVOX_CM_SECURITY_BAR_PHASE7.md",
 ]
 
 # Corpora already used in Phases 1-6 development.
@@ -612,17 +614,31 @@ def validate_partition_plan(
 
     # F1 & X3 genuine streaming calls (1 call per speaker with trial clips, or explicit planned count)
     total_trial_speakers = sum(len(v) for v in active_trial_speakers_by_corpus.values())
-    planned_genuine_calls = int(
+    claimed_genuine_calls = int(
         plan.get("planned_counts", {}).get("genuine_calls", total_trial_speakers)
     )
+    if claimed_genuine_calls < 0 or claimed_genuine_calls > total_trial_speakers:
+        errors.append(
+            f"planned_counts.genuine_calls={claimed_genuine_calls} exceeds supported "
+            f"capacity of {total_trial_speakers} (one planned session per trial-bearing speaker)"
+        )
+    planned_genuine_calls = max(0, min(claimed_genuine_calls, total_trial_speakers))
     _check_row("F1", planned_genuine_calls, total_trial_speakers)
     _check_row("X3", planned_genuine_calls, total_trial_speakers)
 
     # F2 benign automation calls (non-cloning clips joined 3 per call, or explicit planned count)
     nonclone_clips = sum(int(attack_plan.get(f, 0)) for f in nonclone_families)
-    planned_auto_calls = int(
-        plan.get("planned_counts", {}).get("automation_calls", nonclone_clips // max(1, automation_clips_per_call))
-    )
+    if automation_clips_per_call <= 0:
+        raise ValueError("automation_clips_per_call must be positive")
+    auto_capacity = nonclone_clips // automation_clips_per_call
+    claimed_auto_calls = int(plan.get("planned_counts", {}).get("automation_calls", auto_capacity))
+    if claimed_auto_calls < 0 or claimed_auto_calls > auto_capacity:
+        errors.append(
+            f"planned_counts.automation_calls={claimed_auto_calls} exceeds supported "
+            f"capacity of {auto_capacity} from {nonclone_clips} planned non-cloning clips "
+            f"({automation_clips_per_call}/call)"
+        )
+    planned_auto_calls = max(0, min(claimed_auto_calls, auto_capacity))
     _check_row("F2", planned_auto_calls, None, note=f"from {nonclone_clips} non-cloning clips ({automation_clips_per_call}/call)")
 
     # I1 & I2 impostor pairs on clean trials
@@ -727,10 +743,59 @@ def validate_partition_plan(
         )
     _check_row("R2", r2_clips, len(r2_tgts))
 
-    # A5 worst channel group for clone acceptance (at least 100 clips per group)
-    total_clone_clips = a1_clips + a3_clips + r1_clips + r2_clips
-    est_per_group = total_clone_clips // 4
-    _check_row("A5", est_per_group, None, note="estimated minimum clone trials per channel group")
+    # A5: every planned attack attempt needs an explicit channel. Dividing an
+    # aggregate count into equal buckets cannot prove coverage.
+    expected: set[tuple[str, str, int]] = set()
+    for fam in tuple(held_out_clone_families) + tuple(seen_clone_families):
+        for speaker in attack_targets.get(fam) or []:
+            if speaker in roles_map:
+                expected.update((fam, speaker, i) for i in range(max(0, int(attack_plan.get(fam, 0)))))
+    for fam in ("knnvc_rt", "challenge"):
+        targets = attack_targets.get(fam) or []
+        if targets:
+            expected.update(
+                (fam, targets[i % len(targets)], i)
+                for i in range(max(0, int(attack_plan.get(fam, 0))))
+            )
+
+    assignments = plan.get("clone_condition_assignments")
+    if not isinstance(assignments, list):
+        errors.append("clone_condition_assignments: explicit per-attempt channel plan is required for A5")
+        assignments = []
+    actual: set[tuple[str, str, int]] = set()
+    group_clones: collections.Counter[str] = collections.Counter()
+    for item in assignments:
+        if not isinstance(item, dict):
+            errors.append("clone_condition_assignments: entries must be objects")
+            continue
+        try:
+            key = (str(item["family"]), str(item["speaker"]), int(item["attempt_index"]))
+            cond = str(item["condition"])
+        except (KeyError, TypeError, ValueError):
+            errors.append("clone_condition_assignments: malformed attempt record")
+            continue
+        if key in actual:
+            errors.append(f"clone_condition_assignments: duplicate attempt {key}")
+        actual.add(key)
+        if key not in expected:
+            errors.append(f"clone_condition_assignments: unexpected attempt {key}")
+            continue
+        group = _group_of_condition(cond)
+        if group not in ("clean", "telephone", "voip", "noise", "room"):
+            errors.append(f"clone_condition_assignments: unknown/unsupported condition {cond!r} for {key}")
+            continue
+        group_clones[group] += 1
+    missing = expected - actual
+    if missing:
+        errors.append(f"clone_condition_assignments: {len(missing)} planned clone attempt(s) are missing: {sorted(missing)[:3]}")
+    required_groups = ("clean", "telephone", "voip", "noise", "room")
+    for group in required_groups:
+        if group_clones[group] < 100:
+            errors.append(f"row[A5]: channel group {group} has {group_clones[group]} planned clone clips (< 100)")
+    _check_row(
+        "A5", min(group_clones[g] for g in required_groups), None,
+        note="minimum per-channel group from explicit planned clone attempt assignments",
+    )
 
     return ValidationReport(
         ok=len(errors) == 0,
@@ -745,17 +810,27 @@ def validate_partition_plan(
 # --------------------------------------------------------------------------- Phase 7 freeze & one-shot guard
 
 
-def policy_hash7(partition_path: Path | None = None) -> str:
-    """Compute SHA-256 fingerprint over Phase 7 policy files, bar docs, and optional partition file."""
+def policy_hash7(partition_path: Path | str) -> str:
+    """Fingerprint required policy files, the Phase 7 bar, and the exact partition.
+
+    Missing inputs fail closed. A missing security bar cannot be replaced with
+    a sentinel that accidentally matches another missing-file state.
+    """
+    p_path = Path(partition_path)
+    if not p_path.is_file():
+        raise FileNotFoundError(f"Phase 7 partition file is required: {p_path}")
     h = hashlib.sha256()
     for rel in POLICY_FILES7:
         p = ML / rel
-        h.update(rel.encode() + b"\0" + (p.read_bytes() if p.exists() else b"<missing>") + b"\0")
+        if not p.is_file():
+            raise FileNotFoundError(f"missing required Phase 7 policy file: {p}")
+        h.update(rel.encode() + b"\0" + p.read_bytes() + b"\0")
     for rel in DOC_FILES7:
         p = REPO / rel
-        h.update(rel.encode() + b"\0" + (p.read_bytes() if p.exists() else b"<missing>") + b"\0")
-    if partition_path is not None and Path(partition_path).exists():
-        h.update(b"partition\0" + Path(partition_path).read_bytes() + b"\0")
+        if not p.is_file():
+            raise FileNotFoundError(f"missing required Phase 7 security bar: {p}")
+        h.update(rel.encode() + b"\0" + p.read_bytes() + b"\0")
+    h.update(b"partition\0" + p_path.read_bytes() + b"\0")
     return h.hexdigest()
 
 
@@ -816,18 +891,17 @@ def write_freeze7(
     return FROZEN7
 
 
-def require_frozen7(partition_path: Path | str | None = None) -> dict:
+def require_frozen7(partition_path: Path | str) -> dict:
     """Verify that Phase 7 is frozen and the policy/partition fingerprint has not drifted."""
     if not FROZEN7.exists():
         raise PermissionError("Phase 7 is not frozen: FINAL generation and evaluation are refused")
     rec = json.loads(FROZEN7.read_text())
-    p_path = Path(partition_path) if partition_path else None
-    if rec["policy_sha256"] != policy_hash7(p_path):
+    if rec["policy_sha256"] != policy_hash7(partition_path):
         raise PermissionError("policy or partition changed after the freeze: the final set would become development data")
     return rec
 
 
-def start_final7(partition_path: Path | str | None = None) -> dict:
+def start_final7(partition_path: Path | str) -> dict:
     """One-shot final evaluation start guard for Phase 7."""
     rec = require_frozen7(partition_path)
     if STARTED7.exists():
@@ -843,12 +917,20 @@ def start_final7(partition_path: Path | str | None = None) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    if not args or args[0] == "check":
-        p_arg = Path(args[1]) if len(args) > 1 else None
-        h = policy_hash7(p_arg)
-        matches = FROZEN7.exists() and json.loads(FROZEN7.read_text()).get("policy_sha256") == h
-        print(h, "matches FROZEN7.json" if matches else "(not frozen / differs)")
-        return 0 if matches else 1
+    if args and args[0] == "check":
+        if len(args) != 2:
+            print("usage: python -m kinvox_ml.p7.freeze7 check <partition.json>", file=sys.stderr)
+            return 2
+        try:
+            rec = require_frozen7(Path(args[1]))
+        except (PermissionError, FileNotFoundError, ValueError, KeyError) as exc:
+            print(f"Phase 7 freeze check FAILED: {exc}", file=sys.stderr)
+            return 1
+        print(rec["policy_sha256"], "matches FROZEN7.json")
+        return 0
+    if not args:
+        print("usage: python -m kinvox_ml.p7.freeze7 <validate|write|check> <partition.json>", file=sys.stderr)
+        return 2
     if args[0] == "validate":
         if len(args) < 2:
             print("usage: python -m kinvox_ml.p7.freeze7 validate <partition.json>", file=sys.stderr)

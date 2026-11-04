@@ -87,6 +87,22 @@ def _make_valid_plan(
             "neuralhmm": nonclone_per_family,
         },
     }
+    # One explicit planned channel for every clone attempt. These entries are
+    # planning evidence, not proof of generated or recorded audio.
+    conditions = ("clean", "g711u", "g722", "babble15", "room_real")
+    assignments = []
+    for fam in ("triaan_vc", "knnvc", "freevc", "knnvc_rt", "challenge"):
+        fam_targets = plan["attack_targets"][fam]
+        n = plan["attack_plan"][fam]
+        if fam in ("knnvc_rt", "challenge"):
+            pairs = [(fam_targets[i % len(fam_targets)], i) for i in range(n)]
+        else:
+            pairs = [(spk, i) for spk in fam_targets for i in range(n)]
+        for idx, (spk, attempt_index) in enumerate(pairs):
+            assignments.append({"family": fam, "speaker": spk,
+                                "attempt_index": attempt_index,
+                                "condition": conditions[idx % len(conditions)]})
+    plan["clone_condition_assignments"] = assignments
     body = json.dumps(plan, sort_keys=True)
     plan["partition_sha256"] = hashlib.sha256(body.encode()).hexdigest()
     return plan
@@ -334,6 +350,10 @@ def test_write_freeze7_refuses_invalid_partition_and_succeeds_on_valid_partition
     monkeypatch.setattr(freeze7, "FROZEN7", tmp_path / "FROZEN7.json")
     monkeypatch.setattr(freeze7, "STARTED7", tmp_path / "FINAL_STARTED7.json")
     monkeypatch.setattr(freeze7, "FINAL_GEN7", tmp_path / "final_gen")
+    monkeypatch.setattr(freeze7, "REPO", tmp_path)
+    bar = tmp_path / "docs" / "KINVOX_CM_SECURITY_BAR_PHASE7.md"
+    bar.parent.mkdir()
+    bar.write_text("# Phase 7 security bar, test fixture\n")
 
     # 1. Attempt to freeze the invalid Phase 6 partition -> refused with ValueError
     with pytest.raises(ValueError, match="refusing to freeze invalid evaluation partition"):
@@ -419,3 +439,81 @@ def test_phase7_check_command_fails_closed_when_freeze_is_missing(tmp_path, monk
     """A missing freeze must not be reported as a successful CLI check."""
     monkeypatch.setattr(freeze7, "FROZEN7", tmp_path / "FROZEN7.json")
     assert freeze7.main(["check"]) != 0
+
+
+# --------------------------------------------------------------------------- Stage 1 follow-up hardening: regression reproductions
+
+
+def test_declared_automation_calls_cannot_exceed_planned_clip_capacity():
+    plan = _make_valid_plan(nonclone_per_family=20)
+    plan.setdefault("planned_counts", {})["automation_calls"] = 381
+    _rehash(plan)
+    report = freeze7.validate_partition_plan(plan)
+    assert not report.ok
+    assert any("automation_calls" in err and "capacity" in err for err in report.errors)
+    assert report.row_feasibility["F2"]["planned_samples"] <= 20
+
+
+def test_declared_genuine_calls_cannot_exceed_actual_trial_speakers():
+    plan = _make_valid_plan()
+    plan.setdefault("planned_counts", {})["genuine_calls"] = 9999
+    _rehash(plan)
+    report = freeze7.validate_partition_plan(plan)
+    assert not report.ok
+    assert any("genuine_calls" in err and "capacity" in err for err in report.errors)
+    assert report.row_feasibility["F1"]["planned_samples"] <= 160
+
+
+def test_clone_channel_coverage_requires_explicit_assignments_for_each_attempt():
+    plan = _make_valid_plan()
+    assert freeze7.validate_partition_plan(plan).ok
+
+    # Aggregated total is sufficient, but all clones in one channel is not.
+    one_group = copy.deepcopy(plan)
+    for item in one_group["clone_condition_assignments"]:
+        item["condition"] = "clean"
+    _rehash(one_group)
+    rep = freeze7.validate_partition_plan(one_group)
+    assert not rep.ok and any("A5" in e for e in rep.errors)
+
+    # A missing assignment cannot be replaced by an optimistic equal split.
+    one_missing = copy.deepcopy(plan)
+    one_missing["clone_condition_assignments"].pop()
+    _rehash(one_missing)
+    rep = freeze7.validate_partition_plan(one_missing)
+    assert not rep.ok and any("clone_condition_assignments" in e for e in rep.errors)
+
+    # Reusing a sample identity is forbidden.
+    duplicate = copy.deepcopy(plan)
+    duplicate["clone_condition_assignments"][1] = duplicate["clone_condition_assignments"][0]
+    _rehash(duplicate)
+    rep = freeze7.validate_partition_plan(duplicate)
+    assert not rep.ok and any("duplicate" in e and "clone_condition" in e for e in rep.errors)
+
+
+def test_phase7_freeze_requires_security_bar_and_partition_for_check(tmp_path, monkeypatch):
+    monkeypatch.setattr(freeze7, "REPO", tmp_path)
+    monkeypatch.setattr(freeze7, "FROZEN7", tmp_path / "FROZEN7.json")
+    monkeypatch.setattr(freeze7, "STARTED7", tmp_path / "FINAL_STARTED7.json")
+    monkeypatch.setattr(freeze7, "FINAL_GEN7", tmp_path / "final_gen")
+    partition = tmp_path / "p7-partition.json"
+    partition.write_text(json.dumps(_make_valid_plan()))
+
+    # A missing bar is not a valid hash input and cannot be silently hashed.
+    with pytest.raises(FileNotFoundError, match="SECURITY_BAR_PHASE7"):
+        freeze7.policy_hash7(partition)
+    with pytest.raises(FileNotFoundError, match="SECURITY_BAR_PHASE7"):
+        freeze7.write_freeze7(partition, require_clean_git=False)
+
+    bar = tmp_path / "docs" / "KINVOX_CM_SECURITY_BAR_PHASE7.md"
+    bar.parent.mkdir()
+    bar.write_text("Phase 7 bar - fixture only\n")
+    freeze7.write_freeze7(partition, require_clean_git=False)
+    assert freeze7.main(["check", str(partition)]) == 0
+    assert freeze7.main(["check"]) != 0
+    with pytest.raises((TypeError, ValueError), match="partition"):
+        freeze7.require_frozen7()
+
+    # A policy bar change invalidates the historical freeze fingerprint.
+    bar.write_text("Phase 7 bar - tampered fixture\n")
+    assert freeze7.main(["check", str(partition)]) != 0
