@@ -58,6 +58,13 @@ jobs:
           alembic upgrade head
       - name: Calibration file is well-formed and policy is conservative
         run: python -m scripts.check_calibration app/authn/calibration.json
+      - name: Forever fail-closed product and UI hard gates
+        run: python -m scripts.check_hard_gates
+      - name: Phase 6 frozen policy integrity check
+        run: |
+          out=$(python -m kinvox_ml.p6.freeze6 check)
+          echo "$out"
+          echo "$out" | grep -q "matches FROZEN6.json"
 
   frontend:
     runs-on: ubuntu-latest
