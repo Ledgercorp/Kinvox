@@ -124,10 +124,18 @@ export default function Verify() {
   )
 }
 
+const CALL_CONTEXTS = [
+  { value: 'phone_call', label: 'A phone call' },
+  { value: 'urgent_request', label: 'An urgent request' },
+  { value: 'money_request', label: 'Money or gift-card request' },
+  { value: 'sensitive_info', label: 'Request for private information' },
+]
+
 // Path A: ask the claimed person's registered device to sign a challenge bound to this request.
 // The outcome is either CRYPTOGRAPHICALLY CONFIRMED or nothing; it is never blended with the voice score.
 function DeviceConfirm({ target }) {
   const [vr, setVr] = useState(null)
+  const [context, setContext] = useState('phone_call')
   const [error, setError] = useState(null)
   const [left, setLeft] = useState(0)
   useEffect(() => { setVr(null); setError(null) }, [target.id])
@@ -146,7 +154,7 @@ function DeviceConfirm({ target }) {
   async function ask() {
     setError(null)
     try {
-      setVr(await api.post('/verification-requests', { claimed_user_id: target.id }))
+      setVr(await api.post('/verification-requests', { claimed_user_id: target.id, interaction_context: context }))
     } catch (e) {
       setError(e.message)
     }
@@ -164,7 +172,13 @@ function DeviceConfirm({ target }) {
       )}
       {target.has_passkey && !vr && (
         <>
-          <p className="small">Ask {name}'s phone to confirm. A cloned voice can't answer this; only a passkey on their device can.</p>
+          <p className="small">Ask {name} to confirm this specific interaction using their passkey. A passkey proves their registered credential answered, not who is speaking on the phone.</p>
+          <label className="small">
+            What are you checking?
+            <select value={context} onChange={(e) => setContext(e.target.value)}>
+              {CALL_CONTEXTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </select>
+          </label>
           <button className="primary" onClick={ask}>Ask {name} to confirm on their device</button>
         </>
       )}
@@ -175,7 +189,7 @@ function DeviceConfirm({ target }) {
           <p className="small">
             {name}'s registered passkey{vr.result?.credential_nickname ? ` ("${vr.result.credential_nickname}")` : ''} signed a one-time
             challenge for this request at {new Date(vr.result?.verified_at || Date.now()).toLocaleTimeString()}.
-            This proves their device answered. It does not prove who is holding it, so if the request is unusual, still call back.
+            The passkey required local device verification for this interaction. It does not prove who is speaking on the phone, so if the request is unusual, hang up and call back on a trusted number.
           </p>
           <button className="link small" onClick={ask}>Ask again</button>
         </div>
@@ -192,7 +206,9 @@ function DeviceConfirm({ target }) {
           <span className="small">
             {vr.status === 'EXPIRED' && `${name} didn't confirm in time. That does not mean the caller is fake, but it means you have no proof.`}
             {vr.status === 'CANCELLED' && 'You cancelled the request.'}
-            {vr.status === 'RESPONDED' && `The response from ${name}'s device could not be verified. Treat this as unconfirmed.`}
+            {vr.status === 'RESPONDED' && (vr.result?.reason === 'denied_by_target'
+              ? 'Their signed-in Kinvox account denied the request. This is not passkey-attested proof, but the caller is not verified. Hang up and call back on a trusted number.'
+              : `The response from ${name}'s device could not be verified. Treat this as unconfirmed.`)}
           </span>{' '}
           <button className="link small" onClick={ask}>Ask again</button>
         </div>

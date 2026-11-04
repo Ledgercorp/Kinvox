@@ -325,7 +325,7 @@ def respond_verify(db: Session, user: User, vr_id: uuid.UUID, ceremony_id: uuid.
         # Substitution: a ceremony issued for another request.
         audit(db, "vr_response_rejected", family_id=vr.family_id, actor_id=user.id, detail={"request": str(vr.id), "reason": "ceremony_for_other_request"}, request=request)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "This challenge does not belong to this request.")
-    _expire_if_due(vr)
+    _expire_if_due(db, vr)
     if vr.status not in (VR_REQUESTED, VR_DELIVERED):
         raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {vr.status.lower()}.")
     if not _claim_pending_request(db, vr.id):
